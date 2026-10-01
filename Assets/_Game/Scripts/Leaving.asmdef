@@ -1,0 +1,10 @@
+{
+    "name": "Leaving",
+    "rootNamespace": "Leaving",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "YarnSpinner.Unity"
+    ],
+    "autoReferenced": true
+}

@@ -1,0 +1,15 @@
+{
+    "name": "Leaving.Editor",
+    "rootNamespace": "Leaving.EditorTools",
+    "references": [
+        "Leaving",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.Cinemachine",
+        "YarnSpinner.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

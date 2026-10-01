@@ -8,12 +8,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ## 2026-10-01
 
+### Added
+
+- Git repository with Unity `.gitignore` and `.gitattributes`.
+- Packages: Timeline 6.6.0 and Yarn Spinner for Unity 3.2.8.
+- `Assets/_Game/` with the `Leaving` and `Leaving.Editor` assembly definitions.
+- Player: `PlayerMovement` (side-on walking with acceleration ramps and ground following), `Interactor`, `Interactable`, and an on-screen interact prompt.
+- Input actions asset with Move and Interact for keyboard and gamepad.
+- Chapter state: `ChapterState` with dialogue-complete and minigame-complete flags.
+- Minigame framework: `MinigameBase`, `MinigameController`, `MinigameConfig`, `MinigameTestRunner`.
+- Leaf-catching minigame: spawner with object pool, leaf motion, catch zone, HUD, companion callouts, and configs for Chapter 1, Chapter 3 and a quick test.
+- Dialogue: `DialogueBridge` with the Yarn commands `<<start_minigame>>` and `<<dialogue_complete>>`; `Chapter1.yarn` with placeholder lines, one branching choice, and win, loss and retry paths.
+- `Chapter1SceneBuilder` editor tool (menu **Leaving > Build**) that generates the greybox Chapter 1 scene and the leaf-catching test scene.
+- Scenes: `Chapter1.unity` (first in build settings) and `Tests/LeafCatching_Test.unity`.
+- Placeholder art: hill mesh, primitive maple tree and stone, capsule-figure sprites, leaf sprite.
+- `docs/Game.md` with the game idea, movement references, player moveset, prototype scope, tech choices and project structure.
+- `docs/Changelog.md`, this file.
+
 ### Changed
 
 - Rewrote `docs/Game.md` to follow the senior project proposal for *Leaving*: 2.5D narrative game, six chapters, four minigames, Yarn Spinner dialogue, minigame framework, save design, checkpoints and cut order. Removed the earlier placeholder platformer concept (triple jump, glide, stamina climbing).
 - Planned project structure reorganised around chapters, minigames and dialogue.
-
-### Added
-
-- `docs/Game.md` with the game idea, movement references, player moveset, prototype scope, tech choices and project structure.
-- `docs/Changelog.md`, this file.

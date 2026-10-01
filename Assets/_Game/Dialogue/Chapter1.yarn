@@ -1,0 +1,73 @@
+// Chapter 1: the hillside. Placeholder lines, to be rewritten.
+// Commands: <<start_minigame>> runs the chapter's minigame and sets $minigame_won.
+//           <<dialogue_complete>> flags the chapter's dialogue as finished.
+
+title: Ch1_Opening
+---
+<<declare $minigame_won = false>>
+<<declare $ch1_done = false>>
+<<if $ch1_done>>
+    <<jump Ch1_After>>
+<<endif>>
+<<if visited("Ch1_Opening")>>
+    <<jump Ch1_LeafCatching_Ask>>
+<<endif>>
+Him: You came.
+-> I said I would.
+    Him: You did. I wasn't sure you'd remember.
+    Me: Same tree. Same week. It's not hard to remember.
+-> I almost didn't.
+    Him: But you did.
+    Me: I got as far as the bus stop before I turned around.
+    Him: Then I'm glad the bus was late.
+Him: Look up. They're starting to come down.
+<<jump Ch1_LeafCatching_Ask>>
+===
+
+title: Ch1_LeafCatching_Ask
+---
+Him: Bet you can't catch ten before they hit the ground.
+-> You're on.
+    <<jump Ch1_LeafCatching>>
+-> Give me a minute.
+    Him: I'll be here.
+===
+
+title: Ch1_LeafCatching
+---
+<<start_minigame>>
+<<if $minigame_won>>
+    Him: Ten. I counted.
+    Me: You were supposed to be helping.
+    Him: I was. I was calling them out.
+    <<set $ch1_done = true>>
+    <<dialogue_complete>>
+    Him: Same time next year?
+<<else>>
+    Him: They're faster than they look.
+    -> Again.
+        <<jump Ch1_LeafCatching>>
+    -> Let me catch my breath.
+        Him: Take your time. The tree isn't going anywhere.
+<<endif>>
+===
+
+title: Ch1_After
+---
+Him: Same time next year.
+===
+
+title: Ch1_Tree
+---
+The maple. Older than either of us.
+-> Touch the bark.
+    Rough, and still warm from the afternoon.
+-> Look up.
+    More red than green now.
+===
+
+title: Ch1_Stone
+---
+A flat stone, half sunk in the grass.
+Someone scratched two sets of initials into it a long time ago.
+===
