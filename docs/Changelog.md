@@ -23,11 +23,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Scenes: `Chapter1.unity` (first in build settings) and `Tests/LeafCatching_Test.unity`.
 - Placeholder art: hill mesh, primitive maple tree and stone, capsule-figure sprites, leaf sprite.
 - Generated placeholder textures in `Art/Textures/`: grass with scattered leaves, layered earth, tree bark, and a sky panorama with a warm horizon and soft clouds. The sky is a skybox material; the hill mesh gained UVs.
+- Jump: variable height (hold for a full jump of 1.4 units, tap for a short hop), coyote time, jump buffering and faster falling. Jumping is locked during dialogue and allowed during leaf-catching.
+- Placeholder player animation: Idle, Walk (4 frames at 8 fps), Jump and Fall clips with an Animator controller in `Art/Animations/Player/`, frame sprites in `Art/Sprites/Characters/`, and `PlayerAnimation` to pick the state.
 - `docs/Game.md` with the game idea, movement references, player moveset, prototype scope, tech choices and project structure.
 - `docs/Changelog.md`, this file.
 
 ### Changed
 
+- Controls: Space and gamepad South now jump. Interact, dialogue advance and leaf catch are E and gamepad West.
+- Camera follows vertical movement more slowly so it does not bounce with each jump.
 - Camera moved closer: 8.5 units back, 1.25 units above the player's feet. Only the underside of the maple canopy shows, in the top corner of the frame.
 - Player and companion placeholders replaced: capsule figures became simple painted characters at `Art/Sprites/Characters/Player.png` and `Companion.png` (128 x 256).
 - Camera lowered and levelled: no downward pitch, 1.75 units above the player's feet, 16 units back, field of view 40. The scene now reads side-on and the whole maple fits in frame.

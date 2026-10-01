@@ -9,6 +9,7 @@ using Leaving.UI;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -54,7 +55,7 @@ namespace Leaving.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            foreach (string folder in new[] { "Input", "Art/Materials", "Art/Sprites/Characters", "Art/Textures", "Art/Environments",
+            foreach (string folder in new[] { "Input", "Art/Materials", "Art/Sprites/Characters", "Art/Textures", "Art/Animations/Player", "Art/Environments",
                          "Prefabs/Minigames", "Data/Minigames", "Scenes/Tests" })
                 Directory.CreateDirectory($"{Root}/{folder}");
             AssetDatabase.Refresh();
@@ -86,6 +87,12 @@ namespace Leaving.EditorTools
             Set(movement, "actions", input);
             Set(movement, "sprite", playerSprite);
             Set(movement, "forwardAnchor", catchZoneObject.transform);
+
+            var animator = playerSprite.gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = EnsurePlayerAnimator();
+            var animation = player.AddComponent<PlayerAnimation>();
+            Set(animation, "movement", movement);
+            Set(animation, "animator", animator);
 
             BuildCamera(cameraTarget.transform);
 
@@ -205,7 +212,8 @@ namespace Leaving.EditorTools
 
             var body = followObject.AddComponent<CinemachineFollow>();
             body.FollowOffset = new Vector3(0f, 0.05f, -8.5f);
-            body.TrackerSettings.PositionDamping = new Vector3(0.8f, 0.6f, 0f);
+            // Slow vertical damping keeps the camera from bouncing with every jump.
+            body.TrackerSettings.PositionDamping = new Vector3(0.8f, 1.2f, 0f);
 
             followObject.transform.position = target.position + body.FollowOffset;
             cameraObject.transform.SetPositionAndRotation(followObject.transform.position, followObject.transform.rotation);
@@ -399,10 +407,13 @@ namespace Leaving.EditorTools
                 move.AddBinding("<Gamepad>/leftStick");
                 move.AddBinding("<Gamepad>/dpad");
 
+                InputAction jump = map.AddAction("Jump", InputActionType.Button);
+                jump.AddBinding("<Keyboard>/space");
+                jump.AddBinding("<Gamepad>/buttonSouth");
+
                 InputAction interact = map.AddAction("Interact", InputActionType.Button);
                 interact.AddBinding("<Keyboard>/e");
-                interact.AddBinding("<Keyboard>/space");
-                interact.AddBinding("<Gamepad>/buttonSouth");
+                interact.AddBinding("<Gamepad>/buttonWest");
 
                 File.WriteAllText(InputPath, asset.ToJson());
                 UnityEngine.Object.DestroyImmediate(asset);
@@ -513,6 +524,90 @@ namespace Leaving.EditorTools
             mesh.RecalculateBounds();
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
+        }
+
+        /// <summary>
+        /// Animator controller with Idle, Walk, Jump and Fall states, each playing a placeholder clip.
+        /// PlayerAnimation chooses the state, so the controller has no transitions.
+        /// </summary>
+        static RuntimeAnimatorController EnsurePlayerAnimator()
+        {
+            Sprite idle = EnsureSprite("Characters/Player", 128, 256, 146f, (u, v) => PaintCharacter(u, v, PlayerPalette));
+            var walk = new Sprite[WalkPoses.Length];
+            for (int i = 0; i < walk.Length; i++)
+            {
+                CharacterPose pose = WalkPoses[i];
+                walk[i] = EnsureSprite($"Characters/Player_Walk{i + 1}", 128, 256, 146f,
+                    (u, v) => PaintCharacter(u, v, PlayerPalette, pose));
+            }
+            Sprite jump = EnsureSprite("Characters/Player_Jump", 128, 256, 146f,
+                (u, v) => PaintCharacter(u, v, PlayerPalette, JumpPose));
+            Sprite fall = EnsureSprite("Characters/Player_Fall", 128, 256, 146f,
+                (u, v) => PaintCharacter(u, v, PlayerPalette, FallPose));
+
+            AnimationClip idleClip = EnsureClip("Player_Idle", idle);
+            AnimationClip walkClip = EnsureClip("Player_Walk", walk);
+            AnimationClip jumpClip = EnsureClip("Player_Jump", jump);
+            AnimationClip fallClip = EnsureClip("Player_Fall", fall);
+
+            string path = $"{Root}/Art/Animations/Player/Player.controller";
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (existing != null)
+                return existing;
+
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorStateMachine states = controller.layers[0].stateMachine;
+            states.defaultState = AddState(states, "Idle", idleClip);
+            AddState(states, "Walk", walkClip);
+            AddState(states, "Jump", jumpClip);
+            AddState(states, "Fall", fallClip);
+            return controller;
+        }
+
+        static AnimatorState AddState(AnimatorStateMachine states, string name, AnimationClip clip)
+        {
+            AnimatorState state = states.AddState(name);
+            state.motion = clip;
+            return state;
+        }
+
+        /// <summary>
+        /// Creates a looping sprite-swap clip at 8 frames per second if none exists yet.
+        /// An existing clip is kept, unless one of its frames points at a sprite that no longer exists.
+        /// </summary>
+        static AnimationClip EnsureClip(string name, params Sprite[] frames)
+        {
+            const float frameRate = 8f;
+            string path = $"{Root}/Art/Animations/Player/{name}.anim";
+            EditorCurveBinding binding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
+
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip != null)
+            {
+                ObjectReferenceKeyframe[] existing = AnimationUtility.GetObjectReferenceCurve(clip, binding);
+                if (existing != null && existing.Length > 0 && Array.TrueForAll(existing, key => key.value != null))
+                    return clip;
+            }
+
+            // A multi-frame clip ends on a repeat of its first frame so the last frame gets its full duration.
+            int keyCount = frames.Length > 1 ? frames.Length + 1 : 1;
+            var keys = new ObjectReferenceKeyframe[keyCount];
+            for (int i = 0; i < keyCount; i++)
+                keys[i] = new ObjectReferenceKeyframe { time = i / frameRate, value = frames[i % frames.Length] };
+
+            bool isNew = clip == null;
+            if (isNew)
+                clip = new AnimationClip { frameRate = frameRate };
+            AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+            if (isNew)
+                AssetDatabase.CreateAsset(clip, path);
+            else
+                EditorUtility.SetDirty(clip);
+            return clip;
         }
 
         static LeafMotion EnsureLeafPrefab()
@@ -641,26 +736,60 @@ namespace Leaving.EditorTools
             Hair = new Color(0.50f, 0.34f, 0.20f)
         };
 
-        // A simple standing figure facing right, drawn on a 128 x 256 canvas.
-        static Color PaintCharacter(float u, float v, CharacterPalette palette)
+        // Offsets from the standing pose, in pixels on the 128 x 256 canvas.
+        struct CharacterPose
+        {
+            public float LeftLegX, LeftLegLift, RightLegX, RightLegLift, ArmSpread, ArmLift, Bob;
+        }
+
+        static readonly CharacterPose[] WalkPoses =
+        {
+            new CharacterPose { LeftLegX = -8f, RightLegX = 8f },
+            new CharacterPose { RightLegLift = 10f, Bob = 3f },
+            new CharacterPose { LeftLegX = 4f, RightLegX = -4f },
+            new CharacterPose { LeftLegLift = 10f, Bob = 3f }
+        };
+
+        static readonly CharacterPose JumpPose = new CharacterPose
+        {
+            LeftLegX = 2f, RightLegX = -2f, LeftLegLift = 18f, RightLegLift = 12f, ArmLift = 24f
+        };
+
+        static readonly CharacterPose FallPose = new CharacterPose
+        {
+            LeftLegX = -6f, RightLegX = 6f, LeftLegLift = 4f, RightLegLift = 4f, ArmSpread = 5f, ArmLift = 12f
+        };
+
+        static Color PaintCharacter(float u, float v, CharacterPalette palette) =>
+            PaintCharacter(u, v, palette, default);
+
+        // A simple figure facing right, drawn on a 128 x 256 canvas.
+        static Color PaintCharacter(float u, float v, CharacterPalette palette, CharacterPose pose)
         {
             float x = (u - 0.5f) * 128f, y = v * 256f;
+            float bodyY = y - pose.Bob;
+            float armY = bodyY - pose.ArmLift;
 
-            if (InCircle(x, y, 14f, 203f, 3f))
+            if (InCircle(x, bodyY, 14f, 203f, 3f))
                 return new Color(0.12f, 0.10f, 0.10f);
-            if (InCircle(x, y, -3f, 207f, 32f) && (y > 213f || x < -14f))
+            if (InCircle(x, bodyY, -3f, 207f, 32f) && (bodyY > 213f || x < -14f))
                 return palette.Hair;
-            if (InCircle(x, y, 0f, 200f, 29f))
+            if (InCircle(x, bodyY, 0f, 200f, 29f))
                 return palette.Skin;
-            if (InBox(x, y, -21f, 21f, 158f, 176f, 7f))
+            if (InBox(x, bodyY, -21f, 21f, 158f, 176f, 7f))
                 return palette.Scarf;
-            if (InBox(x, y, -25f, 25f, 84f, 170f, 12f))
+            if (InBox(x, bodyY, -25f, 25f, 84f, 170f, 12f))
                 return palette.Coat;
-            if (InBox(x, y, -34f, -22f, 98f, 166f, 6f) || InBox(x, y, 22f, 34f, 98f, 166f, 6f))
+            if (InBox(x + pose.ArmSpread, armY, -34f, -22f, 98f, 166f, 6f) ||
+                InBox(x - pose.ArmSpread, armY, 22f, 34f, 98f, 166f, 6f))
                 return Shade(palette.Coat, 0.82f);
-            if (InBox(x, y, -17f, 3f, 0f, 12f, 5f) || InBox(x, y, 4f, 24f, 0f, 12f, 5f))
+
+            float leftX = x - pose.LeftLegX, rightX = x - pose.RightLegX;
+            if (InBox(leftX, y - pose.LeftLegLift, -17f, 3f, 0f, 12f, 5f) ||
+                InBox(rightX, y - pose.RightLegLift, 4f, 24f, 0f, 12f, 5f))
                 return Shade(palette.Trousers, 0.6f);
-            if (InBox(x, y, -16f, -3f, 6f, 92f, 5f) || InBox(x, y, 3f, 16f, 6f, 92f, 5f))
+            if (InBox(leftX, y, -16f, -3f, 6f + pose.LeftLegLift, 96f + pose.Bob, 5f) ||
+                InBox(rightX, y, 3f, 16f, 6f + pose.RightLegLift, 96f + pose.Bob, 5f))
                 return palette.Trousers;
             return Color.clear;
         }
