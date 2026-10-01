@@ -449,15 +449,16 @@ namespace Leaving.EditorTools
             fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             RectTransform keyCap = AddPanel(box, "KeyCap", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f), Cream);
-            var keyLayout = keyCap.gameObject.AddComponent<HorizontalLayoutGroup>();
-            keyLayout.padding = new RectOffset(14, 14, 4, 4);
-            keyLayout.childAlignment = TextAnchor.MiddleCenter;
-            keyLayout.childForceExpandWidth = keyLayout.childForceExpandHeight = false;
             var keySize = keyCap.gameObject.AddComponent<LayoutElement>();
-            keySize.minWidth = keySize.minHeight = 44f;
+            keySize.minWidth = keySize.minHeight = keySize.preferredWidth = keySize.preferredHeight = 44f;
 
+            // The letter fills the key cap and centres itself, so it stays centred whatever the glyph's width.
             TMP_Text keyText = AddText(keyCap, "Key", 28f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30f, 36f), Ink);
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Ink);
+            keyText.rectTransform.anchorMin = Vector2.zero;
+            keyText.rectTransform.anchorMax = Vector2.one;
+            keyText.rectTransform.offsetMin = keyText.rectTransform.offsetMax = Vector2.zero;
+            keyText.textWrappingMode = TextWrappingModes.NoWrap;
             keyText.fontStyle = FontStyles.Bold;
             keyText.text = "E";
             TMP_Text text = AddText(box, "Action", 32f, TextAlignmentOptions.Center,

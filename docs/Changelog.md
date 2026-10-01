@@ -46,4 +46,5 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Fixed
 
+- The key letter in the interaction prompt sat right of centre in its key cap. It now fills the cap and centres itself.
 - Generated sky had no visible clouds, because the painter used `Mathf.SmoothStep` as an edge function. The scene builder now has its own `Ramp` helper for that.
