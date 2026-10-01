@@ -1,0 +1,275 @@
+# Leaving (working title)
+
+Developer: Hung Nguyen. Senior project, Fall 2026.
+
+Source of truth for design: *Hung Nguyen Final Proposal - Fall 2026* (dated Sept 24, 2026). This file summarises that proposal and records the project structure. Nothing here is implemented unless the [Changelog](Changelog.md) says so.
+
+## Idea
+
+Leaving is a 2.5D narrative game about two people who meet under the same maple tree every autumn. Low-poly 3D environments, 2D character sprites, a small story-focused world.
+
+It is for players who enjoy quiet narrative games such as Night in the Woods (Infinite Fall), Oxenfree (Night School Studio) and A Short Hike (Adam Robinson-Yu).
+
+There is no large world to explore. Each chapter is one visit, built around one simple activity the two characters share. Over the chapters the friendship changes, the visits grow more distant, and the player comes to understand that one of them will leave.
+
+The story is told from one character's point of view. The companion is never fully explained: the game does not confirm whether he is a real person, a memory or something symbolic. That uncertainty is intended and must read as deliberate.
+
+### Pillars
+
+1. **Quiet over busy.** Framing, sound, pacing and what is left unsaid carry the story as much as dialogue does.
+2. **Each chapter is a small, complete visit** that still moves the relationship forward.
+3. **Activities change meaning when they return.** The same minigame comes back harder, quieter or lonelier.
+4. **Linear story.** Dialogue choices colour a conversation but lead to the planned ending.
+5. **Ambiguity is kept.** The companion's nature is never resolved.
+
+## Structure
+
+Six sequential chapters: five autumn chapters and an epilogue set years later. The epilogue plays directly from the end of Chapter 5.
+
+| Chapter | Minigame, first appearance | Minigame, returning version |
+| --- | --- | --- |
+| 1 | Leaf-catching | |
+| 2 | Stone-skipping | |
+| 3 | Map-tracing | Leaf-catching |
+| 4 | Tea-steeping | Stone-skipping |
+| 5 | | Tea-steeping |
+| Epilogue | | Map-tracing |
+
+Known locations: the hillside with the maple tree (Chapter 1), a riverside, and a train station for the departure scene in Chapters 4 and 5.
+
+In every chapter the player can:
+
+- Move the main character around a small outdoor area
+- Interact with objects and the companion to start conversations, with dialogue choices
+- Play the chapter's minigame
+- Finish the chapter and move to the next through a transition sequence
+
+Progress saves when a chapter is completed. A chapter-select screen returns to completed chapters.
+
+## Movement
+
+The proposal specifies "standard 2D/2.5D movement controls" in a small outdoor area. The references set the feel:
+
+| Game | What we take |
+| --- | --- |
+| Night in the Woods | Side-on movement with a light, expressive character; a small place the player crosses repeatedly |
+| Oxenfree | Unhurried walking pace, 2D characters in a scene with depth, conversation as the main activity |
+| A Short Hike | Relaxed, low-pressure tone; a compact space that is pleasant to move around in |
+
+Baseline for the prototype:
+
+- Left and right movement along the ground, following the slope of the hillside
+- Short acceleration and deceleration ramps so the walk feels soft, not robotic
+- 2D sprite in a 3D scene, facing the camera, flipped by direction
+- Interact prompt appears near objects and the companion (for example "E Talk")
+- Keyboard and gamepad through the same Input System actions
+
+Not specified in the proposal and still to decide: whether the player can jump, whether there is a run, and whether the player can move in depth or only along a fixed path.
+
+## Minigames
+
+Each has clear rules, a visible goal and a win/loss state. The returning version runs the same code with a different config asset.
+
+### Leaf-catching
+
+Chapter 1. Leaves fall from the maple tree for about 60 seconds. The player moves left and right and presses interact to catch a leaf inside the catch zone. HUD shows leaves caught against a target of 10 and a countdown timer. Win by reaching the target in time; otherwise lose, with a retry. The companion calls out leaves as they fall.
+
+Chapter 3 version: fewer leaves, a sideways wind, smaller target and timer, and no callouts from the companion.
+
+Implementation: `LeafSpawner` instantiates pooled leaf prefabs at random positions across the canopy width. `LeafMotion` applies downward velocity, sine-wave sway and a constant wind vector. Leaves below the ground line return to the pool. The catch zone is a trigger collider in front of the player.
+
+Config: `spawnInterval`, `fallSpeed`, `windStrength`, `targetCount`, `timeLimit`, `companionCalloutsEnabled`.
+
+### Stone-skipping
+
+Chapter 2. Five stones. Holding the throw button charges power; a moving marker sets the angle, and releasing inside the highlighted window gives a flatter throw. Skips are shown after each stone. Win when total skips reach 12 or any single throw reaches 4. Lose when the stones run out. The companion demonstrates one throw first.
+
+Chapter 4 version: faster, choppier river, narrower angle window, three stones, no demonstration.
+
+Implementation: no water physics. Power is 0 to 1; angle quality is 0 to 1 from the marker's distance to the window centre. Skips = round(power × angle quality × `maxSkips`). The path is animated as that many shrinking parabolic arcs with an AnimationCurve, with a splash particle at each contact.
+
+Config: `maxSkips`, `targetTotal`, `singleThrowWin`, `stoneCount`, `angleWindowWidth`, `markerSpeed`, `waterSpeed`.
+
+### Map-tracing
+
+Chapter 3. A hand-drawn childhood map with a dotted guide line between landmarks. The player holds the mouse button or gamepad trigger and traces the route. An accuracy meter fills while the trace stays near the guide. Win by finishing with at least 70% accuracy before the timer ends. Unlimited retries.
+
+Epilogue version: faded map, no guide line, no timer, no loss state. The player traces from memory, and the accuracy selects which of two short closing dialogue variations plays.
+
+Implementation: the map is a UI Image. The route is an ordered list of Vector2 waypoints in map space. Each frame while tracing, the pointer position is sampled, appended to the trace (LineRenderer) and measured against the nearest route segment. Accuracy is the fraction of samples inside `tolerance`. The route is finished when the trace has passed within tolerance of every waypoint in order. The epilogue compares final accuracy to one threshold to choose a Yarn node, so no earlier trace needs saving.
+
+Config: `tolerance`, `timeLimit`, `guideVisible`, `hasLossState`, `mapFadeAmount`.
+
+### Tea-steeping
+
+Chapter 4. Hold a button to pour until the cup is full, watch the tea darken, press to remove the leaves. A cup succeeds if the steep time lands in the target window shown by the tea's colour. Two cups in a row must succeed; a miss on either restarts the pair.
+
+Chapter 5 version: the player brews alone. Two cups are laid out but only one must succeed. The colour cue is subtler and the window slightly shorter. The second cup is left untouched, which the story treats as the scene's ending, not a failure.
+
+Implementation: per cup, a sequence of Pouring, Steeping (colour interpolated with `Color.Lerp`, scaled by `colorCueStrength`) and Judged.
+
+Config: `pourRate`, `steepWindowMin`, `steepWindowMax`, `timerScale`, `cupsRequired`, `cupsShown`, `colorCueStrength`. Chapter 5 sets `cupsRequired` to 1 and keeps `cupsShown` at 2.
+
+## User interface
+
+Kept minimal so the environment and characters fill the screen.
+
+- Dialogue box with selectable choices
+- Context prompts that appear only when needed
+- Minigame HUD: timer, target count or accuracy meter as required
+- Pause menu with settings and chapter select
+- Under consideration: adjustable text speed and a colourblind-friendly palette
+
+Readability is tested informally with classmates and friends.
+
+## Technical design
+
+### Tools
+
+| Tool | Proposal | In this project today |
+| --- | --- | --- |
+| Unity | 6.3 LTS | 6000.6.4f1 |
+| Cinemachine | 3.1 | 6.6.0 |
+| Timeline | 1.8 | not installed |
+| Yarn Spinner for Unity | 3.0 | not installed |
+| Input System | yes | 1.20.0 |
+| Render pipeline | not stated | URP 17.6.0 |
+| Blender | 5.2 LTS | external |
+| Language | C# 9.0 | |
+| Version control | Git 2.51 and GitHub | not a git repository yet |
+| Target | Windows PC | |
+
+The versions installed differ from the proposal. Either the project is moved to the proposed versions or the difference is explained in the final report.
+
+### Architecture
+
+- **Scenes.** One Unity scene per chapter. A chapter-transition system moves between them.
+- **Chapter state.** An enum per chapter: `NotStarted`, `InProgress`, `Completed`. A chapter is finished when its dialogue-complete flag and minigame-complete flag are both true. The transition system checks those two booleans before the player can advance.
+- **Dialogue.** Yarn Spinner provides branching nodes and variables. A Yarn command such as `<<start_minigame>>` starts the chapter's minigame.
+- **Minigame framework.**
+  - `MinigameBase`, an abstract MonoBehaviour, owns the state machine (`Idle`, `Active`, `Won`, `Lost`), exposes `Begin()`, and raises the C# event `OnFinished(bool won)` when it leaves `Active`.
+  - `MinigameController`, one per chapter scene, loads the chapter's config, calls `Begin()` on the Yarn command, and sets the minigame-complete flag when `OnFinished` reports a win.
+  - `MinigameConfig`, a ScriptableObject, holds the tunable numbers for one chapter's version of a minigame.
+  - Each minigame has its own test scene so win and loss states can be tested with any config before it is wired into a chapter.
+- **Save.** Local file, serialised with `JsonUtility`. The data is a flat list of completed-chapter IDs. Saves happen only at chapter boundaries.
+- **Camera.** Cinemachine and Timeline for reusable shots and scripted transitions. At least two shot types: a wide establishing shot and a closer dialogue shot.
+- **Lighting.** Baked lightmaps for the static environments, plus one real-time directional light for the characters.
+- **Audio.** Ambient sound and a basic music layer. Music comes from licensed or royalty-free libraries.
+
+## Project structure
+
+### Current state
+
+The project was created from Unity's "Get Started" in-editor tutorial template. Everything under `Assets/` today belongs to that template.
+
+```
+Setup Guide In-Editor Tutorial/
+├── Assets/
+│   ├── Audio/            template: ambient and music prefabs
+│   ├── Materials/        template: sample materials
+│   ├── Prefabs/          template: PlayerRobot, Moving_Platform, Collectible_Star, ...
+│   ├── Scenes/           template: GetStarted_Scene
+│   ├── Skyboxes/         template
+│   ├── SourceFiles/      template: scripts, models, textures, input actions
+│   ├── TextMesh Pro/     TMP essentials (keep)
+│   ├── Tutorials/        template: in-editor tutorial content
+│   ├── UI/               template
+│   └── VFX/              template: fireflies, rain, snow
+├── Packages/             manifest.json
+├── ProjectSettings/
+└── docs/
+    ├── Game.md           this file
+    └── Changelog.md
+```
+
+### Planned layout
+
+All game content goes in `Assets/_Game/`, apart from template and third-party content, so the template folders can be deleted later without touching the game.
+
+```
+Assets/
+└── _Game/
+    ├── Art/
+    │   ├── Environments/     low-poly models exported from Blender, one folder per location
+    │   ├── Sprites/          the two characters, leaves, stones, cups, map
+    │   ├── Materials/
+    │   └── Animations/
+    ├── Audio/
+    │   ├── Ambient/
+    │   ├── Music/
+    │   └── SFX/
+    ├── Data/
+    │   └── Minigames/        MinigameConfig assets, one per chapter version
+    ├── Dialogue/             Yarn scripts, one per chapter
+    ├── Input/                input actions asset
+    ├── Prefabs/
+    │   ├── Characters/       player, companion
+    │   ├── Minigames/        leaf, stone, cup, HUD pieces
+    │   ├── Cameras/          Cinemachine camera rigs
+    │   └── UI/               dialogue box, prompts, pause menu, chapter select
+    ├── Scenes/
+    │   ├── MainMenu.unity
+    │   ├── Chapter1.unity ... Chapter5.unity
+    │   ├── Epilogue.unity
+    │   └── Tests/            one standalone test scene per minigame
+    ├── Scripts/
+    │   ├── Core/             chapter state, chapter transitions, save data
+    │   ├── Player/           movement, interaction
+    │   ├── Dialogue/         Yarn commands and dialogue view glue
+    │   ├── Minigames/
+    │   │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig
+    │   │   ├── LeafCatching/
+    │   │   ├── StoneSkipping/
+    │   │   ├── MapTracing/
+    │   │   └── TeaSteeping/
+    │   ├── Camera/
+    │   └── UI/
+    ├── Settings/             URP and lighting settings
+    └── Timelines/            chapter transition and scripted scene assets
+```
+
+### Conventions
+
+- Scripts live in the `Leaving` namespace, with a sub-namespace per folder, for example `Leaving.Minigames`.
+- One assembly definition at `Assets/_Game/Scripts/` so game code compiles apart from template code.
+- Tunable numbers live in ScriptableObject configs, not in code.
+- Config assets are named by minigame and chapter, for example `LeafCatching_Ch1.asset` and `LeafCatching_Ch3.asset`.
+- Every change to the project gets an entry in the [Changelog](Changelog.md).
+
+## Timeline
+
+Budget: about 166 hours over thirteen weeks, 12 to 15 hours a week.
+
+| Checkpoint | Date | Demonstrates |
+| --- | --- | --- |
+| 1 | Oct 1, 2026 | Chapter 1 hillside, moving and interacting with the maple tree and one other object. Opening conversation in Yarn Spinner with a branch. Leaf-catching, one win and one loss. |
+| 2 | Oct 22, 2026 | Chapters 1 to 3 as one connected build. Stone-skipping and map-tracing in their chapters. Two Cinemachine setups in a Chapter 2 scene. |
+| 3 | Nov 12, 2026 | Chapters 4 and 5 including the train-station departure. Both versions of tea-steeping back to back. Ambient sound and music in at least three chapters. |
+| 4 | Dec 3, 2026 | Full playthrough to the end of the epilogue. Save, quit, reopen, chapter select. All four minigames and six chapters free of blocking bugs. |
+
+The week of Nov 30 holds no new features and is reserved for fixes.
+
+If behind schedule, cut in this order:
+
+1. Extra Cinemachine shot types beyond the two required
+2. The returning minigame versions in Chapters 3 and 4
+3. Visual and audio polish
+
+Protected: the six chapters, the four base minigames, the chapter-transition system, save and chapter select.
+
+## Out of scope
+
+Listed in the proposal as future enhancements:
+
+- A second playable perspective, or two-player
+- Dialogue choices that change the ending
+- Mobile or console versions
+- More minigames
+
+## Open questions
+
+- Jump, run and depth movement: in or out
+- Keep Unity 6000.6.4f1 and Cinemachine 6.6.0, or move to the proposed versions
+- Delete the template content under `Assets/` or keep it as reference
+- Names of the two characters
+- Text speed setting and colourblind palette: commit or drop
