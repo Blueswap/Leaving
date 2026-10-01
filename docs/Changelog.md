@@ -26,11 +26,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Jump: variable height (hold for a full jump of 1.4 units, tap for a short hop), coyote time, jump buffering and faster falling. Jumping is locked during dialogue and allowed during leaf-catching.
 - Placeholder player animation: Idle, Walk (4 frames at 8 fps), Jump and Fall clips with an Animator controller in `Art/Animations/Player/`, frame sprites in `Art/Sprites/Characters/`, and `PlayerAnimation` to pick the state.
 - Companion idle animation: a slow breath and an occasional blink, in `Art/Animations/Companion/`.
+- Five more things to interact with on the hill: a bench, a pile of leaves, and viewpoints for the river, the house and the sunset. Each has a first-look text and a different text on later looks.
+- Conversation hub with Someone: after the opening, talking again offers a list of topics. Looking at something unlocks a topic about it; each topic is asked once. Some lines depend on earlier choices.
+- Leaf-catching can be replayed from the hub after it is won.
 - `docs/Game.md` with the game idea, movement references, player moveset, prototype scope, tech choices and project structure.
 - `docs/Changelog.md`, this file.
 
 ### Changed
 
+- `Chapter1.yarn` restructured: `Ch1_Someone` is the entry point, `Ch1_Opening` runs once, `Ch1_Hub` handles every later conversation, and variables are declared in `Ch1_Variables`. The opening gained a second choice.
 - Background replaced with the view from the hill: a valley with a winding river, a golden autumn forest, a house with lit windows, distant hills, and the sun setting behind them under a sunset sky. The hilltop is now a narrow ridge so the valley shows behind the characters.
 - Lighting changed to a low sunset light coming from the sun in the backdrop. Fog removed.
 - The interaction prompt is now a dark rounded box with a key cap and the action, sized to its text. The leaf-catching counter and timer sit in the same kind of box; all HUD text is cream.

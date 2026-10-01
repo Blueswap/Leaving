@@ -203,6 +203,16 @@ In dialogue the companion is called "Someone"; the player's lines are labelled "
 
 Player animation: the Animator controller has four states, Idle, Walk, Jump and Fall, with no transitions; `PlayerAnimation` plays the state that matches the movement. To replace a placeholder frame, overwrite its PNG (`Player.png` is the idle frame) and keep the `.meta` file. To change the frame count or timing, edit the clip in the Animation window.
 
+Chapter 1 interactions, left to right along the hill: river viewpoint, house viewpoint, stone, leaf pile, Someone, maple tree, bench, sunset viewpoint. The viewpoints have no prop; the prompt appears when the player stands there.
+
+Chapter 1 dialogue structure in `Chapter1.yarn`:
+
+- `Ch1_Someone` is the node the companion runs. It plays `Ch1_Opening` the first time and `Ch1_Hub` after that.
+- `Ch1_Hub` lists topics. A topic about an object appears once the player has looked at that object, and disappears once asked.
+- `Ch1_Topic_*` nodes hold one topic each and jump back to the hub.
+- Object nodes (`Ch1_House`, `Ch1_River`, `Ch1_Stone`, `Ch1_Leaves`, `Ch1_Bench`, `Ch1_Sunset`, `Ch1_Tree`) give different text on a second look.
+- Remembered choices: `$ch1_almost_stayed_home` and `$ch1_wants_to_carve` change later lines.
+
 Yarn commands available in dialogue:
 
 - `<<start_minigame>>` runs the chapter's minigame, waits for it to end, and sets `$minigame_won`.

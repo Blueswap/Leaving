@@ -1,28 +1,172 @@
 // Chapter 1: the hillside. Placeholder lines, to be rewritten.
-// Commands: <<start_minigame>> runs the chapter's minigame and sets $minigame_won.
-//           <<dialogue_complete>> flags the chapter's dialogue as finished.
+//
+// Commands
+//   <<start_minigame>>     runs the chapter's minigame and sets $minigame_won
+//   <<dialogue_complete>>  flags the chapter's dialogue as finished
+//
+// How the chapter hangs together
+//   Ch1_Someone      entry point when talking to the companion
+//   Ch1_Opening      first conversation, runs once
+//   Ch1_Hub          every later conversation: a list of topics
+//   Ch1_Topic_*      one topic each, asked once, then back to the hub
+//   Ch1_House, Ch1_River, ...  things to look at around the hill
+//
+// Looking at something unlocks a topic about it in the hub.
+// Lines without a speaker are the player's own thoughts.
+
+title: Ch1_Variables
+---
+// Never run. Holds the chapter's variable declarations.
+<<declare $minigame_won = false>>
+<<declare $ch1_done = false>>
+<<declare $ch1_almost_stayed_home = false>>
+<<declare $ch1_wants_to_carve = false>>
+===
+
+title: Ch1_Someone
+---
+<<if not visited("Ch1_Opening")>>
+    <<jump Ch1_Opening>>
+<<endif>>
+<<jump Ch1_Hub>>
+===
 
 title: Ch1_Opening
 ---
-<<declare $minigame_won = false>>
-<<declare $ch1_done = false>>
-<<if $ch1_done>>
-    <<jump Ch1_After>>
-<<endif>>
-<<if visited("Ch1_Opening")>>
-    <<jump Ch1_LeafCatching_Ask>>
-<<endif>>
 Someone: You came.
 -> I said I would.
     Someone: You did. I wasn't sure you'd remember.
     Me: Same tree. Same week. It's not hard to remember.
 -> I almost didn't.
+    <<set $ch1_almost_stayed_home = true>>
     Someone: But you did.
     Me: I got as far as the bus stop before I turned around.
     Someone: Then I'm glad the bus was late.
+Someone: You've grown. Or the tree has shrunk.
+-> Trees don't shrink.
+    Someone: This one might. It does what it likes.
+-> You look the same.
+    Someone: Do I? I can never tell.
 Someone: Look up. They're starting to come down.
 <<jump Ch1_LeafCatching_Ask>>
 ===
+
+title: Ch1_Hub
+---
+<<if visited_count("Ch1_Hub") == 0>>
+    Someone: Still here.
+<<elseif visited_count("Ch1_Hub") == 1>>
+    Someone: Hm?
+<<elseif visited_count("Ch1_Hub") == 2>>
+    Someone: Go on.
+<<else>>
+    Someone: I'm listening.
+<<endif>>
+-> About those leaves. <<if not $ch1_done>>
+    <<jump Ch1_LeafCatching_Ask>>
+-> One more round with the leaves? <<if $ch1_done>>
+    <<jump Ch1_LeafCatching_Replay>>
+-> How long were you waiting? <<if not visited("Ch1_Topic_Waiting")>>
+    <<jump Ch1_Topic_Waiting>>
+-> Whose house is that? <<if visited("Ch1_House") and not visited("Ch1_Topic_House")>>
+    <<jump Ch1_Topic_House>>
+-> Does the river have a name? <<if visited("Ch1_River") and not visited("Ch1_Topic_River")>>
+    <<jump Ch1_Topic_River>>
+-> There are initials on that stone. <<if visited("Ch1_Stone") and not visited("Ch1_Topic_Stone")>>
+    <<jump Ch1_Topic_Stone>>
+-> It gets dark so early now. <<if visited("Ch1_Sunset") and not visited("Ch1_Topic_Sunset")>>
+    <<jump Ch1_Topic_Sunset>>
+-> Come and sit down. <<if visited("Ch1_Bench") and not visited("Ch1_Topic_Bench")>>
+    <<jump Ch1_Topic_Bench>>
+-> Nothing. Just standing here.
+    Someone: Good. Stand here, then.
+===
+
+// ------------------------------------------------------------------ topics
+
+title: Ch1_Topic_Waiting
+---
+Me: How long were you waiting?
+Someone: Not long.
+-> You always say that.
+    Someone: It's always true.
+-> Since this morning?
+    Someone: I don't keep track. I just know when to be here.
+Me: Where do you go, the rest of the year?
+Someone: Where do you?
+<<jump Ch1_Hub>>
+===
+
+title: Ch1_Topic_House
+---
+Me: Whose house is that, down there?
+Someone: I don't know. The lights are always on by the time we get here.
+Someone: I've never seen anyone go in.
+-> Maybe they leave them on for us.
+    Someone: I'd like that to be true.
+-> Maybe nobody's home.
+    Someone: Then somebody is wasting a lot of light.
+<<jump Ch1_Hub>>
+===
+
+title: Ch1_Topic_River
+---
+Me: Does the river have a name?
+Someone: It must. Everything down there has a name.
+Someone: I've only ever called it the river.
+Someone: Next year, come down to it with me. I'll show you how to skip a stone.
+-> I already know how.
+    Someone: Then you can show me.
+-> Next year.
+    Someone: Next year.
+<<jump Ch1_Hub>>
+===
+
+title: Ch1_Topic_Stone
+---
+Me: There are initials on that stone.
+Someone: Two sets. I've looked.
+Me: Whose?
+Someone: Not ours. Not yet.
+-> We could add ours.
+    <<set $ch1_wants_to_carve = true>>
+    Someone: With what? You'd need a knife and a lot of patience.
+    Me: I have one of those.
+    Someone: Bring the other one next year.
+-> Leave it the way it is.
+    Someone: That's what I thought you'd say.
+<<jump Ch1_Hub>>
+===
+
+title: Ch1_Topic_Sunset
+---
+Me: It gets dark so early now.
+Someone: It does it a little sooner every time. You only notice once a year.
+<<if $ch1_almost_stayed_home>>
+    Someone: If you'd missed that bus, you'd have got here in the dark.
+    Me: I'd still have come up.
+<<else>>
+    Someone: You always get here with just enough light left.
+    Me: I plan it that way.
+    Someone: No, you don't.
+<<endif>>
+<<jump Ch1_Hub>>
+===
+
+title: Ch1_Topic_Bench
+---
+Me: Come and sit down.
+Someone: I'm all right standing.
+-> You never sit.
+    Someone: I like to see who's coming up the hill.
+    Me: It's only ever me.
+    Someone: So far.
+-> Suit yourself.
+    Someone: I usually do.
+<<jump Ch1_Hub>>
+===
+
+// ------------------------------------------------------------------ leaf-catching
 
 title: Ch1_LeafCatching_Ask
 ---
@@ -42,7 +186,15 @@ title: Ch1_LeafCatching
     Someone: I was. I was calling them out.
     <<set $ch1_done = true>>
     <<dialogue_complete>>
+    <<if $ch1_almost_stayed_home>>
+        Someone: Worth getting off the bus for?
+        Me: Ask me next year.
+    <<endif>>
     Someone: Same time next year?
+    -> Same time.
+        Someone: I'll be here.
+    -> I'll try.
+        Someone: You said that last time. You came.
 <<else>>
     Someone: They're faster than they look.
     -> Again.
@@ -52,14 +204,26 @@ title: Ch1_LeafCatching
 <<endif>>
 ===
 
-title: Ch1_After
+title: Ch1_LeafCatching_Replay
 ---
-Someone: Same time next year.
+Someone: You've already won. But all right.
+<<start_minigame>>
+<<if $minigame_won>>
+    Someone: Show-off.
+<<else>>
+    Someone: See? The first time was luck.
+<<endif>>
 ===
+
+// ------------------------------------------------------------------ things to look at
 
 title: Ch1_Tree
 ---
-The maple. Older than either of us.
+<<if visited("Ch1_Tree")>>
+    Still here. It always is.
+<<else>>
+    The maple. Older than either of us.
+<<endif>>
 -> Touch the bark.
     Rough, and still warm from the afternoon.
 -> Look up.
@@ -68,6 +232,70 @@ The maple. Older than either of us.
 
 title: Ch1_Stone
 ---
-A flat stone, half sunk in the grass.
-Someone scratched two sets of initials into it a long time ago.
+<<if visited("Ch1_Stone")>>
+    <<if $ch1_wants_to_carve>>
+        There's room under the old initials. Enough for two more sets.
+    <<else>>
+        The same two sets of initials. The stone hasn't changed its mind.
+    <<endif>>
+<<else>>
+    A flat stone, half sunk in the grass.
+    Two sets of initials are scratched into it, worn almost smooth.
+<<endif>>
+===
+
+title: Ch1_Leaves
+---
+<<if visited("Ch1_Leaves")>>
+    The pile is a little bigger than before.
+<<else>>
+    A drift of leaves against the roots.
+    -> Kick through them.
+        They go up, and come down slower than they should.
+    -> Leave them be.
+        Somebody will rake them. Or nobody will.
+<<endif>>
+===
+
+title: Ch1_House
+---
+<<if visited("Ch1_House")>>
+    The windows are still lit. Nothing moves behind them.
+<<else>>
+    A house at the bottom of the valley, small enough from here to cover with a thumb.
+    Both windows are lit.
+<<endif>>
+===
+
+title: Ch1_River
+---
+<<if visited("Ch1_River")>>
+    The river keeps going. It doesn't look up.
+<<else>>
+    The river comes out of the far hills and takes its time crossing the valley.
+    Where the light catches it, it's the same colour as the sky.
+<<endif>>
+===
+
+title: Ch1_Sunset
+---
+<<if visited("Ch1_Sunset")>>
+    Lower than a minute ago.
+<<else>>
+    The sun is most of the way behind the hills.
+    Every year it seems to go down a little faster.
+<<endif>>
+===
+
+title: Ch1_Bench
+---
+<<if visited("Ch1_Bench")>>
+    You sit for a while. The wood has taken on some warmth.
+<<else>>
+    A bench, facing the valley. The seat is damp.
+    -> Sit anyway.
+        It's the best view on the hill. Whoever put it here knew that.
+    -> Stay standing.
+        Later, maybe.
+<<endif>>
 ===

@@ -368,21 +368,49 @@ namespace Leaving.EditorTools
 
         static void BuildInteractables(float groundY)
         {
+            var root = new GameObject("Interactables");
+
             var companion = new GameObject("Companion");
+            companion.transform.SetParent(root.transform);
             companion.transform.position = new Vector3(TreeX - 2.2f, groundY, 0.6f);
             SpriteRenderer companionSprite = AddSprite(companion.transform, "Sprite",
                 EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette)));
             companionSprite.flipX = true;
             companionSprite.gameObject.AddComponent<Animator>().runtimeAnimatorController = EnsureCompanionAnimator();
-            AddInteractable(companion, "Talk", "Ch1_Opening", 1f, 2.2f);
+            AddInteractable(companion, "Talk", "Ch1_Someone", 1f, 2f);
 
-            var tree = new GameObject("TreeInteractable");
-            tree.transform.position = new Vector3(TreeX, groundY, 0f);
-            AddInteractable(tree, "Look", "Ch1_Tree", 0.9f, 2.6f);
+            // Props that are there to be looked at.
+            Material wood = EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f));
+            GameObject bench = AddSpot(root.transform, "Bench", 8.6f, "Sit", "Ch1_Bench", 1f, 1.5f);
+            AddPrimitive(bench.transform, "Seat", PrimitiveType.Cube, new Vector3(0f, 0.55f, 1.2f), new Vector3(2.2f, 0.12f, 0.6f), wood);
+            AddPrimitive(bench.transform, "Back", PrimitiveType.Cube, new Vector3(0f, 0.95f, 1.46f), new Vector3(2.2f, 0.5f, 0.08f), wood);
+            AddPrimitive(bench.transform, "LegLeft", PrimitiveType.Cube, new Vector3(-0.9f, 0.27f, 1.2f), new Vector3(0.12f, 0.55f, 0.5f), wood);
+            AddPrimitive(bench.transform, "LegRight", PrimitiveType.Cube, new Vector3(0.9f, 0.27f, 1.2f), new Vector3(0.12f, 0.55f, 0.5f), wood);
 
-            var stone = new GameObject("StoneInteractable");
-            stone.transform.position = new Vector3(-1.5f, groundY, 0f);
-            AddInteractable(stone, "Look", "Ch1_Stone", 1f, 1.2f);
+            Material red = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
+            Material orange = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
+            GameObject leaves = AddSpot(root.transform, "LeafPile", 0.8f, "Leaves", "Ch1_Leaves", 0.8f, 1.1f);
+            AddPrimitive(leaves.transform, "Pile1", PrimitiveType.Sphere, new Vector3(0f, 0.08f, 1f), new Vector3(1.3f, 0.35f, 0.9f), orange);
+            AddPrimitive(leaves.transform, "Pile2", PrimitiveType.Sphere, new Vector3(0.45f, 0.06f, 0.8f), new Vector3(0.8f, 0.25f, 0.7f), red);
+            AddPrimitive(leaves.transform, "Pile3", PrimitiveType.Sphere, new Vector3(-0.4f, 0.05f, 1.25f), new Vector3(0.7f, 0.22f, 0.6f), red);
+
+            AddSpot(root.transform, "Tree", TreeX, "Look", "Ch1_Tree", 0.9f, 2.4f);
+            AddSpot(root.transform, "Stone", -1.5f, "Look", "Ch1_Stone", 1f, 1.2f);
+
+            // Places to stop and take in the view. Nothing stands here; the prompt is the marker.
+            AddSpot(root.transform, "RiverView", -9.5f, "Look at the river", "Ch1_River", 1.2f, 2.1f);
+            AddSpot(root.transform, "HouseView", -5.5f, "Look at the house", "Ch1_House", 1.2f, 2.1f);
+            AddSpot(root.transform, "SunsetView", 11.5f, "Watch the sunset", "Ch1_Sunset", 1.2f, 2.1f);
+        }
+
+        /// <summary>An interactable standing on the hill at the given X, on the walking plane.</summary>
+        static GameObject AddSpot(Transform parent, string name, float x, string prompt, string node, float radius, float promptHeight)
+        {
+            var spot = new GameObject(name);
+            spot.transform.SetParent(parent);
+            spot.transform.position = new Vector3(x, HillHeight(x), 0f);
+            AddInteractable(spot, prompt, node, radius, promptHeight);
+            return spot;
         }
 
         static void AddInteractable(GameObject target, string prompt, string node, float radius, float promptHeight)
