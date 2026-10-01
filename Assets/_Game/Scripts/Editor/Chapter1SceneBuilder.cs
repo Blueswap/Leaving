@@ -195,15 +195,15 @@ namespace Leaving.EditorTools
             cameraObject.AddComponent<CinemachineBrain>();
 
             var followObject = new GameObject("CM Follow");
-            followObject.transform.rotation = Quaternion.Euler(6f, 0f, 0f);
+            // Low and level, so the scene reads side-on and the ground fills the lower third.
             var follow = followObject.AddComponent<CinemachineCamera>();
             follow.Follow = target;
             LensSettings lens = follow.Lens;
-            lens.FieldOfView = 34f;
+            lens.FieldOfView = 40f;
             follow.Lens = lens;
 
             var body = followObject.AddComponent<CinemachineFollow>();
-            body.FollowOffset = new Vector3(0f, 2.4f, -13f);
+            body.FollowOffset = new Vector3(0f, 0.55f, -16f);
             body.TrackerSettings.PositionDamping = new Vector3(0.8f, 0.6f, 0f);
 
             followObject.transform.position = target.position + body.FollowOffset;
@@ -219,7 +219,11 @@ namespace Leaving.EditorTools
             hill.transform.SetParent(environment.transform);
             Mesh hillMesh = EnsureHillMesh();
             hill.AddComponent<MeshFilter>().sharedMesh = hillMesh;
-            hill.AddComponent<MeshRenderer>().sharedMaterial = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f));
+            hill.AddComponent<MeshRenderer>().sharedMaterials = new[]
+            {
+                EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f)),
+                EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f))
+            };
             hill.AddComponent<MeshCollider>().sharedMesh = hillMesh;
             hill.isStatic = true;
 
@@ -444,25 +448,35 @@ namespace Leaving.EditorTools
             if (mesh != null)
                 return mesh;
 
-            const float minX = -30f, maxX = 30f, step = 1f, nearZ = -16f, farZ = 30f;
+            // Grass on top, plus an earth face along the near edge so the ground reads as a solid band.
+            const float minX = -30f, maxX = 30f, step = 1f, nearZ = -1.5f, farZ = 30f, bottomY = -14f;
             int columns = Mathf.RoundToInt((maxX - minX) / step) + 1;
-            var vertices = new Vector3[columns * 2];
-            var triangles = new int[(columns - 1) * 6];
+            var vertices = new Vector3[columns * 4];
+            var top = new int[(columns - 1) * 6];
+            var face = new int[(columns - 1) * 6];
             for (int i = 0; i < columns; i++)
             {
                 float x = minX + i * step;
                 float y = HillHeight(x);
-                vertices[i * 2] = new Vector3(x, y, nearZ);
-                vertices[i * 2 + 1] = new Vector3(x, y, farZ);
+                vertices[i * 4] = new Vector3(x, y, nearZ);
+                vertices[i * 4 + 1] = new Vector3(x, y, farZ);
+                vertices[i * 4 + 2] = new Vector3(x, y, nearZ);
+                vertices[i * 4 + 3] = new Vector3(x, bottomY, nearZ);
             }
             for (int i = 0; i < columns - 1; i++)
             {
-                int a = i * 2, b = a + 1, c = a + 2, d = a + 3, t = i * 6;
-                triangles[t] = a; triangles[t + 1] = b; triangles[t + 2] = c;
-                triangles[t + 3] = c; triangles[t + 4] = b; triangles[t + 5] = d;
+                int a = i * 4, b = a + 1, c = a + 4, d = a + 5, t = i * 6;
+                top[t] = a; top[t + 1] = b; top[t + 2] = c;
+                top[t + 3] = c; top[t + 4] = b; top[t + 5] = d;
+
+                int e = a + 2, f = a + 3, g = a + 6, h = a + 7;
+                face[t] = f; face[t + 1] = e; face[t + 2] = g;
+                face[t + 3] = f; face[t + 4] = g; face[t + 5] = h;
             }
 
-            mesh = new Mesh { name = "Hill_Greybox", vertices = vertices, triangles = triangles };
+            mesh = new Mesh { name = "Hill_Greybox", vertices = vertices, subMeshCount = 2 };
+            mesh.SetTriangles(top, 0);
+            mesh.SetTriangles(face, 1);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             AssetDatabase.CreateAsset(mesh, path);

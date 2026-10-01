@@ -27,5 +27,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Changed
 
+- Camera lowered and levelled: no downward pitch, 1.75 units above the player's feet, 16 units back, field of view 40. The scene now reads side-on and the whole maple fits in frame.
+- Hill mesh gained an earth-coloured front face along its near edge, so the ground shows as a solid band across the lower third of the screen.
 - Rewrote `docs/Game.md` to follow the senior project proposal for *Leaving*: 2.5D narrative game, six chapters, four minigames, Yarn Spinner dialogue, minigame framework, save design, checkpoints and cut order. Removed the earlier placeholder platformer concept (triple jump, glide, stamina climbing).
 - Planned project structure reorganised around chapters, minigames and dialogue.
