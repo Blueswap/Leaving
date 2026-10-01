@@ -41,7 +41,7 @@ namespace Leaving.EditorTools
         const float PlateauMaxX = 10f;
         const float TreeX = 5.5f;
 
-        static readonly Color Sky = new Color(0.96f, 0.80f, 0.62f);
+        static readonly Color Sky = new Color(0.98f, 0.84f, 0.64f);
 
         [MenuItem("Leaving/Build/Chapter 1 Scene")]
         public static void BuildChapter1() => Build(Chapter1ScenePath, false);
@@ -54,7 +54,7 @@ namespace Leaving.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            foreach (string folder in new[] { "Input", "Art/Materials", "Art/Sprites", "Art/Environments",
+            foreach (string folder in new[] { "Input", "Art/Materials", "Art/Sprites/Characters", "Art/Textures", "Art/Environments",
                          "Prefabs/Minigames", "Data/Minigames", "Scenes/Tests" })
                 Directory.CreateDirectory($"{Root}/{folder}");
             AssetDatabase.Refresh();
@@ -70,7 +70,7 @@ namespace Leaving.EditorTools
             var player = new GameObject("Player");
             player.transform.position = new Vector3(testScene ? 2f : -8f, HillHeight(testScene ? 2f : -8f), 0f);
             SpriteRenderer playerSprite = AddSprite(player.transform, "Sprite",
-                EnsureSprite("Player", 64, 128, 72f, (x, y) => PaintPerson(x, y, new Color(0.24f, 0.30f, 0.42f))));
+                EnsureSprite("Characters/Player", 128, 256, 146f, (u, v) => PaintCharacter(u, v, PlayerPalette)));
             var catchZoneObject = new GameObject("CatchZone");
             catchZoneObject.transform.SetParent(player.transform, false);
             catchZoneObject.transform.localPosition = new Vector3(0.35f, 0f, 0f);
@@ -167,7 +167,7 @@ namespace Leaving.EditorTools
 
         static void BuildLighting()
         {
-            RenderSettings.skybox = null;
+            RenderSettings.skybox = EnsureSkyMaterial();
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.62f, 0.55f, 0.52f);
             RenderSettings.fog = true;
@@ -189,13 +189,14 @@ namespace Leaving.EditorTools
         {
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = Sky;
             cameraObject.AddComponent<AudioListener>();
             cameraObject.AddComponent<CinemachineBrain>();
 
             var followObject = new GameObject("CM Follow");
-            // Low and level, so the scene reads side-on and the ground fills the lower third.
+            // Low, level and close: the ground fills the lower third and only the underside
+            // of the canopy shows at the top of the frame.
             var follow = followObject.AddComponent<CinemachineCamera>();
             follow.Follow = target;
             LensSettings lens = follow.Lens;
@@ -203,7 +204,7 @@ namespace Leaving.EditorTools
             follow.Lens = lens;
 
             var body = followObject.AddComponent<CinemachineFollow>();
-            body.FollowOffset = new Vector3(0f, 0.55f, -16f);
+            body.FollowOffset = new Vector3(0f, 0.05f, -8.5f);
             body.TrackerSettings.PositionDamping = new Vector3(0.8f, 0.6f, 0f);
 
             followObject.transform.position = target.position + body.FollowOffset;
@@ -221,8 +222,8 @@ namespace Leaving.EditorTools
             hill.AddComponent<MeshFilter>().sharedMesh = hillMesh;
             hill.AddComponent<MeshRenderer>().sharedMaterials = new[]
             {
-                EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f)),
-                EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f))
+                EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass)),
+                EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth))
             };
             hill.AddComponent<MeshCollider>().sharedMesh = hillMesh;
             hill.isStatic = true;
@@ -231,7 +232,7 @@ namespace Leaving.EditorTools
             var tree = new GameObject("MapleTree");
             tree.transform.SetParent(environment.transform);
             tree.transform.position = new Vector3(TreeX, PlateauY, 2.2f);
-            Material bark = EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f));
+            Material bark = EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f);
             Material leavesA = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
             Material leavesB = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
             AddPrimitive(tree.transform, "Trunk", PrimitiveType.Cylinder, new Vector3(0f, 2.2f, 0f), new Vector3(0.7f, 2.2f, 0.7f), bark);
@@ -256,7 +257,7 @@ namespace Leaving.EditorTools
             var companion = new GameObject("Companion");
             companion.transform.position = new Vector3(TreeX - 2.2f, groundY, 0.6f);
             AddSprite(companion.transform, "Sprite",
-                EnsureSprite("Companion", 64, 128, 72f, (x, y) => PaintPerson(x, y, new Color(0.62f, 0.30f, 0.22f)))).flipX = true;
+                EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette))).flipX = true;
             AddInteractable(companion, "Talk", "Ch1_Opening", 1f, 2.2f);
 
             var tree = new GameObject("TreeInteractable");
@@ -418,16 +419,41 @@ namespace Leaving.EditorTools
             throw new ArgumentException($"No action '{actionName}' in {InputPath}.");
         }
 
-        static Material EnsureMaterial(string name, Color color)
+        static Material EnsureMaterial(string name, Color color, Texture2D texture = null, float tilingX = 1f)
         {
             string path = $"{Root}/Art/Materials/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material.SetColor("_BaseColor", color);
+                material.SetFloat("_Smoothness", 0f);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            // Only fill an empty texture slot, so a texture assigned by hand is kept.
+            if (texture != null && material.GetTexture("_BaseMap") == null)
+            {
+                material.SetTexture("_BaseMap", texture);
+                material.SetTextureScale("_BaseMap", new Vector2(tilingX, 1f));
+                material.SetColor("_BaseColor", Color.white);
+                EditorUtility.SetDirty(material);
+            }
+            return material;
+        }
+
+        static Material EnsureSkyMaterial()
+        {
+            string path = $"{Root}/Art/Materials/Sky.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null)
                 return material;
 
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", 0f);
+            // Latitude-longitude panorama: the texture's vertical middle is the horizon.
+            material = new Material(Shader.Find("Skybox/Panoramic"));
+            material.SetTexture("_MainTex", EnsureTexture("Sky", 1024, 512, PaintSky));
+            material.SetFloat("_Mapping", 1f);
+            material.EnableKeyword("_MAPPING_LATITUDE_LONGITUDE_LAYOUT");
             AssetDatabase.CreateAsset(material, path);
             return material;
         }
@@ -452,6 +478,8 @@ namespace Leaving.EditorTools
             const float minX = -30f, maxX = 30f, step = 1f, nearZ = -1.5f, farZ = 30f, bottomY = -14f;
             int columns = Mathf.RoundToInt((maxX - minX) / step) + 1;
             var vertices = new Vector3[columns * 4];
+            var uvs = new Vector2[columns * 4];
+            const float uvScale = 0.2f;
             var top = new int[(columns - 1) * 6];
             var face = new int[(columns - 1) * 6];
             for (int i = 0; i < columns; i++)
@@ -462,6 +490,10 @@ namespace Leaving.EditorTools
                 vertices[i * 4 + 1] = new Vector3(x, y, farZ);
                 vertices[i * 4 + 2] = new Vector3(x, y, nearZ);
                 vertices[i * 4 + 3] = new Vector3(x, bottomY, nearZ);
+                uvs[i * 4] = new Vector2(x, nearZ) * uvScale;
+                uvs[i * 4 + 1] = new Vector2(x, farZ) * uvScale;
+                uvs[i * 4 + 2] = new Vector2(x, y) * uvScale;
+                uvs[i * 4 + 3] = new Vector2(x, bottomY) * uvScale;
             }
             for (int i = 0; i < columns - 1; i++)
             {
@@ -474,7 +506,7 @@ namespace Leaving.EditorTools
                 face[t + 3] = f; face[t + 4] = g; face[t + 5] = h;
             }
 
-            mesh = new Mesh { name = "Hill_Greybox", vertices = vertices, subMeshCount = 2 };
+            mesh = new Mesh { name = "Hill_Greybox", vertices = vertices, uv = uvs, subMeshCount = 2 };
             mesh.SetTriangles(top, 0);
             mesh.SetTriangles(face, 1);
             mesh.RecalculateNormals();
@@ -513,19 +545,16 @@ namespace Leaving.EditorTools
             return config;
         }
 
-        /// <summary>Creates a placeholder sprite with a bottom-centre pivot if none exists yet.</summary>
+        /// <summary>
+        /// Creates a placeholder sprite with a bottom-centre pivot if none exists yet.
+        /// To use real art, overwrite the PNG and keep its .meta file.
+        /// </summary>
         static Sprite EnsureSprite(string name, int width, int height, float pixelsPerUnit, Func<float, float, Color> paint)
         {
             string path = $"{Root}/Art/Sprites/{name}.png";
             if (!File.Exists(path))
             {
-                var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                for (int y = 0; y < height; y++)
-                    for (int x = 0; x < width; x++)
-                        texture.SetPixel(x, y, paint((x + 0.5f) / width, (y + 0.5f) / height));
-                File.WriteAllBytes(path, texture.EncodeToPNG());
-                UnityEngine.Object.DestroyImmediate(texture);
-                AssetDatabase.ImportAsset(path);
+                WritePng(path, width, height, paint);
 
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                 importer.textureType = TextureImporterType.Sprite;
@@ -543,16 +572,133 @@ namespace Leaving.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        // u and v run 0..1 across the texture, v up.
-        static Color PaintPerson(float u, float v, Color color)
+        /// <summary>Creates a tiling placeholder texture if none exists yet.</summary>
+        static Texture2D EnsureTexture(string name, int width, int height, Func<float, float, Color> paint)
         {
-            const float aspect = 0.5f;
-            float x = (u - 0.5f) * aspect;
-            bool head = new Vector2(x, v - 0.86f).magnitude < 0.11f;
-            // Body: a capsule from the feet to the shoulders.
-            float clampedV = Mathf.Clamp(v, 0.12f, 0.62f);
-            bool body = new Vector2(x, v - clampedV).magnitude < 0.12f;
-            return head || body ? color : Color.clear;
+            string path = $"{Root}/Art/Textures/{name}.png";
+            if (!File.Exists(path))
+            {
+                WritePng(path, width, height, paint);
+
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // Paints with 3x3 samples per pixel so shape edges come out smooth.
+        static void WritePng(string path, int width, int height, Func<float, float, Color> paint)
+        {
+            const int samples = 3;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    Vector4 sum = Vector4.zero;
+                    for (int sy = 0; sy < samples; sy++)
+                    {
+                        for (int sx = 0; sx < samples; sx++)
+                        {
+                            Color c = paint((x + (sx + 0.5f) / samples) / width, (y + (sy + 0.5f) / samples) / height);
+                            sum += new Vector4(c.r * c.a, c.g * c.a, c.b * c.a, c.a);
+                        }
+                    }
+                    texture.SetPixel(x, y, sum.w > 0f
+                        ? new Color(sum.x / sum.w, sum.y / sum.w, sum.z / sum.w, sum.w / (samples * samples))
+                        : Color.clear);
+                }
+            }
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path);
+        }
+
+        // ---------------------------------------------------------------- painters
+        // u and v run 0..1 across the texture, v up.
+
+        struct CharacterPalette
+        {
+            public Color Coat, Trousers, Scarf, Skin, Hair;
+        }
+
+        static readonly CharacterPalette PlayerPalette = new CharacterPalette
+        {
+            Coat = new Color(0.27f, 0.35f, 0.47f),
+            Trousers = new Color(0.20f, 0.20f, 0.26f),
+            Scarf = new Color(0.86f, 0.66f, 0.24f),
+            Skin = new Color(0.93f, 0.78f, 0.64f),
+            Hair = new Color(0.17f, 0.13f, 0.12f)
+        };
+
+        static readonly CharacterPalette CompanionPalette = new CharacterPalette
+        {
+            Coat = new Color(0.64f, 0.31f, 0.22f),
+            Trousers = new Color(0.30f, 0.25f, 0.22f),
+            Scarf = new Color(0.93f, 0.89f, 0.80f),
+            Skin = new Color(0.88f, 0.70f, 0.56f),
+            Hair = new Color(0.50f, 0.34f, 0.20f)
+        };
+
+        // A simple standing figure facing right, drawn on a 128 x 256 canvas.
+        static Color PaintCharacter(float u, float v, CharacterPalette palette)
+        {
+            float x = (u - 0.5f) * 128f, y = v * 256f;
+
+            if (InCircle(x, y, 14f, 203f, 3f))
+                return new Color(0.12f, 0.10f, 0.10f);
+            if (InCircle(x, y, -3f, 207f, 32f) && (y > 213f || x < -14f))
+                return palette.Hair;
+            if (InCircle(x, y, 0f, 200f, 29f))
+                return palette.Skin;
+            if (InBox(x, y, -21f, 21f, 158f, 176f, 7f))
+                return palette.Scarf;
+            if (InBox(x, y, -25f, 25f, 84f, 170f, 12f))
+                return palette.Coat;
+            if (InBox(x, y, -34f, -22f, 98f, 166f, 6f) || InBox(x, y, 22f, 34f, 98f, 166f, 6f))
+                return Shade(palette.Coat, 0.82f);
+            if (InBox(x, y, -17f, 3f, 0f, 12f, 5f) || InBox(x, y, 4f, 24f, 0f, 12f, 5f))
+                return Shade(palette.Trousers, 0.6f);
+            if (InBox(x, y, -16f, -3f, 6f, 92f, 5f) || InBox(x, y, 3f, 16f, 6f, 92f, 5f))
+                return palette.Trousers;
+            return Color.clear;
+        }
+
+        static Color PaintGrass(float u, float v)
+        {
+            float n = 0.5f * Noise(u, v, 8, 8, 1) + 0.3f * Noise(u, v, 32, 32, 2) + 0.2f * Noise(u, v, 128, 128, 3);
+            Color grass = Color.Lerp(new Color(0.40f, 0.45f, 0.21f), new Color(0.68f, 0.67f, 0.34f), n);
+            // Scattered fallen leaves.
+            float leaf = Mathf.InverseLerp(0.84f, 0.92f, Noise(u, v, 64, 64, 4));
+            return Color.Lerp(grass, new Color(0.80f, 0.42f, 0.16f), leaf * 0.7f);
+        }
+
+        static Color PaintEarth(float u, float v)
+        {
+            // More cells vertically than horizontally gives flat, layered strata.
+            float n = 0.6f * Noise(u, v, 6, 24, 5) + 0.4f * Noise(u, v, 48, 96, 6);
+            Color earth = Color.Lerp(new Color(0.29f, 0.20f, 0.14f), new Color(0.47f, 0.35f, 0.25f), n);
+            float pebble = Mathf.InverseLerp(0.86f, 0.92f, Noise(u, v, 40, 40, 7));
+            return Color.Lerp(earth, new Color(0.60f, 0.52f, 0.44f), pebble * 0.6f);
+        }
+
+        static Color PaintBark(float u, float v)
+        {
+            // Many cells across and few along the trunk gives long vertical ridges.
+            float n = 0.6f * Noise(u, v, 48, 3, 8) + 0.4f * Noise(u, v, 96, 10, 9);
+            return Color.Lerp(new Color(0.19f, 0.12f, 0.09f), new Color(0.46f, 0.32f, 0.22f), n);
+        }
+
+        static Color PaintSky(float u, float v)
+        {
+            float height = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.47f, 0.70f, v));
+            Color sky = Color.Lerp(Sky, new Color(0.60f, 0.74f, 0.88f), height);
+
+            float cloud = 0.6f * Noise(u, v, 24, 60, 10) + 0.4f * Noise(u, v, 48, 120, 11);
+            cloud = Mathf.SmoothStep(0.52f, 0.72f, cloud);
+            float band = Mathf.SmoothStep(0.50f, 0.54f, v) * (1f - Mathf.SmoothStep(0.62f, 0.72f, v));
+            return Color.Lerp(sky, new Color(1f, 0.94f, 0.84f), cloud * band * 0.75f);
         }
 
         static Color PaintLeaf(float u, float v)
@@ -560,6 +706,46 @@ namespace Leaving.EditorTools
             float x = (u - 0.5f) * 2f, y = (v - 0.5f) * 2f;
             bool inside = Mathf.Abs(x) / 0.55f + Mathf.Abs(y) / 0.95f < 1f;
             return inside ? new Color(0.86f, 0.36f, 0.12f) : Color.clear;
+        }
+
+        static bool InCircle(float x, float y, float centreX, float centreY, float radius)
+        {
+            float dx = x - centreX, dy = y - centreY;
+            return dx * dx + dy * dy < radius * radius;
+        }
+
+        // Rounded rectangle.
+        static bool InBox(float x, float y, float minX, float maxX, float minY, float maxY, float radius)
+        {
+            float dx = Mathf.Max(minX + radius - x, 0f, x - (maxX - radius));
+            float dy = Mathf.Max(minY + radius - y, 0f, y - (maxY - radius));
+            return dx * dx + dy * dy < radius * radius;
+        }
+
+        static Color Shade(Color color, float amount) =>
+            new Color(color.r * amount, color.g * amount, color.b * amount, 1f);
+
+        // Value noise that wraps at the texture edges, so the textures tile.
+        static float Noise(float u, float v, int cellsX, int cellsY, int seed)
+        {
+            float x = u * cellsX, y = v * cellsY;
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float fx = Mathf.SmoothStep(0f, 1f, x - x0), fy = Mathf.SmoothStep(0f, 1f, y - y0);
+            float bottom = Mathf.Lerp(Hash(x0, y0, cellsX, cellsY, seed), Hash(x0 + 1, y0, cellsX, cellsY, seed), fx);
+            float top = Mathf.Lerp(Hash(x0, y0 + 1, cellsX, cellsY, seed), Hash(x0 + 1, y0 + 1, cellsX, cellsY, seed), fx);
+            return Mathf.Lerp(bottom, top, fy);
+        }
+
+        static float Hash(int x, int y, int cellsX, int cellsY, int seed)
+        {
+            x = (x % cellsX + cellsX) % cellsX;
+            y = (y % cellsY + cellsY) % cellsY;
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xFFFFFF) / (float)0x1000000;
+            }
         }
 
         // ---------------------------------------------------------------- helpers

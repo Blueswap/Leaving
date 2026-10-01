@@ -22,11 +22,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - `Chapter1SceneBuilder` editor tool (menu **Leaving > Build**) that generates the greybox Chapter 1 scene and the leaf-catching test scene.
 - Scenes: `Chapter1.unity` (first in build settings) and `Tests/LeafCatching_Test.unity`.
 - Placeholder art: hill mesh, primitive maple tree and stone, capsule-figure sprites, leaf sprite.
+- Generated placeholder textures in `Art/Textures/`: grass with scattered leaves, layered earth, tree bark, and a sky panorama with a warm horizon and soft clouds. The sky is a skybox material; the hill mesh gained UVs.
 - `docs/Game.md` with the game idea, movement references, player moveset, prototype scope, tech choices and project structure.
 - `docs/Changelog.md`, this file.
 
 ### Changed
 
+- Camera moved closer: 8.5 units back, 1.25 units above the player's feet. Only the underside of the maple canopy shows, in the top corner of the frame.
+- Player and companion placeholders replaced: capsule figures became simple painted characters at `Art/Sprites/Characters/Player.png` and `Companion.png` (128 x 256).
 - Camera lowered and levelled: no downward pitch, 1.75 units above the player's feet, 16 units back, field of view 40. The scene now reads side-on and the whole maple fits in frame.
 - Hill mesh gained an earth-coloured front face along its near edge, so the ground shows as a solid band across the lower third of the screen.
 - Rewrote `docs/Game.md` to follow the senior project proposal for *Leaving*: 2.5D narrative game, six chapters, four minigames, Yarn Spinner dialogue, minigame framework, save design, checkpoints and cut order. Removed the earlier placeholder platformer concept (triple jump, glide, stamina climbing).
