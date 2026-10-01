@@ -25,11 +25,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Generated placeholder textures in `Art/Textures/`: grass with scattered leaves, layered earth, tree bark, and a sky panorama with a warm horizon and soft clouds. The sky is a skybox material; the hill mesh gained UVs.
 - Jump: variable height (hold for a full jump of 1.4 units, tap for a short hop), coyote time, jump buffering and faster falling. Jumping is locked during dialogue and allowed during leaf-catching.
 - Placeholder player animation: Idle, Walk (4 frames at 8 fps), Jump and Fall clips with an Animator controller in `Art/Animations/Player/`, frame sprites in `Art/Sprites/Characters/`, and `PlayerAnimation` to pick the state.
+- Companion idle animation: a slow breath and an occasional blink, in `Art/Animations/Companion/`.
 - `docs/Game.md` with the game idea, movement references, player moveset, prototype scope, tech choices and project structure.
 - `docs/Changelog.md`, this file.
 
 ### Changed
 
+- Background replaced with the view from the hill: a valley with a winding river, a golden autumn forest, a house with lit windows, distant hills, and the sun setting behind them under a sunset sky. The hilltop is now a narrow ridge so the valley shows behind the characters.
+- Lighting changed to a low sunset light coming from the sun in the backdrop. Fog removed.
+- The interaction prompt is now a dark rounded box with a key cap and the action, sized to its text. The leaf-catching counter and timer sit in the same kind of box; all HUD text is cream.
+- The companion's speaker name in dialogue changed from "Him" to "Someone".
 - Controls: Space and gamepad South now jump. Interact, dialogue advance and leaf catch are E and gamepad West.
 - Camera follows vertical movement more slowly so it does not bounce with each jump.
 - Camera moved closer: 8.5 units back, 1.25 units above the player's feet. Only the underside of the maple canopy shows, in the top corner of the frame.
@@ -38,3 +43,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Hill mesh gained an earth-coloured front face along its near edge, so the ground shows as a solid band across the lower third of the screen.
 - Rewrote `docs/Game.md` to follow the senior project proposal for *Leaving*: 2.5D narrative game, six chapters, four minigames, Yarn Spinner dialogue, minigame framework, save design, checkpoints and cut order. Removed the earlier placeholder platformer concept (triple jump, glide, stamina climbing).
 - Planned project structure reorganised around chapters, minigames and dialogue.
+
+### Fixed
+
+- Generated sky had no visible clouds, because the painter used `Mathf.SmoothStep` as an edge function. The scene builder now has its own `Ramp` helper for that.

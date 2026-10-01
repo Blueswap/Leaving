@@ -12,49 +12,49 @@ title: Ch1_Opening
 <<if visited("Ch1_Opening")>>
     <<jump Ch1_LeafCatching_Ask>>
 <<endif>>
-Him: You came.
+Someone: You came.
 -> I said I would.
-    Him: You did. I wasn't sure you'd remember.
+    Someone: You did. I wasn't sure you'd remember.
     Me: Same tree. Same week. It's not hard to remember.
 -> I almost didn't.
-    Him: But you did.
+    Someone: But you did.
     Me: I got as far as the bus stop before I turned around.
-    Him: Then I'm glad the bus was late.
-Him: Look up. They're starting to come down.
+    Someone: Then I'm glad the bus was late.
+Someone: Look up. They're starting to come down.
 <<jump Ch1_LeafCatching_Ask>>
 ===
 
 title: Ch1_LeafCatching_Ask
 ---
-Him: Bet you can't catch ten before they hit the ground.
+Someone: Bet you can't catch ten before they hit the ground.
 -> You're on.
     <<jump Ch1_LeafCatching>>
 -> Give me a minute.
-    Him: I'll be here.
+    Someone: I'll be here.
 ===
 
 title: Ch1_LeafCatching
 ---
 <<start_minigame>>
 <<if $minigame_won>>
-    Him: Ten. I counted.
+    Someone: Ten. I counted.
     Me: You were supposed to be helping.
-    Him: I was. I was calling them out.
+    Someone: I was. I was calling them out.
     <<set $ch1_done = true>>
     <<dialogue_complete>>
-    Him: Same time next year?
+    Someone: Same time next year?
 <<else>>
-    Him: They're faster than they look.
+    Someone: They're faster than they look.
     -> Again.
         <<jump Ch1_LeafCatching>>
     -> Let me catch my breath.
-        Him: Take your time. The tree isn't going anywhere.
+        Someone: Take your time. The tree isn't going anywhere.
 <<endif>>
 ===
 
 title: Ch1_After
 ---
-Him: Same time next year.
+Someone: Same time next year.
 ===
 
 title: Ch1_Tree

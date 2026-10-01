@@ -4,6 +4,7 @@
     "references": [
         "Unity.InputSystem",
         "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "YarnSpinner.Unity"
     ],
     "autoReferenced": true

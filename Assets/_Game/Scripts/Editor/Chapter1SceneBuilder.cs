@@ -42,7 +42,15 @@ namespace Leaving.EditorTools
         const float PlateauMaxX = 10f;
         const float TreeX = 5.5f;
 
-        static readonly Color Sky = new Color(0.98f, 0.84f, 0.64f);
+        // Depth of the hilltop behind the walking plane. Past it the ground drops away to the valley.
+        const float HillFarZ = 4.5f;
+        const float HouseX = -45f, HouseZ = 200f;
+
+        // Sky colour at the horizon.
+        static readonly Color Sky = new Color(1f, 0.76f, 0.44f);
+        static readonly Color PanelColor = new Color(0.10f, 0.08f, 0.07f, 0.86f);
+        static readonly Color Cream = new Color(0.97f, 0.93f, 0.86f);
+        static readonly Color Ink = new Color(0.16f, 0.12f, 0.10f);
 
         [MenuItem("Leaving/Build/Chapter 1 Scene")]
         public static void BuildChapter1() => Build(Chapter1ScenePath, false);
@@ -55,7 +63,7 @@ namespace Leaving.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            foreach (string folder in new[] { "Input", "Art/Materials", "Art/Sprites/Characters", "Art/Textures", "Art/Animations/Player", "Art/Environments",
+            foreach (string folder in new[] { "Input", "Art/Materials", "Art/Sprites/Characters", "Art/Textures", "Art/Sprites/Background", "Art/Sprites/UI", "Art/Animations/Player", "Art/Animations/Companion", "Art/Environments",
                          "Prefabs/Minigames", "Data/Minigames", "Scenes/Tests" })
                 Directory.CreateDirectory($"{Root}/{folder}");
             AssetDatabase.Refresh();
@@ -176,20 +184,18 @@ namespace Leaving.EditorTools
         {
             RenderSettings.skybox = EnsureSkyMaterial();
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.62f, 0.55f, 0.52f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Sky;
-            RenderSettings.fogStartDistance = 25f;
-            RenderSettings.fogEndDistance = 90f;
+            RenderSettings.ambientLight = new Color(0.78f, 0.66f, 0.58f);
+            // No fog: the backdrop is hundreds of units away and would wash out.
+            RenderSettings.fog = false;
 
-            var lightObject = new GameObject("Sun");
+            // Low sunset light coming from the sun in the backdrop, towards the camera.
+            var lightObject = new GameObject("Sun Light");
             var light = lightObject.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.color = new Color(1f, 0.90f, 0.74f);
-            light.intensity = 1.3f;
+            light.color = new Color(1f, 0.74f, 0.48f);
+            light.intensity = 1.5f;
             light.shadows = LightShadows.Soft;
-            lightObject.transform.rotation = Quaternion.Euler(38f, -40f, 0f);
+            lightObject.transform.rotation = Quaternion.Euler(16f, 188f, 0f);
         }
 
         static void BuildCamera(Transform target)
@@ -208,6 +214,7 @@ namespace Leaving.EditorTools
             follow.Follow = target;
             LensSettings lens = follow.Lens;
             lens.FieldOfView = 40f;
+            lens.FarClipPlane = 2000f;
             follow.Lens = lens;
 
             var body = followObject.AddComponent<CinemachineFollow>();
@@ -253,19 +260,120 @@ namespace Leaving.EditorTools
             AddPrimitive(environment.transform, "Stone", PrimitiveType.Sphere,
                 new Vector3(-1.5f, PlateauY + 0.1f, 1f), new Vector3(1.2f, 0.5f, 0.9f), stone);
 
-            Material farHill = EnsureMaterial("FarHill", new Color(0.70f, 0.60f, 0.42f));
-            AddPrimitive(environment.transform, "FarHill1", PrimitiveType.Sphere, new Vector3(-22f, -8f, 45f), new Vector3(70f, 30f, 30f), farHill);
-            AddPrimitive(environment.transform, "FarHill2", PrimitiveType.Sphere, new Vector3(28f, -10f, 60f), new Vector3(90f, 36f, 30f), farHill);
+            BuildBackdrop(environment.transform);
 
             return PlateauY;
+        }
+
+        /// <summary>
+        /// The view from the hill: a valley with a river, an autumn forest and a house,
+        /// distant hills, and the sun setting behind them.
+        /// </summary>
+        static void BuildBackdrop(Transform environment)
+        {
+            var backdrop = new GameObject("Backdrop");
+            backdrop.transform.SetParent(environment);
+
+            AddMesh(backdrop.transform, "Valley", EnsureValleyMesh(), Vector3.zero, Vector3.one,
+                EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
+            AddMesh(backdrop.transform, "River", EnsureRiverMesh(), Vector3.zero, Vector3.one,
+                EnsureUnlitMaterial("River", new Color(1f, 0.82f, 0.58f)));
+
+            // Distant hills. The sun sits behind them.
+            Material hillFar = EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f));
+            Material hillNear = EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f));
+            AddPrimitive(backdrop.transform, "DistantHill1", PrimitiveType.Sphere, new Vector3(-420f, -10f, 520f), new Vector3(520f, 80f, 120f), hillFar);
+            AddPrimitive(backdrop.transform, "DistantHill2", PrimitiveType.Sphere, new Vector3(-120f, -10f, 560f), new Vector3(460f, 110f, 120f), hillFar);
+            AddPrimitive(backdrop.transform, "DistantHill3", PrimitiveType.Sphere, new Vector3(260f, -10f, 540f), new Vector3(520f, 90f, 120f), hillFar);
+            AddPrimitive(backdrop.transform, "DistantHill4", PrimitiveType.Sphere, new Vector3(560f, -10f, 500f), new Vector3(420f, 70f, 120f), hillNear);
+            AddPrimitive(backdrop.transform, "DistantHill5", PrimitiveType.Sphere, new Vector3(-600f, -10f, 480f), new Vector3(420f, 76f, 120f), hillNear);
+            AddPrimitive(backdrop.transform, "DistantHill6", PrimitiveType.Sphere, new Vector3(60f, -10f, 470f), new Vector3(300f, 44f, 100f), hillNear);
+
+            // Setting sun: a disc and a soft glow, both sprites so they stay bright and unlit.
+            const float sunX = 130f, sunY = 46f, sunZ = 900f;
+            AddBackdropSprite(backdrop.transform, "SunGlow", EnsureSprite("Background/SunGlow", 256, 256, 100f, PaintSunGlow),
+                new Vector3(sunX, sunY, sunZ + 1f), 140f, -20);
+            AddBackdropSprite(backdrop.transform, "Sun", EnsureSprite("Background/Sun", 256, 256, 100f, PaintSunDisc),
+                new Vector3(sunX, sunY, sunZ), 17f, -19);
+
+            BuildHouse(backdrop.transform);
+            BuildForest(backdrop.transform);
+        }
+
+        static void BuildHouse(Transform backdrop)
+        {
+            var house = new GameObject("House");
+            house.transform.SetParent(backdrop);
+            house.transform.SetPositionAndRotation(new Vector3(HouseX, ValleyHeight(HouseZ), HouseZ), Quaternion.Euler(0f, -18f, 0f));
+
+            Material wall = EnsureMaterial("HouseWall", new Color(0.88f, 0.80f, 0.66f));
+            Material roof = EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f));
+            Material dark = EnsureMaterial("HouseDark", new Color(0.30f, 0.21f, 0.17f));
+            Material glow = EnsureUnlitMaterial("WindowGlow", new Color(1f, 0.84f, 0.45f));
+
+            AddPrimitive(house.transform, "Walls", PrimitiveType.Cube, new Vector3(0f, 4f, 0f), new Vector3(16f, 8f, 11f), wall);
+            AddMesh(house.transform, "Roof", EnsureRoofMesh(), new Vector3(0f, 8f, 0f), new Vector3(18f, 5f, 12.5f), roof);
+            AddPrimitive(house.transform, "Chimney", PrimitiveType.Cube, new Vector3(4.5f, 11f, 1f), new Vector3(1.6f, 4f, 1.6f), dark);
+            AddPrimitive(house.transform, "Door", PrimitiveType.Cube, new Vector3(-0.3f, 2f, -5.55f), new Vector3(2f, 4f, 0.2f), dark);
+            AddPrimitive(house.transform, "WindowLeft", PrimitiveType.Cube, new Vector3(-4.6f, 4.6f, -5.55f), new Vector3(2.4f, 2.6f, 0.2f), glow);
+            AddPrimitive(house.transform, "WindowRight", PrimitiveType.Cube, new Vector3(4.2f, 4.6f, -5.55f), new Vector3(2.4f, 2.6f, 0.2f), glow);
+        }
+
+        static void BuildForest(Transform backdrop)
+        {
+            var forest = new GameObject("Forest");
+            forest.transform.SetParent(backdrop);
+
+            Material gold = EnsureMaterial("ForestGold", new Color(0.93f, 0.70f, 0.22f));
+            Material orange = EnsureMaterial("ForestOrange", new Color(0.88f, 0.50f, 0.17f));
+            Material amber = EnsureMaterial("ForestAmber", new Color(0.80f, 0.60f, 0.22f));
+            Material rust = EnsureMaterial("ForestRust", new Color(0.70f, 0.32f, 0.15f));
+            Material pine = EnsureMaterial("ForestPine", new Color(0.32f, 0.38f, 0.22f));
+            // Mostly gold, with a few evergreens for contrast.
+            Material[] foliage = { gold, gold, gold, orange, orange, amber, amber, rust, pine };
+
+            // Fixed seed, so every rebuild gives the same forest.
+            var random = new System.Random(7);
+            float Next(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
+
+            const float minX = -420f, maxX = 420f, minZ = 186f, maxZ = 440f;
+            int placed = 0;
+            for (int attempt = 0; attempt < 12000 && placed < 420; attempt++)
+            {
+                float x = Next(minX, maxX), z = Next(minZ, maxZ);
+                // Noise breaks the forest into clumps with clearings between them.
+                if (Noise(Mathf.InverseLerp(minX, maxX, x), Mathf.InverseLerp(minZ, maxZ, z), 7, 5, 21) < 0.45f)
+                    continue;
+                if (Mathf.Abs(x - RiverX(z)) < RiverWidth(z) * 0.5f + 7f)
+                    continue;
+                if (Mathf.Abs(x - HouseX) < 30f && Mathf.Abs(z - HouseZ) < 28f)
+                    continue;
+
+                float width = Next(5f, 9f), height = Next(7f, 12f);
+                AddPrimitive(forest.transform, "Tree", PrimitiveType.Sphere,
+                    new Vector3(x, ValleyHeight(z) + height * 0.42f, z), new Vector3(width, height, width),
+                    foliage[random.Next(foliage.Length)]);
+                placed++;
+            }
+        }
+
+        static void AddBackdropSprite(Transform parent, string name, Sprite sprite, Vector3 centre, float scale, int sortingOrder)
+        {
+            SpriteRenderer renderer = AddSprite(parent, name, sprite);
+            renderer.sortingOrder = sortingOrder;
+            renderer.transform.localScale = Vector3.one * scale;
+            // Sprites are pivoted at the bottom centre, so drop by half the height to centre them.
+            renderer.transform.position = centre - Vector3.up * (sprite.bounds.size.y * scale * 0.5f);
         }
 
         static void BuildInteractables(float groundY)
         {
             var companion = new GameObject("Companion");
             companion.transform.position = new Vector3(TreeX - 2.2f, groundY, 0.6f);
-            AddSprite(companion.transform, "Sprite",
-                EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette))).flipX = true;
+            SpriteRenderer companionSprite = AddSprite(companion.transform, "Sprite",
+                EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette)));
+            companionSprite.flipX = true;
+            companionSprite.gameObject.AddComponent<Animator>().runtimeAnimatorController = EnsureCompanionAnimator();
             AddInteractable(companion, "Talk", "Ch1_Opening", 1f, 2.2f);
 
             var tree = new GameObject("TreeInteractable");
@@ -328,13 +436,37 @@ namespace Leaving.EditorTools
             return canvas;
         }
 
+        /// <summary>A dark box holding a key cap and the action, sized to its contents.</summary>
         static InteractPrompt BuildPrompt(Transform canvas)
         {
-            TMP_Text text = AddText(canvas, "InteractPrompt", 34f, TextAlignmentOptions.Center,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(320f, 60f));
+            RectTransform box = AddPanel(canvas, "InteractPrompt", Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(200f, 64f), PanelColor);
+            var layout = box.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(12, 22, 10, 10);
+            layout.spacing = 14f;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            var fitter = box.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            RectTransform keyCap = AddPanel(box, "KeyCap", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f), Cream);
+            var keyLayout = keyCap.gameObject.AddComponent<HorizontalLayoutGroup>();
+            keyLayout.padding = new RectOffset(14, 14, 4, 4);
+            keyLayout.childAlignment = TextAnchor.MiddleCenter;
+            keyLayout.childForceExpandWidth = keyLayout.childForceExpandHeight = false;
+            var keySize = keyCap.gameObject.AddComponent<LayoutElement>();
+            keySize.minWidth = keySize.minHeight = 44f;
+
+            TMP_Text keyText = AddText(keyCap, "Key", 28f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30f, 36f), Ink);
+            keyText.fontStyle = FontStyles.Bold;
+            keyText.text = "E";
+            TMP_Text text = AddText(box, "Action", 32f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 44f), Cream);
+
             var prompt = canvas.gameObject.AddComponent<InteractPrompt>();
-            Set(prompt, "label", text.rectTransform);
+            Set(prompt, "label", box);
             Set(prompt, "text", text);
+            Set(prompt, "keyText", keyText);
             return prompt;
         }
 
@@ -347,14 +479,19 @@ namespace Leaving.EditorTools
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
 
-            TMP_Text counter = AddText(root.transform, "Counter", 44f, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -50f), new Vector2(520f, 70f));
-            TMP_Text timer = AddText(root.transform, "Timer", 56f, TextAlignmentOptions.TopRight,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60f, -50f), new Vector2(240f, 80f));
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            RectTransform counterBox = AddPanel(root.transform, "CounterBox", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(40f, -36f), new Vector2(360f, 76f), PanelColor);
+            TMP_Text counter = AddText(counterBox, "Counter", 40f, TextAlignmentOptions.Center,
+                centre, centre, Vector2.zero, new Vector2(340f, 60f), Cream);
+            RectTransform timerBox = AddPanel(root.transform, "TimerBox", new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-40f, -36f), new Vector2(140f, 76f), PanelColor);
+            TMP_Text timer = AddText(timerBox, "Timer", 48f, TextAlignmentOptions.Center,
+                centre, centre, Vector2.zero, new Vector2(120f, 60f), Cream);
             TMP_Text callout = AddText(root.transform, "Callout", 40f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(700f, 70f));
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(700f, 70f), Cream);
             TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1000f, 120f));
+                centre, centre, new Vector2(0f, 120f), new Vector2(1000f, 120f), Cream);
 
             // The HUD script lives on the canvas so it stays enabled while its root is hidden.
             var hud = canvas.gameObject.AddComponent<LeafCatchingHud>();
@@ -366,21 +503,40 @@ namespace Leaving.EditorTools
             Set(hud, "result", result);
         }
 
+        /// <summary>A rounded box, used to lift UI text off the scenery behind it.</summary>
+        static RectTransform AddPanel(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 dimensions, Color color)
+        {
+            var panel = new GameObject(name, typeof(RectTransform));
+            panel.transform.SetParent(parent, false);
+            var rect = (RectTransform)panel.transform;
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = pivot;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = dimensions;
+
+            var image = panel.AddComponent<Image>();
+            image.sprite = EnsurePanelSprite();
+            image.type = Image.Type.Sliced;
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
+        }
+
         static TMP_Text AddText(Transform parent, string name, float size, TextAlignmentOptions alignment,
-            Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 dimensions)
+            Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 dimensions, Color color)
         {
             var textObject = new GameObject(name, typeof(RectTransform));
             textObject.transform.SetParent(parent, false);
             var rect = (RectTransform)textObject.transform;
             rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = pivot == Vector2.zero && anchor == Vector2.zero ? new Vector2(0.5f, 0f) : pivot;
+            rect.pivot = pivot;
             rect.anchoredPosition = position;
             rect.sizeDelta = dimensions;
 
             var text = textObject.AddComponent<TextMeshProUGUI>();
             text.fontSize = size;
             text.alignment = alignment;
-            text.color = new Color(0.16f, 0.12f, 0.10f);
+            text.color = color;
             text.raycastTarget = false;
             text.text = string.Empty;
             return text;
@@ -455,6 +611,9 @@ namespace Leaving.EditorTools
 
         static Material EnsureSkyMaterial()
         {
+            // The texture is ensured first so a deleted Sky.png is repainted even when the material exists.
+            Texture2D texture = EnsureTexture("Sky", 1024, 512, PaintSky);
+
             string path = $"{Root}/Art/Materials/Sky.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null)
@@ -462,11 +621,133 @@ namespace Leaving.EditorTools
 
             // Latitude-longitude panorama: the texture's vertical middle is the horizon.
             material = new Material(Shader.Find("Skybox/Panoramic"));
-            material.SetTexture("_MainTex", EnsureTexture("Sky", 1024, 512, PaintSky));
+            material.SetTexture("_MainTex", texture);
             material.SetFloat("_Mapping", 1f);
             material.EnableKeyword("_MAPPING_LATITUDE_LONGITUDE_LAYOUT");
             AssetDatabase.CreateAsset(material, path);
             return material;
+        }
+
+        static Material EnsureUnlitMaterial(string name, Color color)
+        {
+            string path = $"{Root}/Art/Materials/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+                return material;
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            material.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        // Valley floor seen from the hill: it drops away behind the hilltop, runs flat,
+        // then rises gently towards the distant hills so the far side faces the camera.
+        static float ValleyHeight(float z)
+        {
+            if (z < 60f)
+                return Mathf.Lerp(-2f, -16f, Mathf.InverseLerp(HillFarZ, 60f, z));
+            if (z < 110f)
+                return -16f;
+            return Mathf.Lerp(-16f, 0f, Mathf.InverseLerp(110f, 430f, z));
+        }
+
+        // The river winds from the distant hills on the right towards the near left, widening as it comes.
+        static float RiverX(float z) =>
+            Mathf.Lerp(-170f, 130f, Mathf.InverseLerp(170f, 430f, z)) + 34f * Mathf.Sin(z * 0.035f);
+
+        static float RiverWidth(float z) => Mathf.Lerp(30f, 9f, Mathf.InverseLerp(170f, 430f, z));
+
+        static Mesh EnsureValleyMesh()
+        {
+            string path = $"{Root}/Art/Environments/Valley_Greybox.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null)
+                return mesh;
+
+            float[] stations = { HillFarZ, 60f, 110f, 430f, 640f };
+            const float halfWidth = 900f;
+            var vertices = new Vector3[stations.Length * 2];
+            var triangles = new int[(stations.Length - 1) * 6];
+            for (int i = 0; i < stations.Length; i++)
+            {
+                float y = ValleyHeight(stations[i]);
+                vertices[i * 2] = new Vector3(-halfWidth, y, stations[i]);
+                vertices[i * 2 + 1] = new Vector3(halfWidth, y, stations[i]);
+            }
+            for (int i = 0; i < stations.Length - 1; i++)
+            {
+                int a = i * 2, b = a + 1, c = a + 2, d = a + 3, t = i * 6;
+                triangles[t] = a; triangles[t + 1] = c; triangles[t + 2] = b;
+                triangles[t + 3] = b; triangles[t + 4] = c; triangles[t + 5] = d;
+            }
+
+            mesh = new Mesh { name = "Valley_Greybox", vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        static Mesh EnsureRiverMesh()
+        {
+            string path = $"{Root}/Art/Environments/River_Greybox.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null)
+                return mesh;
+
+            const float startZ = 150f, endZ = 440f, step = 5f;
+            int stations = Mathf.RoundToInt((endZ - startZ) / step) + 1;
+            var vertices = new Vector3[stations * 2];
+            var triangles = new int[(stations - 1) * 6];
+            for (int i = 0; i < stations; i++)
+            {
+                float z = startZ + i * step;
+                float y = ValleyHeight(z) + 0.5f;
+                float half = RiverWidth(z) * 0.5f;
+                vertices[i * 2] = new Vector3(RiverX(z) - half, y, z);
+                vertices[i * 2 + 1] = new Vector3(RiverX(z) + half, y, z);
+            }
+            for (int i = 0; i < stations - 1; i++)
+            {
+                int a = i * 2, b = a + 1, c = a + 2, d = a + 3, t = i * 6;
+                triangles[t] = a; triangles[t + 1] = c; triangles[t + 2] = b;
+                triangles[t + 3] = b; triangles[t + 4] = c; triangles[t + 5] = d;
+            }
+
+            mesh = new Mesh { name = "River_Greybox", vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        // A pitched roof one unit wide, deep and tall, with its ridge along X.
+        static Mesh EnsureRoofMesh()
+        {
+            string path = $"{Root}/Art/Environments/Roof_Prism.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null)
+                return mesh;
+
+            Vector3 frontLeft = new Vector3(-0.5f, 0f, -0.5f), frontRight = new Vector3(0.5f, 0f, -0.5f);
+            Vector3 backLeft = new Vector3(-0.5f, 0f, 0.5f), backRight = new Vector3(0.5f, 0f, 0.5f);
+            Vector3 ridgeLeft = new Vector3(-0.5f, 1f, 0f), ridgeRight = new Vector3(0.5f, 1f, 0f);
+            // Each face has its own vertices so the edges stay sharp.
+            var vertices = new[]
+            {
+                frontLeft, ridgeLeft, ridgeRight, frontRight,
+                backRight, ridgeRight, ridgeLeft, backLeft,
+                backLeft, ridgeLeft, frontLeft,
+                frontRight, ridgeRight, backRight
+            };
+            var triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13 };
+
+            mesh = new Mesh { name = "Roof_Prism", vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
         }
 
         static float HillHeight(float x)
@@ -486,7 +767,7 @@ namespace Leaving.EditorTools
                 return mesh;
 
             // Grass on top, plus an earth face along the near edge so the ground reads as a solid band.
-            const float minX = -30f, maxX = 30f, step = 1f, nearZ = -1.5f, farZ = 30f, bottomY = -14f;
+            const float minX = -30f, maxX = 30f, step = 1f, nearZ = -1.5f, farZ = HillFarZ, bottomY = -14f;
             int columns = Mathf.RoundToInt((maxX - minX) / step) + 1;
             var vertices = new Vector3[columns * 4];
             var uvs = new Vector2[columns * 4];
@@ -545,10 +826,10 @@ namespace Leaving.EditorTools
             Sprite fall = EnsureSprite("Characters/Player_Fall", 128, 256, 146f,
                 (u, v) => PaintCharacter(u, v, PlayerPalette, FallPose));
 
-            AnimationClip idleClip = EnsureClip("Player_Idle", idle);
-            AnimationClip walkClip = EnsureClip("Player_Walk", walk);
-            AnimationClip jumpClip = EnsureClip("Player_Jump", jump);
-            AnimationClip fallClip = EnsureClip("Player_Fall", fall);
+            AnimationClip idleClip = EnsureClip("Player", "Player_Idle", 8f, idle);
+            AnimationClip walkClip = EnsureClip("Player", "Player_Walk", 8f, walk);
+            AnimationClip jumpClip = EnsureClip("Player", "Player_Jump", 8f, jump);
+            AnimationClip fallClip = EnsureClip("Player", "Player_Fall", 8f, fall);
 
             string path = $"{Root}/Art/Animations/Player/Player.controller";
             var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
@@ -564,6 +845,30 @@ namespace Leaving.EditorTools
             return controller;
         }
 
+        /// <summary>Companion controller with one Idle state: a slow breath and an occasional blink.</summary>
+        static RuntimeAnimatorController EnsureCompanionAnimator()
+        {
+            Sprite rest = EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette));
+            Sprite breathe = EnsureSprite("Characters/Companion_Idle2", 128, 256, 146f,
+                (u, v) => PaintCharacter(u, v, CompanionPalette, new CharacterPose { Bob = 2f }));
+            Sprite blink = EnsureSprite("Characters/Companion_Blink", 128, 256, 146f,
+                (u, v) => PaintCharacter(u, v, CompanionPalette, new CharacterPose { EyesClosed = true }));
+
+            // Two seconds at 4 frames per second: breathe in and out twice, blink once.
+            AnimationClip idleClip = EnsureClip("Companion", "Companion_Idle", 4f,
+                rest, rest, breathe, breathe, rest, blink, breathe, breathe);
+
+            string path = $"{Root}/Art/Animations/Companion/Companion.controller";
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (existing != null)
+                return existing;
+
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorStateMachine states = controller.layers[0].stateMachine;
+            states.defaultState = AddState(states, "Idle", idleClip);
+            return controller;
+        }
+
         static AnimatorState AddState(AnimatorStateMachine states, string name, AnimationClip clip)
         {
             AnimatorState state = states.AddState(name);
@@ -572,13 +877,12 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
-        /// Creates a looping sprite-swap clip at 8 frames per second if none exists yet.
+        /// Creates a looping sprite-swap clip if none exists yet.
         /// An existing clip is kept, unless one of its frames points at a sprite that no longer exists.
         /// </summary>
-        static AnimationClip EnsureClip(string name, params Sprite[] frames)
+        static AnimationClip EnsureClip(string character, string name, float frameRate, params Sprite[] frames)
         {
-            const float frameRate = 8f;
-            string path = $"{Root}/Art/Animations/Player/{name}.anim";
+            string path = $"{Root}/Art/Animations/{character}/{name}.anim";
             EditorCurveBinding binding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
 
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
@@ -667,6 +971,21 @@ namespace Leaving.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
+        /// <summary>Rounded white square, nine-sliced so UI boxes of any size keep their corners.</summary>
+        static Sprite EnsurePanelSprite()
+        {
+            const string name = "UI/Panel";
+            Sprite sprite = EnsureSprite(name, 64, 64, 100f, PaintPanel);
+            if (sprite.border != Vector4.zero)
+                return sprite;
+
+            string path = $"{Root}/Art/Sprites/{name}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.spriteBorder = new Vector4(24f, 24f, 24f, 24f);
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         /// <summary>Creates a tiling placeholder texture if none exists yet.</summary>
         static Texture2D EnsureTexture(string name, int width, int height, Func<float, float, Color> paint)
         {
@@ -740,6 +1059,7 @@ namespace Leaving.EditorTools
         struct CharacterPose
         {
             public float LeftLegX, LeftLegLift, RightLegX, RightLegLift, ArmSpread, ArmLift, Bob;
+            public bool EyesClosed;
         }
 
         static readonly CharacterPose[] WalkPoses =
@@ -770,7 +1090,8 @@ namespace Leaving.EditorTools
             float bodyY = y - pose.Bob;
             float armY = bodyY - pose.ArmLift;
 
-            if (InCircle(x, bodyY, 14f, 203f, 3f))
+            bool eye = pose.EyesClosed ? InBox(x, bodyY, 10f, 18f, 201.5f, 204f, 1.2f) : InCircle(x, bodyY, 14f, 203f, 3f);
+            if (eye)
                 return new Color(0.12f, 0.10f, 0.10f);
             if (InCircle(x, bodyY, -3f, 207f, 32f) && (bodyY > 213f || x < -14f))
                 return palette.Hair;
@@ -819,16 +1140,36 @@ namespace Leaving.EditorTools
             return Color.Lerp(new Color(0.19f, 0.12f, 0.09f), new Color(0.46f, 0.32f, 0.22f), n);
         }
 
+        // Sunset panorama. The texture's vertical middle is the horizon; elevation is in degrees.
         static Color PaintSky(float u, float v)
         {
-            float height = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.47f, 0.70f, v));
-            Color sky = Color.Lerp(Sky, new Color(0.60f, 0.74f, 0.88f), height);
+            float elevation = (v - 0.5f) * 180f;
+            Color sky = Color.Lerp(Sky, new Color(0.98f, 0.56f, 0.40f), Ramp(0f, 9f, elevation));
+            sky = Color.Lerp(sky, new Color(0.62f, 0.44f, 0.58f), Ramp(6f, 24f, elevation));
+            sky = Color.Lerp(sky, new Color(0.27f, 0.30f, 0.52f), Ramp(18f, 60f, elevation));
 
+            // Long, thin clouds catching the last light.
             float cloud = 0.6f * Noise(u, v, 24, 60, 10) + 0.4f * Noise(u, v, 48, 120, 11);
-            cloud = Mathf.SmoothStep(0.52f, 0.72f, cloud);
-            float band = Mathf.SmoothStep(0.50f, 0.54f, v) * (1f - Mathf.SmoothStep(0.62f, 0.72f, v));
-            return Color.Lerp(sky, new Color(1f, 0.94f, 0.84f), cloud * band * 0.75f);
+            cloud = Ramp(0.52f, 0.72f, cloud);
+            float band = Ramp(2f, 5f, elevation) * (1f - Ramp(16f, 28f, elevation));
+            return Color.Lerp(sky, new Color(1f, 0.80f, 0.62f), cloud * band * 0.7f);
         }
+
+        static Color PaintSunDisc(float u, float v)
+        {
+            float distance = new Vector2(u - 0.5f, v - 0.5f).magnitude;
+            return new Color(1f, 0.95f, 0.72f, 1f - Ramp(0.44f, 0.5f, distance));
+        }
+
+        static Color PaintSunGlow(float u, float v)
+        {
+            float distance = new Vector2(u - 0.5f, v - 0.5f).magnitude;
+            float falloff = Mathf.Pow(1f - Mathf.Clamp01(distance / 0.5f), 2.2f);
+            return new Color(1f, 0.90f, 0.62f, falloff * 0.8f);
+        }
+
+        static Color PaintPanel(float u, float v) =>
+            InBox(u * 64f, v * 64f, 0f, 64f, 0f, 64f, 18f) ? Color.white : Color.clear;
 
         static Color PaintLeaf(float u, float v)
         {
@@ -850,6 +1191,10 @@ namespace Leaving.EditorTools
             float dy = Mathf.Max(minY + radius - y, 0f, y - (maxY - radius));
             return dx * dx + dy * dy < radius * radius;
         }
+
+        // 0 below edge0, 1 above edge1, smooth in between.
+        static float Ramp(float edge0, float edge1, float value) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge0, edge1, value));
 
         static Color Shade(Color color, float amount) =>
             new Color(color.r * amount, color.g * amount, color.b * amount, 1f);
@@ -886,6 +1231,17 @@ namespace Leaving.EditorTools
             var renderer = spriteObject.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             return renderer;
+        }
+
+        static void AddMesh(Transform parent, string name, Mesh mesh, Vector3 localPosition, Vector3 scale, Material material)
+        {
+            var meshObject = new GameObject(name);
+            meshObject.transform.SetParent(parent, false);
+            meshObject.transform.localPosition = localPosition;
+            meshObject.transform.localScale = scale;
+            meshObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            meshObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            meshObject.isStatic = true;
         }
 
         static void AddPrimitive(Transform parent, string name, PrimitiveType type, Vector3 localPosition, Vector3 scale, Material material)
