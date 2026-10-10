@@ -8,6 +8,7 @@ namespace Leaving.Tests
 {
     /// <summary>Structure of the generated chapter scenes that are made of areas.</summary>
     [TestFixture("Assets/_Game/Scenes/Chapter2.unity")]
+    [TestFixture("Assets/_Game/Scenes/Chapter3.unity")]
     public class ChapterSceneTests
     {
         readonly string scenePath;

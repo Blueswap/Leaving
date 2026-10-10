@@ -1123,6 +1123,20 @@ namespace Leaving.EditorTools
             return Color.Lerp(sky, new Color(1f, 0.80f, 0.62f), cloud * band * 0.7f);
         }
 
+        // Dusk panorama for Chapter 3: the last warmth at the horizon under a deepening blue.
+        internal static Color PaintSkyDusk(float u, float v)
+        {
+            float elevation = (v - 0.5f) * 180f;
+            Color sky = Color.Lerp(new Color(0.90f, 0.62f, 0.50f), new Color(0.56f, 0.44f, 0.60f), Ramp(0f, 10f, elevation));
+            sky = Color.Lerp(sky, new Color(0.24f, 0.26f, 0.46f), Ramp(6f, 30f, elevation));
+            sky = Color.Lerp(sky, new Color(0.09f, 0.11f, 0.26f), Ramp(24f, 70f, elevation));
+
+            float cloud = 0.6f * Noise(u, v, 24, 60, 12) + 0.4f * Noise(u, v, 48, 120, 13);
+            cloud = Ramp(0.54f, 0.74f, cloud);
+            float band = Ramp(2f, 6f, elevation) * (1f - Ramp(18f, 32f, elevation));
+            return Color.Lerp(sky, new Color(0.74f, 0.56f, 0.62f), cloud * band * 0.6f);
+        }
+
         internal static Color PaintSunDisc(float u, float v)
         {
             float distance = new Vector2(u - 0.5f, v - 0.5f).magnitude;
