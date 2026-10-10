@@ -8,7 +8,8 @@ namespace Leaving.Cameras
 {
     /// <summary>
     /// Switches to a closer shot while the player talks to one speaker.
-    /// Steps back for a minigame started from that conversation, so the player can see to play.
+    /// Steps back when that conversation starts a minigame and stays back until the conversation ends:
+    /// the player can walk during a minigame, so the fixed shot may no longer have them in frame.
     /// </summary>
     public class DialogueCamera : MonoBehaviour
     {
@@ -23,6 +24,7 @@ namespace Leaving.Cameras
 
         bool talking;
         bool sawDialogue;
+        bool sawMinigame;
         float startedAt;
 
         void OnEnable() => speaker.Interacted += Begin;
@@ -32,6 +34,7 @@ namespace Leaving.Cameras
         {
             talking = true;
             sawDialogue = false;
+            sawMinigame = false;
             startedAt = Time.time;
         }
 
@@ -47,8 +50,10 @@ namespace Leaving.Cameras
             else if (sawDialogue || Time.time - startedAt > 1f)
                 talking = false;
 
-            bool playing = minigames != null && minigames.IsRunning;
-            shot.Priority = talking && busy && !playing ? ActivePriority : IdlePriority;
+            if (minigames != null && minigames.IsRunning)
+                sawMinigame = true;
+
+            shot.Priority = talking && busy && !sawMinigame ? ActivePriority : IdlePriority;
         }
     }
 }

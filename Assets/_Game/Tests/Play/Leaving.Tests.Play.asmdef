@@ -3,6 +3,7 @@
     "rootNamespace": "Leaving.Tests",
     "references": [
         "Leaving",
+        "Unity.Cinemachine",
         "Unity.InputSystem",
         "UnityEngine.TestRunner"
     ],

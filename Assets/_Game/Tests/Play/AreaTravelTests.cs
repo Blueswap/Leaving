@@ -21,7 +21,8 @@ namespace Leaving.Tests
         GameObject root;
         AreaManager manager;
         PlayerMovement player;
-        Area first, second;
+        Interactor interactor;
+        Area first, second, third;
 
         [UnitySetUp]
         public IEnumerator Build()
@@ -32,6 +33,7 @@ namespace Leaving.Tests
 
             first = MakeArea("First", 0f, -5f, 5f, 0f);
             second = MakeArea("Second", 1000f, -5f, 5f, SecondGroundY);
+            third = MakeArea("Third", 2000f, -5f, 5f, 0f);
 
             var input = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
             var playerObject = new GameObject("Player");
@@ -40,7 +42,7 @@ namespace Leaving.Tests
             SetField(player, "actions", input);
 
             var prompt = MakePrompt();
-            var interactor = playerObject.AddComponent<Interactor>();
+            interactor = playerObject.AddComponent<Interactor>();
             SetField(interactor, "actions", input);
             SetField(interactor, "prompt", prompt);
 
@@ -49,7 +51,7 @@ namespace Leaving.Tests
             var fader = faderObject.AddComponent<ScreenFader>();
 
             manager = root.AddComponent<AreaManager>();
-            SetField(manager, "areas", new[] { first, second });
+            SetField(manager, "areas", new[] { first, second, third });
             SetField(manager, "startArea", first);
             SetField(manager, "player", player);
             SetField(manager, "interactor", interactor);
@@ -92,10 +94,24 @@ namespace Leaving.Tests
         {
             manager.Travel(second, 1000f);
             Assert.IsTrue(manager.IsTravelling);
+            Assert.IsFalse(interactor.enabled, "The interactor stays off for the whole trip.");
+
+            // Fading out: still in the first area. A request for somewhere else must not start a second trip.
+            manager.Travel(third, 2000f);
+
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (manager.Current != second && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.AreSame(second, manager.Current);
+
+            // Fading in: arrived, but not finished.
+            Assert.IsTrue(manager.IsTravelling);
             manager.Travel(first, 0f);
             yield return WaitForTravel();
 
             Assert.AreSame(second, manager.Current);
+            Assert.IsFalse(third.gameObject.activeSelf);
+            Assert.IsTrue(interactor.enabled);
         }
 
         [UnityTest]

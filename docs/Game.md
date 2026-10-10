@@ -209,7 +209,7 @@ Scenes are generated from the menu **Leaving > Build**, one builder per chapter:
 
 A ground mesh is kept once created, like every other generated asset. To change an area's ground profile, delete its mesh in `Art/Environments/` and rebuild.
 
-Tests run from **Leaving > Tests** (or the Test Runner window); the menu writes a summary to `Library/LeavingTestResults.txt`. The EditMode tests check the built Chapter 2 and 3 scenes: three areas, exits that arrive inside their target, every area reachable and with a way back, and every Yarn node named by an interactable present. The PlayMode tests drive travel between two areas.
+Tests run from **Leaving > Tests** (or the Test Runner window); the menu writes a summary to `Library/LeavingTestResults.txt`. The EditMode tests check the built Chapter 2 and 3 scenes: three areas, exits that arrive inside their target, every area reachable and with a way back, and every Yarn node named by an interactable, a `<<jump>>` or a `visited()` check present. The PlayMode tests drive travel between areas built in memory, then load the built Chapter 2 and 3 scenes, use every exit and check the player lands on the target area's ground, and watch the dialogue camera through a conversation and a minigame.
 
 After adding a new `.yarn` file, reimport `Dialogue/Leaving.yarnproject` (right-click, Reimport) if its nodes are not found. The project did not pick up `Chapter2.yarn` until it was reimported.
 
