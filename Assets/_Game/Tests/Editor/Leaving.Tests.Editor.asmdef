@@ -1,0 +1,21 @@
+{
+    "name": "Leaving.Tests.Editor",
+    "rootNamespace": "Leaving.Tests",
+    "references": [
+        "Leaving",
+        "YarnSpinner.Unity",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "autoReferenced": false
+}
