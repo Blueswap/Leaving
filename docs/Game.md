@@ -35,7 +35,14 @@ Six sequential chapters: five autumn chapters and an epilogue set years later. T
 | 5 | | Tea-steeping |
 | Epilogue | | Map-tracing |
 
-Known locations: the hillside with the maple tree (Chapter 1), a riverside, and a train station for the departure scene in Chapters 4 and 5.
+Known locations: the hillside with the maple tree (Chapter 1), the river below it (Chapter 2), the neighborhood the main character grew up in (Chapter 3), and a train station for the departure scene in Chapters 4 and 5.
+
+From Chapter 2 on, a chapter is made of a few small areas the player walks between. At the edge of an area a prompt offers the way on ("Go down to the river"); the screen fades and the player arrives in the next area.
+
+| Chapter | Areas, in order | Someone is in |
+| --- | --- | --- |
+| 2 | The path, the river bank, the old bridge | The river bank |
+| 3 | The bus stop, the street, the park | The park |
 
 The Chapter 1 hill looks out over a valley at sunset: a river, a forest turned gold by autumn, and a single house with its lights on.
 
@@ -136,6 +143,7 @@ Readability is tested informally with classmates and friends.
 | Timeline | 1.8 | 6.6.0 |
 | Yarn Spinner for Unity | 3.0 | 3.2.8, from the GitHub repository |
 | Input System | yes | 1.20.0 |
+| Unity Test Framework | not stated | 1.8.0 |
 | Render pipeline | not stated | URP 17.6.0 |
 | Blender | 5.2 LTS | external |
 | Language | C# 9.0 | |
@@ -147,6 +155,7 @@ The versions installed differ from the proposal. Either the project is moved to 
 ### Architecture
 
 - **Scenes.** One Unity scene per chapter. A chapter-transition system moves between them.
+- **Areas.** Within a chapter scene, each area is a root object with an `Area` component (name, walkable range). `AreaManager` keeps one area active. An `AreaExit` beside an `Interactable` asks it to travel: fade out, switch areas, move the player, cut the camera, fade in. The player, cameras, HUD, dialogue and chapter state sit outside the areas. Dialogue state is shared across a chapter's areas.
 - **Chapter state.** An enum per chapter: `NotStarted`, `InProgress`, `Completed`. A chapter is finished when its dialogue-complete flag and minigame-complete flag are both true. The transition system checks those two booleans before the player can advance.
 - **Dialogue.** Yarn Spinner provides branching nodes and variables. A Yarn command such as `<<start_minigame>>` starts the chapter's minigame.
 - **Minigame framework.**
@@ -155,7 +164,7 @@ The versions installed differ from the proposal. Either the project is moved to 
   - `MinigameConfig`, a ScriptableObject, holds the tunable numbers for one chapter's version of a minigame.
   - Each minigame has its own test scene so win and loss states can be tested with any config before it is wired into a chapter.
 - **Save.** Local file, serialised with `JsonUtility`. The data is a flat list of completed-chapter IDs. Saves happen only at chapter boundaries.
-- **Camera.** Cinemachine and Timeline for reusable shots and scripted transitions. At least two shot types: a wide establishing shot and a closer dialogue shot.
+- **Camera.** Cinemachine and Timeline for reusable shots and scripted transitions. At least two shot types: a wide establishing shot and a closer dialogue shot. Chapters 2 and 3 have three cameras: the follow camera, a wide establishing shot that holds for three seconds when the chapter opens, and a closer shot while talking to Someone.
 - **Lighting.** Baked lightmaps for the static environments, plus one real-time directional light for the characters.
 - **Audio.** Ambient sound and a basic music layer. Music comes from licensed or royalty-free libraries.
 
@@ -169,29 +178,40 @@ Game content lives in `Assets/_Game/`. The other folders under `Assets/` come fr
 Assets/_Game/
 ├── Art/
 │   ├── Animations/       Player/ (controller; Idle, Walk, Jump, Fall clips) and Companion/ (controller; Idle clip)
-│   ├── Environments/     Hill, Valley, River and Roof meshes
-│   ├── Materials/        greybox colours
+│   ├── Environments/     Chapter 1 hill, valley and river; one ground mesh per area for Chapters 2 and 3; roof
+│   ├── Materials/        greybox colours; Sky and SkyDusk
 │   ├── Sprites/          Leaf; Characters/ (player and companion frames); Background/ (sun, glow); UI/ (panel)
-│   └── Textures/         generated Grass, Earth, Bark, Sky
+│   └── Textures/         generated Grass, Earth, Bark, Sky, SkyDusk
 ├── Data/Minigames/       LeafCatching_Ch1, LeafCatching_Ch3, LeafCatching_TestQuick
-├── Dialogue/             Leaving.yarnproject, Chapter1.yarn
+├── Dialogue/             Leaving.yarnproject, Chapter1.yarn, Chapter2.yarn, Chapter3.yarn
 ├── Input/                LeavingInput.inputactions (Move, Jump, Interact)
 ├── Prefabs/Minigames/    Leaf
 ├── Scenes/
-│   ├── Chapter1.unity
+│   ├── Chapter1.unity, Chapter2.unity, Chapter3.unity
 │   └── Tests/LeafCatching_Test.unity
-└── Scripts/
-    ├── Core/             ChapterState, ChapterProgress
-    ├── Dialogue/         DialogueBridge
-    ├── Editor/           Chapter1SceneBuilder
-    ├── Minigames/
-    │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig, MinigameTestRunner
-    │   └── LeafCatching/ LeafCatchingMinigame, LeafSpawner, LeafMotion, LeafCatchingHud, LeafCatchingConfig
-    ├── Player/           PlayerMovement, PlayerAnimation, Interactor, Interactable
-    └── UI/               InteractPrompt
+├── Scripts/
+│   ├── Camera/           EstablishingShot, DialogueCamera
+│   ├── Core/             ChapterState, ChapterProgress
+│   ├── Dialogue/         DialogueBridge
+│   ├── Editor/           SceneKit, Chapter1SceneBuilder, Chapter2SceneBuilder, Chapter3SceneBuilder
+│   ├── Minigames/
+│   │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig, MinigameTestRunner
+│   │   └── LeafCatching/ LeafCatchingMinigame, LeafSpawner, LeafMotion, LeafCatchingHud, LeafCatchingConfig
+│   ├── Player/           PlayerMovement, PlayerAnimation, Interactor, Interactable
+│   ├── UI/               InteractPrompt, ScreenFader
+│   └── World/            Area, AreaExit, AreaManager
+└── Tests/
+    ├── Editor/           scene structure and Yarn-node tests; the Leaving > Tests menu
+    └── Play/             area travel tests
 ```
 
-Both scenes are generated by `Chapter1SceneBuilder`, from the menu **Leaving > Build**. Rebuilding replaces the scene file, so hand edits to a scene are lost on rebuild; change the builder, or stop using it once the Blender environment replaces the greybox. Existing assets (sprites, materials, configs, prefab) are kept, so placeholder art can be swapped in place.
+Scenes are generated from the menu **Leaving > Build**, one builder per chapter: `Chapter1SceneBuilder` (also the leaf-catching test scene), `Chapter2SceneBuilder`, `Chapter3SceneBuilder`. What they share is in `SceneKit`. Rebuilding replaces the scene file, so hand edits to a scene are lost on rebuild; change the builder, or stop using it once the Blender environment replaces the greybox. Existing assets (sprites, materials, configs, prefab) are kept, so placeholder art can be swapped in place.
+
+A ground mesh is kept once created, like every other generated asset. To change an area's ground profile, delete its mesh in `Art/Environments/` and rebuild.
+
+Tests run from **Leaving > Tests** (or the Test Runner window); the menu writes a summary to `Library/LeavingTestResults.txt`. The EditMode tests check the built Chapter 2 and 3 scenes: three areas, exits that arrive inside their target, every area reachable and with a way back, and every Yarn node named by an interactable present. The PlayMode tests drive travel between two areas.
+
+After adding a new `.yarn` file, reimport `Dialogue/Leaving.yarnproject` (right-click, Reimport) if its nodes are not found. The project did not pick up `Chapter2.yarn` until it was reimported.
 
 Replacing a placeholder character: overwrite `Art/Sprites/Characters/Player.png` or `Companion.png` with the real PNG and keep the `.meta` file beside it. The art should face right, with a transparent background and the feet at the bottom edge. The placeholders are 128 x 256 pixels at 146 pixels per unit, which makes the character 1.75 units tall; for a PNG of a different height, set Pixels Per Unit on the sprite to its height in pixels divided by 1.75. Textures in `Art/Textures/` are replaced the same way.
 
@@ -213,9 +233,14 @@ Chapter 1 dialogue structure in `Chapter1.yarn`:
 - Object nodes (`Ch1_House`, `Ch1_River`, `Ch1_Stone`, `Ch1_Leaves`, `Ch1_Bench`, `Ch1_Sunset`, `Ch1_Tree`) give different text on a second look.
 - Remembered choices: `$ch1_almost_stayed_home` and `$ch1_wants_to_carve` change later lines.
 
+`Chapter2.yarn` and `Chapter3.yarn` follow the same structure with `Ch2_` and `Ch3_` prefixes. Their lines are placeholders.
+
+Until chapter transitions and save exist, each scene starts with empty Yarn variables. A chapter opened on its own sees the Chapter 1 choices at their defaults, so the lines that depend on them only ever show the default branch.
+
 Yarn commands available in dialogue:
 
 - `<<start_minigame>>` runs the chapter's minigame, waits for it to end, and sets `$minigame_won`.
+- `<<skip_minigame>>` stands in for a minigame that is not built yet: sets `$minigame_won` and the chapter's minigame-complete flag. Used for stone-skipping in Chapter 2 and map-tracing in Chapter 3.
 - `<<dialogue_complete>>` sets the chapter's dialogue-complete flag.
 
 ### Planned layout
@@ -266,7 +291,7 @@ Assets/
 
 ### Conventions
 
-- Scripts live in the `Leaving` namespace, with a sub-namespace per folder, for example `Leaving.Minigames`.
+- Scripts live in the `Leaving` namespace, with a sub-namespace per folder, for example `Leaving.Minigames`. The exception is `Scripts/Camera/`, which uses `Leaving.Cameras`: a `Leaving.Camera` namespace would hide Unity's `Camera` type from the rest of the game code.
 - One assembly definition at `Assets/_Game/Scripts/` so game code compiles apart from template code.
 - Tunable numbers live in ScriptableObject configs, not in code.
 - Config assets are named by minigame and chapter, for example `LeafCatching_Ch1.asset` and `LeafCatching_Ch3.asset`.

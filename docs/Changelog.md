@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ## [Unreleased]
 
+## 2026-10-09
+
+### Added
+
+- Areas: a chapter can be made of several small places. `Area`, `AreaExit` and `AreaManager` in `Scripts/World/`; `ScreenFader` for the fade between them.
+- Chapter 2, the river, as a greybox scene with three areas: the path, the river bank and the old bridge. Placeholder dialogue in `Chapter2.yarn`.
+- Chapter 3, the neighborhood, as a greybox scene with three areas: the bus stop, the street and the park. Placeholder dialogue in `Chapter3.yarn`. Leaf-catching returns under the park maple with the Chapter 3 config.
+- Cameras for Chapters 2 and 3: a wide establishing shot when the chapter opens (`EstablishingShot`) and a closer shot while talking to Someone (`DialogueCamera`).
+- Yarn command `<<skip_minigame>>`, standing in for stone-skipping and map-tracing until they are built.
+- Dusk sky for Chapter 3 (`SkyDusk` texture and material).
+- Tests: EditMode tests for the structure of the built chapter scenes and for Yarn node names; PlayMode tests for travel between areas. Run from **Leaving > Tests**. Unity Test Framework 1.8.0 added to the package manifest.
+- Menu items **Leaving > Build > Chapter 2 Scene** and **Chapter 3 Scene**.
+
+### Changed
+
+- Scene-building code shared between chapters moved from `Chapter1SceneBuilder` to `SceneKit`. Chapter 1's generated scene is unchanged.
+- `Interactable` raises a C# event on interact. `PlayerMovement` gained `SetBounds` and `Teleport`. `Interactor` hides its prompt when disabled.
+- The `Leaving` assembly references Cinemachine.
+
 ## 2026-10-01
 
 ### Added
