@@ -2,6 +2,7 @@
     "name": "Leaving",
     "rootNamespace": "Leaving",
     "references": [
+        "Unity.Cinemachine",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.UI",

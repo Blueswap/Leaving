@@ -67,6 +67,24 @@ namespace Leaving.Player
                 SetHeight(groundY);
         }
 
+        /// <summary>Sets how far left and right the player can walk.</summary>
+        public void SetBounds(float min, float max)
+        {
+            minX = min;
+            maxX = max;
+        }
+
+        /// <summary>Moves the player in one step, at rest and standing on whatever ground is there.</summary>
+        public void Teleport(Vector3 position)
+        {
+            transform.position = position;
+            velocity = 0f;
+            verticalVelocity = 0f;
+            IsGrounded = true;
+            if (TryGetGroundHeight(out float groundY))
+                SetHeight(groundY);
+        }
+
         void Update()
         {
             float deltaTime = Time.deltaTime;

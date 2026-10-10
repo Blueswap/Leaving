@@ -27,6 +27,12 @@ namespace Leaving.Player
             interact.Enable();
         }
 
+        void OnDisable()
+        {
+            if (prompt != null)
+                prompt.Hide();
+        }
+
         void Update()
         {
             if (dialogue != null && dialogue.IsBusy)

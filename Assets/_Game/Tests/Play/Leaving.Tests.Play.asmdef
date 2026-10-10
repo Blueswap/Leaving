@@ -1,0 +1,17 @@
+{
+    "name": "Leaving.Tests.Play",
+    "rootNamespace": "Leaving.Tests",
+    "references": [
+        "Leaving",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "autoReferenced": false
+}

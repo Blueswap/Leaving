@@ -42,7 +42,7 @@ namespace Leaving.UI
 
         public void Hide()
         {
-            if (label.gameObject.activeSelf)
+            if (label != null && label.gameObject.activeSelf)
                 label.gameObject.SetActive(false);
         }
     }

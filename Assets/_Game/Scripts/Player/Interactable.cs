@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -27,7 +28,14 @@ namespace Leaving.Player
         void OnEnable() => all.Add(this);
         void OnDisable() => all.Remove(this);
 
-        public void Interact() => onInteract?.Invoke();
+        /// <summary>Raised on interact, for scripts that subscribe from code.</summary>
+        public event Action Interacted;
+
+        public void Interact()
+        {
+            onInteract?.Invoke();
+            Interacted?.Invoke();
+        }
 
         void OnDrawGizmosSelected()
         {
