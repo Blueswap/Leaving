@@ -26,6 +26,7 @@ namespace Leaving.Dialogue
         {
             runner.AddCommandHandler("start_minigame", (Func<YarnTask>)RunMinigame);
             runner.AddCommandHandler("dialogue_complete", (Action)MarkDialogueComplete);
+            runner.AddCommandHandler("skip_minigame", (Action)SkipMinigame);
             runner.onDialogueStart.AddListener(HandleDialogueStart);
             runner.onDialogueComplete.AddListener(HandleDialogueComplete);
         }
@@ -42,6 +43,13 @@ namespace Leaving.Dialogue
         void HandleDialogueComplete() => player.MovementEnabled = true;
 
         void MarkDialogueComplete() => chapter.MarkDialogueComplete();
+
+        // Stands in for a minigame that is not built yet: counts as a win.
+        void SkipMinigame()
+        {
+            runner.VariableStorage.SetValue(MinigameWonVariable, true);
+            chapter.MarkMinigameComplete();
+        }
 
         async YarnTask RunMinigame()
         {
