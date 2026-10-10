@@ -1,11 +1,13 @@
 using System;
 using System.IO;
+using Leaving.Cameras;
 using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
 using Leaving.Minigames.LeafCatching;
 using Leaving.Player;
 using Leaving.UI;
+using Leaving.World;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -27,6 +29,18 @@ namespace Leaving.EditorTools
         public PlayerMovement Movement;
         public BoxCollider CatchZone;
         public Transform CameraTarget;
+    }
+
+    /// <summary>Everything a chapter made of areas has, whatever its location.</summary>
+    internal sealed class ChapterRig
+    {
+        public PlayerRig Player;
+        public CinemachineCamera Follow;
+        public ChapterState Chapter;
+        public MinigameController Controller;
+        public Canvas Canvas;
+        public DialogueBridge Bridge;
+        public AreaManager Areas;
     }
 
     /// <summary>
@@ -211,6 +225,241 @@ namespace Leaving.EditorTools
             return interactable;
         }
 
+        // ---------------------------------------------------------------- areas
+
+        /// <summary>
+        /// The player, cameras, chapter state, HUD, dialogue and area manager for a chapter made of areas.
+        /// The areas must exist already. These objects sit outside every area so they keep running.
+        /// </summary>
+        internal static ChapterRig BuildChapterRig(InputActionAsset input, string chapterId, Vector3 playerPosition, Area[] areas, Area startArea)
+        {
+            PlayerRig player = BuildPlayer(input, playerPosition);
+            CinemachineCamera follow = BuildCamera(player.CameraTarget);
+
+            var systems = new GameObject("Chapter");
+            var chapter = systems.AddComponent<ChapterState>();
+            Set(chapter, "chapterId", chapterId);
+            var controller = systems.AddComponent<MinigameController>();
+            Set(controller, "chapter", chapter);
+
+            Canvas canvas = BuildCanvas();
+            InteractPrompt prompt = BuildPrompt(canvas.transform);
+            DialogueBridge bridge = BuildDialogue(player.Movement, controller, chapter);
+            Interactor interactor = AddInteractor(player.Root, input, bridge, prompt);
+
+            var manager = systems.AddComponent<AreaManager>();
+            SetArray(manager, "areas", areas);
+            Set(manager, "startArea", startArea);
+            Set(manager, "player", player.Movement);
+            Set(manager, "interactor", interactor);
+            Set(manager, "fader", BuildFader(canvas.transform));
+            Set(manager, "cameraTarget", player.CameraTarget);
+
+            return new ChapterRig
+            {
+                Player = player, Follow = follow, Chapter = chapter, Controller = controller,
+                Canvas = canvas, Bridge = bridge, Areas = manager
+            };
+        }
+
+        /// <summary>A black image over the whole screen, invisible until a fade.</summary>
+        internal static ScreenFader BuildFader(Transform canvas)
+        {
+            var faderObject = new GameObject("ScreenFader", typeof(RectTransform), typeof(CanvasGroup));
+            faderObject.transform.SetParent(canvas, false);
+            var rect = (RectTransform)faderObject.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+
+            var image = faderObject.AddComponent<Image>();
+            image.color = Color.black;
+            image.raycastTarget = false;
+            faderObject.GetComponent<CanvasGroup>().alpha = 0f;
+            return faderObject.AddComponent<ScreenFader>();
+        }
+
+        /// <summary>An empty area root. minX and maxX are relative to originX.</summary>
+        internal static Area AddArea(Transform parent, string name, string displayName, float originX, float minX, float maxX)
+        {
+            var areaObject = new GameObject(name);
+            areaObject.transform.SetParent(parent, false);
+            areaObject.transform.localPosition = new Vector3(originX, 0f, 0f);
+            var area = areaObject.AddComponent<Area>();
+            Set(area, "displayName", displayName);
+            Set(area, "minX", originX + minX);
+            Set(area, "maxX", originX + maxX);
+            return area;
+        }
+
+        /// <summary>An interactable on the walking plane of an area, at a position relative to the area.</summary>
+        internal static GameObject AddSpot(Transform area, string name, float localX, float y, string prompt, string node, float radius, float promptHeight)
+        {
+            var spot = new GameObject(name);
+            spot.transform.SetParent(area, false);
+            spot.transform.localPosition = new Vector3(localX, y, 0f);
+            AddInteractable(spot, prompt, node, radius, promptHeight);
+            return spot;
+        }
+
+        /// <summary>A way out of one area into another. Positions are relative to their areas.</summary>
+        internal static void AddExit(AreaManager manager, Area from, float localX, float y, string prompt, Area target, float targetLocalX)
+        {
+            GameObject spot = AddSpot(from.transform, "ExitTo" + target.name, localX, y, prompt, string.Empty, 1f, 2.1f);
+            var exit = spot.AddComponent<AreaExit>();
+            Set(exit, "manager", manager);
+            Set(exit, "target", target);
+            Set(exit, "arrivalX", target.transform.position.x + targetLocalX);
+        }
+
+        /// <summary>
+        /// Ground for an area: a strip following a height profile, with a face along its near edge
+        /// so it reads as a solid band. The mesh is kept once created; delete the asset to change its shape.
+        /// </summary>
+        internal static void AddGround(Transform area, string meshName, float minX, float maxX, float farZ, Func<float, float> height, Material top, Material face)
+        {
+            string path = $"{Root}/Art/Environments/{meshName}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                const float step = 1f, nearZ = -1.5f, bottomY = -14f, uvScale = 0.2f;
+                int columns = Mathf.RoundToInt((maxX - minX) / step) + 1;
+                var vertices = new Vector3[columns * 4];
+                var uvs = new Vector2[columns * 4];
+                var topTriangles = new int[(columns - 1) * 6];
+                var faceTriangles = new int[(columns - 1) * 6];
+                for (int i = 0; i < columns; i++)
+                {
+                    float x = minX + i * step;
+                    float y = height(x);
+                    vertices[i * 4] = new Vector3(x, y, nearZ);
+                    vertices[i * 4 + 1] = new Vector3(x, y, farZ);
+                    vertices[i * 4 + 2] = new Vector3(x, y, nearZ);
+                    vertices[i * 4 + 3] = new Vector3(x, bottomY, nearZ);
+                    uvs[i * 4] = new Vector2(x, nearZ) * uvScale;
+                    uvs[i * 4 + 1] = new Vector2(x, farZ) * uvScale;
+                    uvs[i * 4 + 2] = new Vector2(x, y) * uvScale;
+                    uvs[i * 4 + 3] = new Vector2(x, bottomY) * uvScale;
+                }
+                for (int i = 0; i < columns - 1; i++)
+                {
+                    int a = i * 4, b = a + 1, c = a + 4, d = a + 5, t = i * 6;
+                    topTriangles[t] = a; topTriangles[t + 1] = b; topTriangles[t + 2] = c;
+                    topTriangles[t + 3] = c; topTriangles[t + 4] = b; topTriangles[t + 5] = d;
+
+                    int e = a + 2, f = a + 3, g = a + 6, h = a + 7;
+                    faceTriangles[t] = f; faceTriangles[t + 1] = e; faceTriangles[t + 2] = g;
+                    faceTriangles[t + 3] = f; faceTriangles[t + 4] = g; faceTriangles[t + 5] = h;
+                }
+
+                mesh = new Mesh { name = meshName, vertices = vertices, uv = uvs, subMeshCount = 2 };
+                mesh.SetTriangles(topTriangles, 0);
+                mesh.SetTriangles(faceTriangles, 1);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+
+            var ground = new GameObject("Ground");
+            ground.transform.SetParent(area, false);
+            ground.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ground.AddComponent<MeshRenderer>().sharedMaterials = new[] { top, face };
+            ground.AddComponent<MeshCollider>().sharedMesh = mesh;
+            ground.isStatic = true;
+        }
+
+        // ---------------------------------------------------------------- scenery
+
+        /// <summary>A round tree with no trunk showing, the kind that fills a background.</summary>
+        internal static void AddTree(Transform parent, Vector3 localPosition, float width, float height, Material foliage) =>
+            AddPrimitive(parent, "Tree", PrimitiveType.Sphere, localPosition + Vector3.up * height * 0.42f, new Vector3(width, height, width), foliage);
+
+        /// <summary>Trees scattered over a rectangle on the ground (x and z relative to the parent). Same seed, same trees.</summary>
+        internal static void ScatterTrees(Transform parent, int seed, int count, Rect xz, Func<float, float> groundY, Material[] foliage)
+        {
+            var random = new System.Random(seed);
+            float Next(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
+            for (int i = 0; i < count; i++)
+            {
+                float x = Next(xz.xMin, xz.xMax), z = Next(xz.yMin, xz.yMax);
+                AddTree(parent, new Vector3(x, groundY(x), z), Next(4f, 7f), Next(6f, 10f), foliage[random.Next(foliage.Length)]);
+            }
+        }
+
+        /// <summary>Mostly gold, with a few evergreens for contrast. The same mix as the Chapter 1 forest.</summary>
+        internal static Material[] AutumnFoliage()
+        {
+            Material gold = EnsureMaterial("ForestGold", new Color(0.93f, 0.70f, 0.22f));
+            Material orange = EnsureMaterial("ForestOrange", new Color(0.88f, 0.50f, 0.17f));
+            Material amber = EnsureMaterial("ForestAmber", new Color(0.80f, 0.60f, 0.22f));
+            Material rust = EnsureMaterial("ForestRust", new Color(0.70f, 0.32f, 0.15f));
+            Material pine = EnsureMaterial("ForestPine", new Color(0.32f, 0.38f, 0.22f));
+            return new[] { gold, gold, gold, orange, orange, amber, amber, rust, pine };
+        }
+
+        /// <summary>A line of far hills that closes off an area's horizon.</summary>
+        internal static void AddDistantHills(Transform parent, Material far, Material near)
+        {
+            AddPrimitive(parent, "DistantHill1", PrimitiveType.Sphere, new Vector3(-300f, -10f, 480f), new Vector3(460f, 90f, 120f), far);
+            AddPrimitive(parent, "DistantHill2", PrimitiveType.Sphere, new Vector3(120f, -10f, 500f), new Vector3(520f, 110f, 120f), far);
+            AddPrimitive(parent, "DistantHill3", PrimitiveType.Sphere, new Vector3(-80f, -10f, 420f), new Vector3(320f, 56f, 100f), near);
+            AddPrimitive(parent, "DistantHill4", PrimitiveType.Sphere, new Vector3(340f, -10f, 430f), new Vector3(340f, 64f, 100f), near);
+        }
+
+        /// <summary>A house of cubes with a pitched roof, its door and two windows facing the camera.</summary>
+        internal static void AddHouse(Transform parent, string name, Vector3 localPosition, Vector3 size, Material wall, Material roof, Material windows)
+        {
+            var house = new GameObject(name);
+            house.transform.SetParent(parent, false);
+            house.transform.localPosition = localPosition;
+            Material dark = EnsureMaterial("HouseDark", new Color(0.30f, 0.21f, 0.17f));
+            float front = -size.z * 0.5f - 0.05f;
+
+            AddPrimitive(house.transform, "Walls", PrimitiveType.Cube, new Vector3(0f, size.y * 0.5f, 0f), size, wall);
+            AddMesh(house.transform, "Roof", EnsureRoofMesh(), new Vector3(0f, size.y, 0f), new Vector3(size.x * 1.12f, size.y * 0.6f, size.z * 1.12f), roof);
+            AddPrimitive(house.transform, "Door", PrimitiveType.Cube, new Vector3(0f, size.y * 0.25f, front), new Vector3(size.x * 0.13f, size.y * 0.5f, 0.1f), dark);
+            AddPrimitive(house.transform, "WindowLeft", PrimitiveType.Cube, new Vector3(-size.x * 0.29f, size.y * 0.58f, front), new Vector3(size.x * 0.16f, size.y * 0.3f, 0.1f), windows);
+            AddPrimitive(house.transform, "WindowRight", PrimitiveType.Cube, new Vector3(size.x * 0.29f, size.y * 0.58f, front), new Vector3(size.x * 0.16f, size.y * 0.3f, 0.1f), windows);
+        }
+
+        // ---------------------------------------------------------------- cameras
+
+        /// <summary>A fixed wide shot that holds when the chapter opens.</summary>
+        internal static void AddEstablishingShot(Vector3 position, Vector3 euler, PlayerMovement player)
+        {
+            CinemachineCamera shot = AddFixedCamera("CM Establishing", position, euler, 40f);
+            var script = shot.gameObject.AddComponent<EstablishingShot>();
+            Set(script, "shot", shot);
+            Set(script, "player", player);
+        }
+
+        /// <summary>A fixed closer shot used while the player talks to one speaker.</summary>
+        internal static void AddDialogueCamera(Vector3 position, Interactable speaker, DialogueBridge bridge, MinigameController minigames)
+        {
+            CinemachineCamera shot = AddFixedCamera("CM Dialogue", position, Vector3.zero, 34f);
+            var script = shot.gameObject.AddComponent<DialogueCamera>();
+            Set(script, "shot", shot);
+            Set(script, "speaker", speaker);
+            Set(script, "dialogue", bridge);
+            Set(script, "minigames", minigames);
+        }
+
+        static CinemachineCamera AddFixedCamera(string name, Vector3 position, Vector3 euler, float fieldOfView)
+        {
+            var cameraObject = new GameObject(name);
+            cameraObject.transform.SetPositionAndRotation(position, Quaternion.Euler(euler));
+            var shot = cameraObject.AddComponent<CinemachineCamera>();
+            LensSettings lens = shot.Lens;
+            lens.FieldOfView = fieldOfView;
+            lens.FarClipPlane = 2000f;
+            shot.Lens = lens;
+            // Below the follow camera until its script raises it.
+            shot.Priority = -1;
+            return shot;
+        }
+
+        // ---------------------------------------------------------------- build settings
+
         internal static void AddToBuildSettingsAfter(string scenePath, string afterPath)
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
@@ -218,6 +467,7 @@ namespace Leaving.EditorTools
             int index = scenes.FindIndex(s => s.path == afterPath);
             scenes.Insert(index < 0 ? scenes.Count : index + 1, new EditorBuildSettingsScene(scenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
         }
 
         internal static Material EnsureSkyMaterial(string name, Func<float, float, Color> paint)
@@ -1002,8 +1252,22 @@ namespace Leaving.EditorTools
                 case float number: property.floatValue = number; break;
                 case bool flag: property.boolValue = flag; break;
                 case Vector3 vector: property.vector3Value = vector; break;
+                case int whole: property.intValue = whole; break;
                 default: throw new ArgumentException($"Unsupported value type for '{field}'.");
             }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void SetArray(UnityEngine.Object target, string field, UnityEngine.Object[] values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(field);
+            if (property == null)
+                throw new ArgumentException($"{target.GetType().Name} has no serialized field '{field}'.");
+
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

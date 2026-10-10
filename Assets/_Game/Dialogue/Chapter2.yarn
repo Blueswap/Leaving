@@ -1,0 +1,297 @@
+// Chapter 2: the river. Placeholder lines, to be rewritten.
+//
+// Commands
+//   <<skip_minigame>>      stands in for stone-skipping until it is built; counts as a win
+//   <<dialogue_complete>>  flags the chapter's dialogue as finished
+//
+// How the chapter hangs together
+//   Ch2_Someone      entry point when talking to the companion, on the river bank
+//   Ch2_Opening      first conversation, runs once
+//   Ch2_Hub          every later conversation: a list of topics
+//   Ch2_Topic_*      one topic each, asked once, then back to the hub
+//   Ch2_Signpost, Ch2_Boat, ...  things to look at in the three areas
+//
+// Looking at something, in any area, unlocks a topic about it in the hub.
+// Lines without a speaker are the player's own thoughts.
+// $minigame_won and the $ch1_ variables are declared in Chapter1.yarn.
+
+title: Ch2_Variables
+---
+// Never run. Holds the chapter's variable declarations.
+<<declare $ch2_done = false>>
+<<declare $ch2_knows_how = false>>
+===
+
+title: Ch2_Someone
+---
+<<if not visited("Ch2_Opening")>>
+    <<jump Ch2_Opening>>
+<<endif>>
+<<jump Ch2_Hub>>
+===
+
+title: Ch2_Opening
+---
+Someone: You found the way down.
+-> You said the river. This is the river.
+    Someone: It is. I wasn't sure which way you'd come.
+-> I nearly went up the hill out of habit.
+    Someone: I thought about waiting up there. Then I thought, no. I said the river.
+<<if $ch1_almost_stayed_home>>
+    Someone: No trouble with the bus this year?
+    Me: I got on the first one.
+<<endif>>
+Someone: It's louder down here than it looks from the top.
+-> I like it.
+    Someone: Good. So do I.
+-> It never stops, does it.
+    Someone: Not that I've seen. And I've watched it a long time.
+Someone: I said I'd show you how to skip a stone.
+<<jump Ch2_StoneSkipping_Ask>>
+===
+
+title: Ch2_Hub
+---
+<<if visited_count("Ch2_Hub") == 0>>
+    Someone: Mm?
+<<elseif visited_count("Ch2_Hub") == 1>>
+    Someone: Go on.
+<<else>>
+    Someone: I'm listening.
+<<endif>>
+-> About those stones. <<if not $ch2_done>>
+    <<jump Ch2_StoneSkipping_Ask>>
+-> You can see the hill from the path. <<if visited("Ch2_HillView") and not visited("Ch2_Topic_Hill")>>
+    <<jump Ch2_Topic_Hill>>
+-> Whose boat is that? <<if visited("Ch2_Boat") and not visited("Ch2_Topic_Boat")>>
+    <<jump Ch2_Topic_Boat>>
+-> I walked down to the house. <<if visited("Ch2_House") and not visited("Ch2_Topic_House")>>
+    <<jump Ch2_Topic_House>>
+-> Where does the bridge go? <<if visited("Ch2_Bridge") and not visited("Ch2_Topic_Bridge")>>
+    <<jump Ch2_Topic_Bridge>>
+-> It's been a year. <<if not visited("Ch2_Topic_Year")>>
+    <<jump Ch2_Topic_Year>>
+-> Nothing. Just listening to it.
+    Someone: Then listen.
+===
+
+// ------------------------------------------------------------------ topics
+
+title: Ch2_Topic_Hill
+---
+Me: You can see the hill from the path. The tree looks small.
+Someone: Everything does, from underneath.
+<<if $ch1_wants_to_carve>>
+    Someone: Did you bring the knife?
+    -> I forgot.
+        Someone: Then the stone stays the way it is another year.
+    -> I changed my mind.
+        Someone: That's allowed.
+<<else>>
+    Someone: I like knowing it's up there while we're down here.
+<<endif>>
+<<jump Ch2_Hub>>
+===
+
+title: Ch2_Topic_Boat
+---
+Me: Whose boat is that?
+Someone: Nobody's, as far as I can tell. It's been upside down as long as I've been coming.
+-> We could turn it over.
+    Someone: And go where?
+    Me: Across.
+    Someone: There's a bridge for that.
+-> Somebody must miss it.
+    Someone: Maybe. Or they got where they were going and didn't need it any more.
+<<jump Ch2_Hub>>
+===
+
+title: Ch2_Topic_House
+---
+Me: I walked down to the house. The one with the lights.
+Someone: And?
+Me: It's bigger than it looked. That's all. Nobody came to the window.
+Someone: They never do.
+-> Have you knocked?
+    Someone: No.
+    Me: Why not?
+    Someone: I'd rather not know who doesn't answer.
+-> Maybe next year I'll knock.
+    Someone: Maybe next year.
+<<jump Ch2_Hub>>
+===
+
+title: Ch2_Topic_Bridge
+---
+Me: Where does the bridge go?
+Someone: The other side.
+Me: And after that?
+Someone: A road. A town, eventually. You'd know it better than I would.
+-> Come and see it.
+    Someone: I'm all right on this side.
+-> I suppose I would.
+    Someone: Tell me about it some time.
+<<jump Ch2_Hub>>
+===
+
+title: Ch2_Topic_Year
+---
+Me: It's been a year.
+Someone: Has it? It felt shorter than the last one.
+-> It felt longer to me.
+    Someone: Then we'll call it even.
+-> They do that.
+    Someone: Don't say that. You sound old.
+<<jump Ch2_Hub>>
+===
+
+// ------------------------------------------------------------------ stone-skipping
+
+title: Ch2_StoneSkipping_Ask
+---
+Someone: Pick a flat one. Flat matters more than round.
+-> Show me.
+    <<jump Ch2_StoneSkipping>>
+-> I already know how.
+    <<set $ch2_knows_how = true>>
+    Someone: Then this won't take long.
+    <<jump Ch2_StoneSkipping>>
+-> In a minute.
+    Someone: The river will wait. It's good at that.
+===
+
+title: Ch2_StoneSkipping
+---
+Someone: Low, and let it go late. Watch.
+// Placeholder for the stone-skipping minigame.
+His stone touches the water four times before it goes under.
+Then it's your turn. Five stones. The last one is the best one.
+<<skip_minigame>>
+<<if $ch2_knows_how>>
+    Someone: You did know how.
+    Me: I said so.
+<<else>>
+    Someone: There. You've got it.
+    Me: The last one, anyway.
+<<endif>>
+<<set $ch2_done = true>>
+<<dialogue_complete>>
+Someone: Next year, come and find me where you grew up.
+-> You don't know where that is.
+    Someone: You'll show me. Bring a map if you have to.
+-> Why there?
+    Someone: You've seen my places. I'd like to see one of yours.
+===
+
+// ------------------------------------------------------------------ things to look at
+
+title: Ch2_Signpost
+---
+<<if visited("Ch2_Signpost")>>
+    Still only the one arrow.
+<<else>>
+    A wooden signpost. The paint has gone, but the arrow is still cut into the board.
+    It points down, towards the water.
+<<endif>>
+===
+
+title: Ch2_Fence
+---
+<<if visited("Ch2_Fence")>>
+    The loose rail hasn't fixed itself.
+<<else>>
+    A fence that stopped keeping anything in a long time ago.
+    -> Push the loose rail back.
+        It holds for a moment, then drops again.
+    -> Leave it.
+        It's found the way it wants to hang.
+<<endif>>
+===
+
+title: Ch2_HillView
+---
+<<if visited("Ch2_HillView")>>
+    The maple is still there. Of course it is.
+<<else>>
+    From down here the hill is most of the sky.
+    The maple is a red dot on top of it. Last year you were standing under that.
+<<endif>>
+===
+
+title: Ch2_Willow
+---
+<<if visited("Ch2_Willow")>>
+    The branches move a little after the wind has stopped.
+<<else>>
+    A willow, leaning out as far as it dares.
+    The longest branches reach the water and trail in it.
+<<endif>>
+===
+
+title: Ch2_Boat
+---
+<<if visited("Ch2_Boat")>>
+    Still upside down. Still nobody's.
+<<else>>
+    A rowing boat, turned over on the grass.
+    -> Knock on the hull.
+        It sounds dry all the way through.
+    -> Look underneath.
+        Too dark to see. Something small moves away from the light.
+<<endif>>
+===
+
+title: Ch2_Stones
+---
+<<if $ch2_done>>
+    Fewer flat ones than there were.
+<<elseif visited("Ch2_Stones")>>
+    You turn one over in your hand and put it back.
+<<else>>
+    Somebody has been sorting stones. The flat ones are in a pile of their own.
+<<endif>>
+===
+
+title: Ch2_Reeds
+---
+<<if visited("Ch2_Reeds")>>
+    They lean with the current, all the same way.
+<<else>>
+    Reeds, taller than they look from the bank.
+    Something in them goes quiet when you come close.
+<<endif>>
+===
+
+title: Ch2_Jetty
+---
+<<if visited("Ch2_Jetty")>>
+    The boards give a little. They've given a little for years.
+<<else>>
+    A short jetty. Two of the boards are newer than the rest.
+    -> Walk to the end.
+        The water is clearer out here. You can see the bottom, and nothing on it.
+    -> Stay on the bank.
+        It will still be there next year.
+<<endif>>
+===
+
+title: Ch2_Bridge
+---
+<<if visited("Ch2_Bridge")>>
+    Nobody has crossed it while you've been here.
+<<else>>
+    A stone bridge, older than the road it carries.
+    It goes to the other side. That's all you can say about it from here.
+<<endif>>
+===
+
+title: Ch2_House
+---
+<<if visited("Ch2_House")>>
+    Both windows lit. No shadows crossing them.
+<<else>>
+    The house from the hill. Last year you could cover it with a thumb.
+    From here you can count the panes in the windows. Both are lit.
+    You wait a while for someone to pass behind the glass.
+<<endif>>
+===

@@ -1,0 +1,233 @@
+using Leaving.Player;
+using Leaving.World;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using static Leaving.EditorTools.SceneKit;
+
+namespace Leaving.EditorTools
+{
+    /// <summary>
+    /// Builds the greybox Chapter 2 scene: the path down from the hill, the river bank and the old bridge.
+    /// Rebuilding replaces the scene file.
+    /// </summary>
+    public static class Chapter2SceneBuilder
+    {
+        const string ScenePath = Root + "/Scenes/Chapter2.unity";
+        const string Chapter1ScenePath = Root + "/Scenes/Chapter1.unity";
+
+        // Area origins, far enough apart that nothing overlaps while editing.
+        const float BankX = 1000f, BridgeX = 2000f;
+        // Where the ground stops and the water starts, behind the walking plane.
+        const float ShoreZ = 3.5f;
+        const float WaterY = -0.05f;
+
+        [MenuItem("Leaving/Build/Chapter 2 Scene")]
+        public static void BuildChapter2()
+        {
+            if (!TryBeginScene(out Scene scene))
+                return;
+            InputActionAsset input = EnsureInputAsset();
+
+            // The same sunset sky as Chapter 1, a little earlier in the day: the sun is higher and softer.
+            BuildLighting(EnsureSkyMaterial("Sky", PaintSky), new Color(0.80f, 0.70f, 0.60f),
+                new Color(1f, 0.82f, 0.58f), 1.4f, new Vector3(28f, 200f, 0f));
+
+            var areas = new GameObject("Areas");
+            Area path = AddArea(areas.transform, "Path", "The path", 0f, -12f, 12f);
+            Area bank = AddArea(areas.transform, "RiverBank", "The river bank", BankX, -13f, 13f);
+            Area bridge = AddArea(areas.transform, "OldBridge", "The old bridge", BridgeX, -13f, 10f);
+
+            BuildPath(path.transform);
+            Interactable someone = BuildRiverBank(bank.transform);
+            BuildOldBridge(bridge.transform);
+
+            ChapterRig rig = BuildChapterRig(input, "Chapter2", new Vector3(-9f, PathHeight(-9f), 0f),
+                new[] { path, bank, bridge }, path);
+
+            AddExit(rig.Areas, path, 11.5f, PathHeight(11.5f), "Go down to the river", bank, -11f);
+            AddExit(rig.Areas, bank, -12.5f, BankHeight(-12.5f), "Go back up the path", path, 10f);
+            AddExit(rig.Areas, bank, 12.5f, BankHeight(12.5f), "Walk downstream", bridge, -11f);
+            AddExit(rig.Areas, bridge, -12.5f, BridgeHeight(-12.5f), "Walk upstream", bank, 11f);
+
+            AddEstablishingShot(new Vector3(0f, 6f, -24f), new Vector3(8f, 0f, 0f), rig.Player.Movement);
+            AddDialogueCamera(new Vector3(BankX + 5f, BankHeight(6f) + 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
+
+            FinishScene(scene, ScenePath);
+            AddToBuildSettingsAfter(ScenePath, Chapter1ScenePath);
+        }
+
+        // ---------------------------------------------------------------- ground profiles (x relative to the area)
+
+        // The path comes down from the left.
+        static float PathHeight(float x) =>
+            Mathf.Lerp(2.5f, 0f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-14f, 10f, x)));
+
+        // A grass bank on the left, sloping to a pebble shore.
+        static float BankHeight(float x) =>
+            Mathf.Lerp(1f, 0.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-6f, 2f, x)));
+
+        // Low shore, rising to the bridge approach on the right.
+        static float BridgeHeight(float x) =>
+            0.3f + 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 9f, x));
+
+        // ---------------------------------------------------------------- areas
+
+        static void BuildPath(Transform area)
+        {
+            Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
+            Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
+            Material wood = EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f));
+            AddGround(area, "Ch2_Path_Ground", -34f, 34f, 90f, PathHeight, grass, earth);
+
+            var scenery = new GameObject("Scenery");
+            scenery.transform.SetParent(area, false);
+
+            // A worn strip of bare earth along the walking plane.
+            for (int i = -6; i <= 6; i++)
+            {
+                float x = i * 2.6f;
+                AddPrimitive(scenery.transform, "PathPatch", PrimitiveType.Sphere, new Vector3(x, PathHeight(x) + 0.01f, 0.4f), new Vector3(2.9f, 0.04f, 1.3f), earth);
+            }
+
+            ScatterTrees(scenery.transform, 21, 46, new Rect(-34f, 7f, 68f, 70f), PathHeight, AutumnFoliage());
+
+            // The hill from Chapter 1, above and behind, with its maple on top.
+            Material hill = EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f));
+            AddPrimitive(scenery.transform, "OldHill", PrimitiveType.Sphere, new Vector3(-70f, 0f, 190f), new Vector3(260f, 110f, 140f), hill);
+            AddPrimitive(scenery.transform, "OldHillTrunk", PrimitiveType.Cylinder, new Vector3(-70f, 59f, 180f), new Vector3(1.6f, 5f, 1.6f),
+                EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f));
+            AddPrimitive(scenery.transform, "OldHillMaple", PrimitiveType.Sphere, new Vector3(-70f, 68f, 180f), new Vector3(15f, 10f, 13f),
+                EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f)));
+            AddDistantHills(scenery.transform, EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f)), hill);
+
+            GameObject signpost = AddSpot(area, "Signpost", 3f, PathHeight(3f), "Read", "Ch2_Signpost", 1f, 2.4f);
+            AddPrimitive(signpost.transform, "Post", PrimitiveType.Cylinder, new Vector3(0f, 1f, 1.2f), new Vector3(0.12f, 1f, 0.12f), wood);
+            AddPrimitive(signpost.transform, "Board", PrimitiveType.Cube, new Vector3(0.35f, 1.7f, 1.2f), new Vector3(1.1f, 0.3f, 0.06f), wood);
+
+            GameObject fence = AddSpot(area, "Fence", -3f, PathHeight(-3f), "Look", "Ch2_Fence", 1.2f, 1.8f);
+            AddPrimitive(fence.transform, "PostLeft", PrimitiveType.Cube, new Vector3(-1.2f, 0.5f, 1.6f), new Vector3(0.14f, 1.1f, 0.14f), wood);
+            AddPrimitive(fence.transform, "PostRight", PrimitiveType.Cube, new Vector3(1.2f, 0.45f, 1.6f), new Vector3(0.14f, 1.1f, 0.14f), wood);
+            AddPrimitive(fence.transform, "RailTop", PrimitiveType.Cube, new Vector3(0f, 0.85f, 1.6f), new Vector3(2.5f, 0.1f, 0.08f), wood);
+            // The lower rail has come loose at one end.
+            GameObject rail = AddPrimitive(fence.transform, "RailBroken", PrimitiveType.Cube, new Vector3(-0.3f, 0.3f, 1.6f), new Vector3(1.9f, 0.1f, 0.08f), wood);
+            rail.transform.localRotation = Quaternion.Euler(0f, 0f, -14f);
+
+            // Nothing stands here; the prompt is the marker.
+            AddSpot(area, "HillView", -8f, PathHeight(-8f), "Look back at the hill", "Ch2_HillView", 1.2f, 2.1f);
+        }
+
+        static Interactable BuildRiverBank(Transform area)
+        {
+            Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
+            Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
+            Material stone = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
+            AddGround(area, "Ch2_Bank_Ground", -35f, 35f, ShoreZ, BankHeight, grass, earth);
+
+            var scenery = new GameObject("Scenery");
+            scenery.transform.SetParent(area, false);
+            AddRiver(scenery.transform, 115f, 30);
+
+            // Pebbles where the grass gives way to the shore.
+            var random = new System.Random(5);
+            for (int i = 0; i < 26; i++)
+            {
+                float x = Mathf.Lerp(1f, 14f, (float)random.NextDouble());
+                float z = Mathf.Lerp(-1.2f, 3.2f, (float)random.NextDouble());
+                float size = Mathf.Lerp(0.15f, 0.4f, (float)random.NextDouble());
+                AddPrimitive(scenery.transform, "Pebble", PrimitiveType.Sphere, new Vector3(x, BankHeight(x) + 0.02f, z), new Vector3(size, size * 0.4f, size * 0.8f), stone);
+            }
+
+            GameObject willow = AddSpot(area, "Willow", -9f, BankHeight(-9f), "Look", "Ch2_Willow", 1.2f, 2.6f);
+            Material willowLeaves = EnsureMaterial("WillowGreen", new Color(0.58f, 0.60f, 0.30f));
+            AddPrimitive(willow.transform, "Trunk", PrimitiveType.Cylinder, new Vector3(0f, 1.8f, 2.2f), new Vector3(0.6f, 1.8f, 0.6f),
+                EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f));
+            AddPrimitive(willow.transform, "Crown", PrimitiveType.Sphere, new Vector3(0f, 4.6f, 2.2f), new Vector3(5.5f, 3f, 4.5f), willowLeaves);
+            // Long, hanging branches.
+            AddPrimitive(willow.transform, "DroopLeft", PrimitiveType.Sphere, new Vector3(-2f, 3f, 2.4f), new Vector3(1.6f, 4.4f, 1.8f), willowLeaves);
+            AddPrimitive(willow.transform, "DroopRight", PrimitiveType.Sphere, new Vector3(2.1f, 2.9f, 2.6f), new Vector3(1.6f, 4.6f, 1.8f), willowLeaves);
+            AddPrimitive(willow.transform, "DroopBack", PrimitiveType.Sphere, new Vector3(0.3f, 3.1f, 3.4f), new Vector3(2.2f, 4.2f, 1.6f), willowLeaves);
+
+            GameObject boat = AddSpot(area, "Boat", -3f, BankHeight(-3f), "Look", "Ch2_Boat", 1.2f, 1.6f);
+            Material boatWood = EnsureMaterial("BoatWood", new Color(0.36f, 0.42f, 0.44f));
+            // Upturned: a flattened hull with a keel along the top.
+            AddPrimitive(boat.transform, "Hull", PrimitiveType.Sphere, new Vector3(0f, 0.3f, 1.7f), new Vector3(2.8f, 0.9f, 1.2f), boatWood);
+            AddPrimitive(boat.transform, "Keel", PrimitiveType.Cube, new Vector3(0f, 0.74f, 1.7f), new Vector3(2.2f, 0.06f, 0.08f), boatWood);
+
+            GameObject stones = AddSpot(area, "FlatStones", 3.5f, BankHeight(3.5f), "Pick up a stone", "Ch2_Stones", 1f, 1.3f);
+            AddPrimitive(stones.transform, "Stone1", PrimitiveType.Sphere, new Vector3(0f, 0.06f, 1f), new Vector3(0.55f, 0.1f, 0.45f), stone);
+            AddPrimitive(stones.transform, "Stone2", PrimitiveType.Sphere, new Vector3(0.3f, 0.14f, 1.05f), new Vector3(0.45f, 0.09f, 0.4f), stone);
+            AddPrimitive(stones.transform, "Stone3", PrimitiveType.Sphere, new Vector3(-0.35f, 0.05f, 0.8f), new Vector3(0.4f, 0.08f, 0.35f), stone);
+            AddPrimitive(stones.transform, "Stone4", PrimitiveType.Sphere, new Vector3(0.1f, 0.21f, 1f), new Vector3(0.38f, 0.08f, 0.33f), stone);
+
+            GameObject reeds = AddSpot(area, "Reeds", 9.5f, BankHeight(9.5f), "Look", "Ch2_Reeds", 1.1f, 2f);
+            Material reed = EnsureMaterial("Reed", new Color(0.62f, 0.56f, 0.28f));
+            for (int i = 0; i < 14; i++)
+            {
+                float x = Mathf.Lerp(-1.3f, 1.3f, (float)random.NextDouble());
+                float z = Mathf.Lerp(2.4f, 3.6f, (float)random.NextDouble());
+                float tall = Mathf.Lerp(0.6f, 1f, (float)random.NextDouble());
+                AddPrimitive(reeds.transform, "Reed", PrimitiveType.Cylinder, new Vector3(x, tall, z), new Vector3(0.05f, tall, 0.05f), reed);
+            }
+
+            // Someone stands at the water's edge.
+            return AddCompanion(area, new Vector3(6f, BankHeight(6f), 0.6f), "Ch2_Someone");
+        }
+
+        static void BuildOldBridge(Transform area)
+        {
+            Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
+            Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
+            Material stone = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
+            Material wood = EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f));
+            AddGround(area, "Ch2_Bridge_Ground", -35f, 32f, ShoreZ, BridgeHeight, grass, earth);
+
+            var scenery = new GameObject("Scenery");
+            scenery.transform.SetParent(area, false);
+            // The river is narrower here, so the far bank and its house are close.
+            const float farBankZ = 45f;
+            AddRiver(scenery.transform, farBankZ, 14);
+
+            AddHouse(scenery.transform, "House", new Vector3(-2f, 2f, farBankZ + 14f), new Vector3(22f, 11f, 15f),
+                EnsureMaterial("HouseWall", new Color(0.88f, 0.80f, 0.66f)),
+                EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f)),
+                EnsureUnlitMaterial("WindowGlow", new Color(1f, 0.84f, 0.45f)));
+
+            GameObject jetty = AddSpot(area, "Jetty", -6f, BridgeHeight(-6f), "Look", "Ch2_Jetty", 1.2f, 1.8f);
+            AddPrimitive(jetty.transform, "Planks", PrimitiveType.Cube, new Vector3(0f, 0.12f, 6.4f), new Vector3(1.7f, 0.12f, 6.4f), wood);
+            for (int i = 0; i < 3; i++)
+            {
+                float z = 4.4f + i * 2.4f;
+                AddPrimitive(jetty.transform, "PostLeft", PrimitiveType.Cylinder, new Vector3(-0.8f, -0.2f, z), new Vector3(0.14f, 0.6f, 0.14f), wood);
+                AddPrimitive(jetty.transform, "PostRight", PrimitiveType.Cylinder, new Vector3(0.8f, -0.2f, z), new Vector3(0.14f, 0.6f, 0.14f), wood);
+            }
+
+            // The bridge crosses away from the camera, on the right.
+            GameObject bridge = AddSpot(area, "Bridge", 8.5f, BridgeHeight(8.5f), "Look at the bridge", "Ch2_Bridge", 1.2f, 2.4f);
+            float deckLength = farBankZ - ShoreZ + 4f;
+            float deckCentreZ = ShoreZ + deckLength * 0.5f - 2f;
+            AddPrimitive(bridge.transform, "Deck", PrimitiveType.Cube, new Vector3(3.5f, 1.3f, deckCentreZ), new Vector3(4.4f, 0.6f, deckLength), stone);
+            AddPrimitive(bridge.transform, "WallNear", PrimitiveType.Cube, new Vector3(1.5f, 1.95f, deckCentreZ), new Vector3(0.4f, 0.7f, deckLength), stone);
+            AddPrimitive(bridge.transform, "WallFar", PrimitiveType.Cube, new Vector3(5.5f, 1.95f, deckCentreZ), new Vector3(0.4f, 0.7f, deckLength), stone);
+            for (int i = 0; i < 3; i++)
+                AddPrimitive(bridge.transform, "Pier", PrimitiveType.Cube, new Vector3(3.5f, 0f, ShoreZ + 6f + i * 14f), new Vector3(4f, 2.6f, 3f), stone);
+
+            // Nothing stands here; the prompt is the marker.
+            AddSpot(area, "HouseView", 0f, BridgeHeight(0f), "Look at the house", "Ch2_House", 1.2f, 2.1f);
+        }
+
+        /// <summary>Water from the shore to a far bank at the given depth, the far bank with its trees, and distant hills.</summary>
+        static void AddRiver(Transform scenery, float farBankZ, int treeCount)
+        {
+            float waterDepth = farBankZ - ShoreZ;
+            AddPrimitive(scenery, "Water", PrimitiveType.Cube, new Vector3(0f, WaterY - 0.05f, ShoreZ + waterDepth * 0.5f), new Vector3(700f, 0.1f, waterDepth),
+                EnsureUnlitMaterial("River", new Color(1f, 0.82f, 0.58f)));
+            AddPrimitive(scenery, "FarBank", PrimitiveType.Cube, new Vector3(0f, 0f, farBankZ + 150f), new Vector3(700f, 4f, 300f),
+                EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
+            ScatterTrees(scenery, 33, treeCount, new Rect(-150f, farBankZ + 6f, 300f, 60f), _ => 2f, AutumnFoliage());
+            AddDistantHills(scenery, EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f)),
+                EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f)));
+        }
+    }
+}

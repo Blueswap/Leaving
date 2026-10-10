@@ -15,6 +15,7 @@ namespace Leaving.Tests
         public void Close() => SceneTestUtility.CloseOpened();
 
         [TestCase("Assets/_Game/Scenes/Chapter1.unity")]
+        [TestCase("Assets/_Game/Scenes/Chapter2.unity")]
         public void Interactables_NameExistingYarnNodes(string scenePath)
         {
             var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath);
