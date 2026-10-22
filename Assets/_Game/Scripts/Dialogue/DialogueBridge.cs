@@ -65,7 +65,7 @@ namespace Leaving.Dialogue
 
         async YarnTask RunMinigame()
         {
-            player.MovementEnabled = true;
+            player.MovementEnabled = minigames.Minigame.PlayerCanMove;
 
             minigames.Begin();
             while (minigames.IsRunning)

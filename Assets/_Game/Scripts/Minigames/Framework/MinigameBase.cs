@@ -13,6 +13,9 @@ namespace Leaving.Minigames
         public event Action OnBegan;
         public event Action<bool> OnFinished;
 
+        /// <summary>Whether the player walks and jumps while this minigame runs.</summary>
+        public virtual bool PlayerCanMove => true;
+
         public abstract void ApplyConfig(MinigameConfig config);
 
         public void Begin()

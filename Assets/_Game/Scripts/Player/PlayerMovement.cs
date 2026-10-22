@@ -85,6 +85,9 @@ namespace Leaving.Player
                 SetHeight(groundY);
         }
 
+        /// <summary>Turns the player to face right (1) or left (-1) without moving.</summary>
+        public void Face(int direction) => SetFacing(direction >= 0 ? 1 : -1);
+
         void Update()
         {
             float deltaTime = Time.deltaTime;
