@@ -41,6 +41,7 @@ namespace Leaving.EditorTools
         public Canvas Canvas;
         public DialogueBridge Bridge;
         public AreaManager Areas;
+        public ChapterTransition Transition;
     }
 
     /// <summary>
@@ -228,10 +229,11 @@ namespace Leaving.EditorTools
         // ---------------------------------------------------------------- areas
 
         /// <summary>
-        /// The player, cameras, chapter state, HUD, dialogue and area manager for a chapter made of areas.
-        /// The areas must exist already. These objects sit outside every area so they keep running.
+        /// The player, cameras, chapter state, HUD, dialogue, area manager and chapter transition for a chapter
+        /// made of areas. The areas must exist already. These objects sit outside every area so they keep running.
         /// </summary>
-        internal static ChapterRig BuildChapterRig(InputActionAsset input, string chapterId, Vector3 playerPosition, Area[] areas, Area startArea)
+        internal static ChapterRig BuildChapterRig(InputActionAsset input, string chapterId, Vector3 playerPosition,
+            Area[] areas, Area startArea, string nextScene, string cardText)
         {
             PlayerRig player = BuildPlayer(input, playerPosition);
             CinemachineCamera follow = BuildCamera(player.CameraTarget);
@@ -252,18 +254,28 @@ namespace Leaving.EditorTools
             Set(manager, "startArea", startArea);
             Set(manager, "player", player.Movement);
             Set(manager, "interactor", interactor);
-            Set(manager, "fader", BuildFader(canvas.transform));
+            ScreenFader fader = BuildFader(canvas.transform, true);
+            Set(manager, "fader", fader);
             Set(manager, "cameraTarget", player.CameraTarget);
+
+            var transition = systems.AddComponent<ChapterTransition>();
+            Set(transition, "nextScene", nextScene);
+            Set(transition, "cardText", cardText);
+            Set(transition, "player", player.Movement);
+            Set(transition, "interactor", interactor);
+            Set(transition, "fader", fader);
+            Set(transition, "actions", input);
+            Set(bridge, "transition", transition);
 
             return new ChapterRig
             {
                 Player = player, Follow = follow, Chapter = chapter, Controller = controller,
-                Canvas = canvas, Bridge = bridge, Areas = manager
+                Canvas = canvas, Bridge = bridge, Areas = manager, Transition = transition
             };
         }
 
-        /// <summary>A black image over the whole screen, invisible until a fade.</summary>
-        internal static ScreenFader BuildFader(Transform canvas)
+        /// <summary>A black image over the whole screen with a card line in the middle, invisible until a fade.</summary>
+        internal static ScreenFader BuildFader(Transform canvas, bool startBlack)
         {
             var faderObject = new GameObject("ScreenFader", typeof(RectTransform), typeof(CanvasGroup));
             faderObject.transform.SetParent(canvas, false);
@@ -275,8 +287,17 @@ namespace Leaving.EditorTools
             var image = faderObject.AddComponent<Image>();
             image.color = Color.black;
             image.raycastTarget = false;
-            faderObject.GetComponent<CanvasGroup>().alpha = 0f;
-            return faderObject.AddComponent<ScreenFader>();
+            faderObject.GetComponent<CanvasGroup>().alpha = startBlack ? 1f : 0f;
+
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            TMP_Text card = AddText(faderObject.transform, "Card", 56f, TextAlignmentOptions.Center,
+                centre, centre, Vector2.zero, new Vector2(1400f, 200f), Cream);
+            card.gameObject.SetActive(false);
+
+            var fader = faderObject.AddComponent<ScreenFader>();
+            Set(fader, "startBlack", startBlack);
+            Set(fader, "card", card);
+            return fader;
         }
 
         /// <summary>An empty area root. minX and maxX are relative to originX.</summary>
@@ -310,6 +331,114 @@ namespace Leaving.EditorTools
             Set(exit, "manager", manager);
             Set(exit, "target", target);
             Set(exit, "arrivalX", target.transform.position.x + targetLocalX);
+        }
+
+        // ---------------------------------------------------------------- bedroom
+
+        /// <summary>Where the bedroom door stands, relative to the bedroom.</summary>
+        internal const float BedroomDoorX = 5.2f;
+        /// <summary>Where the player appears on coming home, relative to the bedroom: just inside the door.</summary>
+        internal const float BedroomArrivalX = 4f;
+
+        /// <summary>Keepsakes that join the bedroom as the story goes on. The photo, drawing and ticket are always there.</summary>
+        internal enum Keepsake { Leaf, Stone }
+
+        /// <summary>
+        /// The player's bedroom as an area: bed, window, keepsakes, desk lamp and door. Yarn nodes are named from the
+        /// chapter prefix (Ch1_Bed, Ch1_Window, ...). The door is scenery; the chapter adds the exits once its
+        /// AreaManager exists, using BedroomDoorX and BedroomArrivalX.
+        /// </summary>
+        internal static Area AddBedroom(Transform parent, float originX, string prefix, Color night, params Keepsake[] keepsakes)
+        {
+            const float wallZ = 3.3f;
+            Area room = AddArea(parent, "Bedroom", "Home", originX, -6f, 6f);
+            Transform area = room.transform;
+
+            Material floor = EnsureMaterial("FloorWood", new Color(0.52f, 0.38f, 0.27f));
+            Material wall = EnsureMaterial("BedroomWall", new Color(0.80f, 0.72f, 0.60f));
+            Material wood = EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f));
+            Material linen = EnsureMaterial("Linen", new Color(0.86f, 0.82f, 0.74f));
+            Material blanket = EnsureMaterial("Blanket", new Color(0.55f, 0.30f, 0.24f));
+            Material paper = EnsureMaterial("Paper", new Color(0.93f, 0.90f, 0.82f));
+            Material red = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
+            Material orange = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
+
+            AddGround(area, "Bedroom_Floor", -10f, 10f, wallZ, _ => 0f, floor, floor);
+
+            var shell = new GameObject("Room");
+            shell.transform.SetParent(area, false);
+            // Wide enough that its ends never come into frame.
+            AddPrimitive(shell.transform, "BackWall", PrimitiveType.Cube, new Vector3(0f, 4f, wallZ + 0.1f), new Vector3(40f, 8f, 0.2f), wall);
+            AddPrimitive(shell.transform, "Shelf", PrimitiveType.Cube, new Vector3(3.5f, 1.6f, wallZ - 0.2f), new Vector3(1.6f, 0.08f, 0.4f), wood);
+            AddPrimitive(shell.transform, "Door", PrimitiveType.Cube, new Vector3(BedroomDoorX, 1.1f, wallZ - 0.02f), new Vector3(1.1f, 2.2f, 0.06f), wood);
+            AddPrimitive(shell.transform, "DoorKnob", PrimitiveType.Sphere, new Vector3(BedroomDoorX - 0.4f, 1.05f, wallZ - 0.08f), new Vector3(0.08f, 0.08f, 0.08f),
+                EnsureMaterial("DarkMetal", new Color(0.20f, 0.21f, 0.24f)));
+            AddPrimitive(shell.transform, "DeskTop", PrimitiveType.Cube, new Vector3(1.6f, 0.75f, 1.6f), new Vector3(1.8f, 0.08f, 0.8f), wood);
+            AddPrimitive(shell.transform, "DeskLegLeft", PrimitiveType.Cube, new Vector3(0.8f, 0.37f, 1.6f), new Vector3(0.08f, 0.74f, 0.7f), wood);
+            AddPrimitive(shell.transform, "DeskLegRight", PrimitiveType.Cube, new Vector3(2.4f, 0.37f, 1.6f), new Vector3(0.08f, 0.74f, 0.7f), wood);
+            AddPrimitive(shell.transform, "LampShade", PrimitiveType.Sphere, new Vector3(2.2f, 1.05f, 1.8f), new Vector3(0.35f, 0.3f, 0.35f),
+                EnsureUnlitMaterial("LampGlow", new Color(1f, 0.86f, 0.6f)));
+
+            // The desk lamp is the room's own light.
+            var lampObject = new GameObject("LampLight");
+            lampObject.transform.SetParent(shell.transform, false);
+            lampObject.transform.localPosition = new Vector3(2.2f, 1.6f, 1.2f);
+            var lamp = lampObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.78f, 0.5f);
+            lamp.range = 9f;
+            lamp.intensity = 4f;
+            lamp.shadows = LightShadows.Soft;
+
+            // Spots, left to right. Spacing keeps every reach (radius) clear of its neighbours'.
+            GameObject bed = AddSpot(area, "Bed", -4.9f, 0f, "Sleep", prefix + "_Bed", 0.8f, 1.6f);
+            AddPrimitive(bed.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 0.25f, 1.6f), new Vector3(2.6f, 0.45f, 1.3f), wood);
+            AddPrimitive(bed.transform, "Mattress", PrimitiveType.Cube, new Vector3(0f, 0.55f, 1.6f), new Vector3(2.5f, 0.2f, 1.2f), linen);
+            AddPrimitive(bed.transform, "Blanket", PrimitiveType.Cube, new Vector3(0.35f, 0.67f, 1.55f), new Vector3(1.8f, 0.06f, 1.25f), blanket);
+            AddPrimitive(bed.transform, "Pillow", PrimitiveType.Cube, new Vector3(-0.95f, 0.72f, 1.6f), new Vector3(0.5f, 0.14f, 0.9f), linen);
+            AddPrimitive(bed.transform, "Headboard", PrimitiveType.Cube, new Vector3(-1.3f, 0.75f, 1.6f), new Vector3(0.12f, 1.1f, 1.3f), wood);
+
+            GameObject photo = AddSpot(area, "Photo", -3.5f, 0f, "Look", prefix + "_Photo", 0.6f, 2.8f);
+            AddPrimitive(photo.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 2.2f, wallZ - 0.02f), new Vector3(0.7f, 0.55f, 0.04f), wood);
+            AddPrimitive(photo.transform, "Picture", PrimitiveType.Cube, new Vector3(0f, 2.2f, wallZ - 0.05f), new Vector3(0.6f, 0.45f, 0.03f),
+                EnsureMaterial("PhotoSepia", new Color(0.72f, 0.60f, 0.44f)));
+
+            GameObject window = AddSpot(area, "Window", -2f, 0f, "Look outside", prefix + "_Window", 0.8f, 2.9f);
+            AddPrimitive(window.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.03f), new Vector3(2.3f, 1.9f, 0.06f), wood);
+            // A flat panel in the night's colour stands in for the view until it is painted.
+            AddPrimitive(window.transform, "View", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.07f), new Vector3(2f, 1.6f, 0.04f),
+                EnsureUnlitMaterial("NightView_" + prefix, night));
+            AddPrimitive(window.transform, "BarUpright", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.1f), new Vector3(0.06f, 1.6f, 0.03f), wood);
+            AddPrimitive(window.transform, "BarAcross", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.1f), new Vector3(2f, 0.06f, 0.03f), wood);
+            AddPrimitive(window.transform, "Sill", PrimitiveType.Cube, new Vector3(0f, 1.45f, wallZ - 0.2f), new Vector3(2.5f, 0.08f, 0.4f), wood);
+
+            if (Array.IndexOf(keepsakes, Keepsake.Stone) >= 0)
+            {
+                GameObject stone = AddSpot(area, "Stone", -0.6f, 0f, "Look", prefix + "_Stone", 0.5f, 2f);
+                // On the right end of the window sill.
+                AddPrimitive(stone.transform, "SkippingStone", PrimitiveType.Sphere, new Vector3(-0.35f, 1.52f, wallZ - 0.2f), new Vector3(0.28f, 0.07f, 0.2f),
+                    EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f)));
+            }
+
+            GameObject ticket = AddSpot(area, "Ticket", 1f, 0f, "Look", prefix + "_Ticket", 0.5f, 1.4f);
+            AddPrimitive(ticket.transform, "Stub", PrimitiveType.Cube, new Vector3(0f, 0.8f, 1.3f), new Vector3(0.3f, 0.01f, 0.14f), paper);
+
+            GameObject drawing = AddSpot(area, "Drawing", 2.2f, 0f, "Look", prefix + "_Drawing", 0.6f, 2.8f);
+            AddPrimitive(drawing.transform, "Sheet", PrimitiveType.Cube, new Vector3(0f, 2.1f, wallZ - 0.02f), new Vector3(0.8f, 0.6f, 0.02f), paper);
+            // A child's maple: a red blob on a stick.
+            AddPrimitive(drawing.transform, "Crown", PrimitiveType.Sphere, new Vector3(0f, 2.2f, wallZ - 0.04f), new Vector3(0.35f, 0.3f, 0.01f), red);
+            AddPrimitive(drawing.transform, "Trunk", PrimitiveType.Cube, new Vector3(0f, 1.95f, wallZ - 0.04f), new Vector3(0.05f, 0.22f, 0.01f), wood);
+
+            if (Array.IndexOf(keepsakes, Keepsake.Leaf) >= 0)
+            {
+                GameObject leaf = AddSpot(area, "Leaf", 3.4f, 0f, "Look", prefix + "_Leaf", 0.6f, 2.4f);
+                // A book on the shelf with the pressed leaf showing at its edge.
+                AddPrimitive(leaf.transform, "Book", PrimitiveType.Cube, new Vector3(0.1f, 1.7f, wallZ - 0.2f), new Vector3(0.5f, 0.12f, 0.35f),
+                    EnsureMaterial("BookCover", new Color(0.36f, 0.30f, 0.42f)));
+                AddPrimitive(leaf.transform, "PressedLeaf", PrimitiveType.Sphere, new Vector3(0.3f, 1.7f, wallZ - 0.38f), new Vector3(0.2f, 0.02f, 0.15f), orange);
+            }
+
+            return room;
         }
 
         /// <summary>

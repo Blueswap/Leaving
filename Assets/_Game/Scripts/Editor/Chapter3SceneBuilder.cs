@@ -44,7 +44,7 @@ namespace Leaving.EditorTools
             Interactable someone = BuildPark(park.transform);
 
             ChapterRig rig = BuildChapterRig(input, "Chapter3", new Vector3(-8f, 0f, 0f),
-                new[] { busStop, street, park }, busStop);
+                new[] { busStop, street, park }, busStop, "Chapter1", "To be continued");
 
             // Leaf-catching under the park maple. It sits outside the areas so its pool is ready before the park is visited.
             LeafCatchingMinigame minigame = BuildLeafCatching(ParkX + MapleX - 2f, 0f, rig.Player.CatchZone, input);

@@ -3,6 +3,7 @@
 // Commands
 //   <<skip_minigame>>      stands in for stone-skipping until it is built; counts as a win
 //   <<dialogue_complete>>  flags the chapter's dialogue as finished
+//   <<sleep>>              ends the chapter; only the bed uses it, once the chapter is finished
 //
 // How the chapter hangs together
 //   Ch2_Someone      entry point when talking to the companion, on the river bank
@@ -10,6 +11,7 @@
 //   Ch2_Hub          every later conversation: a list of topics
 //   Ch2_Topic_*      one topic each, asked once, then back to the hub
 //   Ch2_Signpost, Ch2_Boat, ...  things to look at in the three areas
+//   Ch2_Bed, Ch2_Window, ...  the bedroom at home
 //
 // Looking at something, in any area, unlocks a topic about it in the hub.
 // Lines without a speaker are the player's own thoughts.
@@ -293,5 +295,66 @@ title: Ch2_House
     The house from the hill. Last year you could cover it with a thumb.
     From here you can count the panes in the windows. Both are lit.
     You wait a while for someone to pass behind the glass.
+<<endif>>
+===
+
+title: Ch2_Bed
+---
+<<if not $chapter_finished>>
+    Not yet. The river's still out there, and so is Someone.
+<<else>>
+    Your shoes are still damp from the bank.
+    You count skips with your eyes closed. You lose count somewhere past four.
+    <<sleep>>
+<<endif>>
+===
+
+title: Ch2_Window
+---
+<<if visited("Ch2_Window")>>
+    The same dark. The river is out there somewhere in it.
+<<else>>
+    Blue all the way down to the trees.
+    You can't see the river from here, but with the window open you can almost hear it.
+<<endif>>
+===
+
+title: Ch2_Photo
+---
+<<if visited("Ch2_Photo")>>
+    Two children under a tree. Neither of them looking at the camera.
+<<else>>
+    The photo from the hill, the year it started.
+    You've stopped noticing it most days. Tonight you notice it.
+<<endif>>
+===
+
+title: Ch2_Drawing
+---
+<<if visited("Ch2_Drawing")>>
+    A red blob on a stick. Still the best tree anyone has drawn.
+<<else>>
+    Someone drew this. A red blob on a stick, labelled in careful letters.
+    The pin has rusted into the wall.
+<<endif>>
+===
+
+title: Ch2_Ticket
+---
+<<if visited("Ch2_Ticket")>>
+    The ticket. You keep meaning to throw it away.
+<<else>>
+    The bus ticket from last autumn, the time you nearly turned back.
+    The date has faded. You still know it.
+<<endif>>
+===
+
+title: Ch2_Leaf
+---
+<<if visited("Ch2_Leaf")>>
+    The leaf is still in the book. Flatter every time you look.
+<<else>>
+    The book on the shelf has a leaf in it, from the hill last year.
+    It's gone the colour of tea. You put it back between the same two pages.
 <<endif>>
 ===

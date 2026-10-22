@@ -9,7 +9,7 @@ using static Leaving.EditorTools.SceneKit;
 namespace Leaving.EditorTools
 {
     /// <summary>
-    /// Builds the greybox Chapter 2 scene: the path down from the hill, the river bank and the old bridge.
+    /// Builds the greybox Chapter 2 scene: the path down from the hill, the river bank, the old bridge, and the bedroom at home.
     /// Rebuilding replaces the scene file.
     /// </summary>
     public static class Chapter2SceneBuilder
@@ -18,7 +18,7 @@ namespace Leaving.EditorTools
         const string Chapter1ScenePath = Root + "/Scenes/Chapter1.unity";
 
         // Area origins, far enough apart that nothing overlaps while editing.
-        const float BankX = 1000f, BridgeX = 2000f;
+        const float BankX = 1000f, BridgeX = 2000f, BedroomX = 3000f;
         // Where the ground stops and the water starts, behind the walking plane.
         const float ShoreZ = 3.5f;
         const float WaterY = -0.05f;
@@ -38,18 +38,22 @@ namespace Leaving.EditorTools
             Area path = AddArea(areas.transform, "Path", "The path", 0f, -12f, 12f);
             Area bank = AddArea(areas.transform, "RiverBank", "The river bank", BankX, -13f, 13f);
             Area bridge = AddArea(areas.transform, "OldBridge", "The old bridge", BridgeX, -13f, 10f);
+            Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch2", new Color(0.20f, 0.28f, 0.48f), Keepsake.Leaf);
 
             BuildPath(path.transform);
             Interactable someone = BuildRiverBank(bank.transform);
             BuildOldBridge(bridge.transform);
 
             ChapterRig rig = BuildChapterRig(input, "Chapter2", new Vector3(-9f, PathHeight(-9f), 0f),
-                new[] { path, bank, bridge }, path);
+                new[] { path, bank, bridge, bedroom }, path, "Chapter3", string.Empty);
 
             AddExit(rig.Areas, path, 11.5f, PathHeight(11.5f), "Go down to the river", bank, -11f);
             AddExit(rig.Areas, bank, -12.5f, BankHeight(-12.5f), "Go back up the path", path, 10f);
             AddExit(rig.Areas, bank, 12.5f, BankHeight(12.5f), "Walk downstream", bridge, -11f);
             AddExit(rig.Areas, bridge, -12.5f, BridgeHeight(-12.5f), "Walk upstream", bank, 11f);
+            // Home is back up the path, the way the player came.
+            AddExit(rig.Areas, path, -11.5f, PathHeight(-11.5f), "Go home", bedroom, BedroomArrivalX);
+            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", path, -10f);
 
             AddEstablishingShot(new Vector3(0f, 6f, -24f), new Vector3(8f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(BankX + 5f, BankHeight(6f) + 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);

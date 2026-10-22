@@ -1,20 +1,36 @@
 using System.Collections.Generic;
+using System.Linq;
+using Leaving.Core;
 using Leaving.Player;
 using Leaving.World;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine.SceneManagement;
 
 namespace Leaving.Tests
 {
-    /// <summary>Structure of the generated chapter scenes that are made of areas.</summary>
-    [TestFixture("Assets/_Game/Scenes/Chapter2.unity")]
-    [TestFixture("Assets/_Game/Scenes/Chapter3.unity")]
+    /// <summary>Structure of the generated chapter scenes.</summary>
+    [TestFixture("Assets/_Game/Scenes/Chapter2.unity", "Ch2", "Chapter3", "")]
+    [TestFixture("Assets/_Game/Scenes/Chapter3.unity", "Ch3", "Chapter1", "To be continued")]
     public class ChapterSceneTests
     {
-        readonly string scenePath;
+        static readonly Dictionary<string, string[]> Keepsakes = new Dictionary<string, string[]>
+        {
+            ["Ch1"] = new[] { "Photo", "Drawing", "Ticket" },
+            ["Ch2"] = new[] { "Photo", "Drawing", "Ticket", "Leaf" },
+            ["Ch3"] = new[] { "Photo", "Drawing", "Ticket", "Leaf", "Stone" }
+        };
+
+        readonly string scenePath, prefix, nextScene, cardText;
         Scene scene;
 
-        public ChapterSceneTests(string scenePath) => this.scenePath = scenePath;
+        public ChapterSceneTests(string scenePath, string prefix, string nextScene, string cardText)
+        {
+            this.scenePath = scenePath;
+            this.prefix = prefix;
+            this.nextScene = nextScene;
+            this.cardText = cardText;
+        }
 
         [SetUp]
         public void Open() => scene = SceneTestUtility.Open(scenePath);
@@ -29,16 +45,73 @@ namespace Leaving.Tests
             return managers[0];
         }
 
+        Area Bedroom()
+        {
+            Area bedroom = Manager().Areas.FirstOrDefault(area => area.name == "Bedroom");
+            Assert.IsNotNull(bedroom, "The chapter has no Bedroom area.");
+            return bedroom;
+        }
+
         [Test]
-        public void Scene_HasThreeAreasAndAStart()
+        public void Scene_HasAreasAndAStart()
         {
             AreaManager manager = Manager();
-            Assert.AreEqual(3, SceneTestUtility.Find<Area>(scene).Count);
-            Assert.AreEqual(3, manager.Areas.Count);
+            Assert.GreaterOrEqual(manager.Areas.Count, 2);
+            Assert.AreEqual(manager.Areas.Count, SceneTestUtility.Find<Area>(scene).Count, "Every area is listed in the manager.");
             Assert.IsNotNull(manager.StartArea);
+            Assert.AreNotEqual("Bedroom", manager.StartArea.name, "Chapters start outside.");
             CollectionAssert.Contains(manager.Areas, manager.StartArea);
             foreach (Area area in manager.Areas)
                 Assert.Less(area.MinX, area.MaxX, $"{area.name} has no width.");
+        }
+
+        [Test]
+        public void Bedroom_HasBedWindowAndThisChaptersKeepsakes()
+        {
+            Area bedroom = Bedroom();
+            var nodes = bedroom.GetComponentsInChildren<Interactable>(true)
+                .Where(interactable => interactable.GetComponent<AreaExit>() == null)
+                .Select(interactable => interactable.YarnNode)
+                .ToList();
+
+            var expected = new List<string> { prefix + "_Bed", prefix + "_Window" };
+            expected.AddRange(Keepsakes[prefix].Select(keepsake => prefix + "_" + keepsake));
+            CollectionAssert.AreEquivalent(expected, nodes);
+        }
+
+        [Test]
+        public void Bedroom_HasOneWayInAndOneWayOut()
+        {
+            Area bedroom = Bedroom();
+            AreaExit[] outward = bedroom.GetComponentsInChildren<AreaExit>(true);
+            Assert.AreEqual(1, outward.Length, "The bedroom has one door.");
+            Assert.AreEqual(1, SceneTestUtility.Find<AreaExit>(scene).Count(exit => exit.Target == bedroom), "One exit leads home.");
+            Assert.AreEqual("Go home", SceneTestUtility.Find<AreaExit>(scene).First(exit => exit.Target == bedroom).GetComponent<Interactable>().Prompt);
+        }
+
+        [Test]
+        public void Bedroom_InteractablesDoNotOverlap()
+        {
+            var spots = Bedroom().GetComponentsInChildren<Interactable>(true)
+                .OrderBy(interactable => interactable.transform.position.x)
+                .ToList();
+            for (int i = 0; i + 1 < spots.Count; i++)
+            {
+                float gap = spots[i + 1].transform.position.x - spots[i].transform.position.x;
+                Assert.GreaterOrEqual(gap + 0.001f, spots[i].Radius + spots[i + 1].Radius,
+                    $"{spots[i].name} and {spots[i + 1].name} compete for the same spot.");
+            }
+        }
+
+        [Test]
+        public void Transition_LeadsToTheNextChapter()
+        {
+            List<ChapterTransition> transitions = SceneTestUtility.Find<ChapterTransition>(scene);
+            Assert.AreEqual(1, transitions.Count, "A chapter scene has exactly one ChapterTransition.");
+            Assert.AreEqual(nextScene, transitions[0].NextScene);
+            Assert.AreEqual(cardText, transitions[0].CardText ?? string.Empty);
+            Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.enabled && System.IO.Path.GetFileNameWithoutExtension(s.path) == nextScene),
+                $"{nextScene} is not an enabled scene in build settings.");
         }
 
         [Test]
