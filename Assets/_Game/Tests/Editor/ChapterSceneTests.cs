@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 namespace Leaving.Tests
 {
     /// <summary>Structure of the generated chapter scenes.</summary>
+    [TestFixture("Assets/_Game/Scenes/Chapter1.unity", "Ch1", "Chapter2", "")]
     [TestFixture("Assets/_Game/Scenes/Chapter2.unity", "Ch2", "Chapter3", "")]
     [TestFixture("Assets/_Game/Scenes/Chapter3.unity", "Ch3", "Chapter1", "To be continued")]
     public class ChapterSceneTests

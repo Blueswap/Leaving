@@ -2,7 +2,9 @@ using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
 using Leaving.Minigames.LeafCatching;
+using Leaving.Player;
 using Leaving.UI;
+using Leaving.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -14,8 +16,8 @@ using static Leaving.EditorTools.SceneKit;
 namespace Leaving.EditorTools
 {
     /// <summary>
-    /// Builds the greybox Chapter 1 scene and the leaf-catching test scene from code.
-    /// Rebuilding a scene replaces the scene file.
+    /// Builds the greybox Chapter 1 scene (the hill and the bedroom at home) and the leaf-catching test scene
+    /// from code. Rebuilding a scene replaces the scene file.
     /// </summary>
     public static class Chapter1SceneBuilder
     {
@@ -31,80 +33,100 @@ namespace Leaving.EditorTools
         // Depth of the hilltop behind the walking plane. Past it the ground drops away to the valley.
         const float HillFarZ = 4.5f;
         const float HouseX = -45f, HouseZ = 200f;
+        // The bedroom, far enough from the hill that nothing overlaps while editing.
+        const float BedroomX = 1000f;
 
         [MenuItem("Leaving/Build/Chapter 1 Scene")]
-        public static void BuildChapter1() => Build(Chapter1ScenePath, false, true);
-
-        [MenuItem("Leaving/Build/Leaf Catching Test Scene")]
-        public static void BuildLeafCatchingTest() => Build(TestScenePath, true, true);
-
-        internal static void Build(string scenePath, bool testScene, bool addToBuildSettings)
+        public static void BuildChapter1()
         {
             if (!TryBeginScene(out Scene scene))
                 return;
             InputActionAsset input = EnsureInputAsset();
+            BuildHillLighting();
 
-            // Low sunset light coming from the sun in the backdrop, towards the camera.
-            BuildLighting(EnsureSkyMaterial("Sky", PaintSky), new Color(0.78f, 0.66f, 0.58f),
-                new Color(1f, 0.74f, 0.48f), 1.5f, new Vector3(16f, 188f, 0f));
-            float groundY = BuildEnvironment();
+            var areas = new GameObject("Areas");
+            Area hill = AddArea(areas.transform, "Hill", "The hill", 0f, -14f, 14f);
+            Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch1", new Color(0.95f, 0.55f, 0.30f));
+            float groundY = BuildEnvironment(hill.transform);
+            BuildInteractables(hill.transform, groundY);
 
-            float startX = testScene ? 2f : -8f;
-            PlayerRig rig = BuildPlayer(input, new Vector3(startX, HillHeight(startX), 0f));
+            ChapterRig rig = BuildChapterRig(input, "Chapter1", new Vector3(-8f, HillHeight(-8f), 0f),
+                new[] { hill, bedroom }, hill, "Chapter2", string.Empty);
+
+            // Leaf-catching under the maple. It sits outside the areas so its pool is ready from the start.
+            LeafCatchingMinigame minigame = BuildLeafCatching(TreeX - 2f, groundY, rig.Player.CatchZone, input);
+            Set(rig.Controller, "minigame", minigame);
+            Set(rig.Controller, "config", EnsureLeafConfigs().Chapter1);
+            BuildLeafHud(rig.Canvas.transform, minigame);
+            // The fader was added before the leaf HUD; it must stay on top of it.
+            rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
+
+            // Home is down the left slope, towards the house in the valley.
+            AddExit(rig.Areas, hill, -13f, HillHeight(-13f), "Go home", bedroom, BedroomArrivalX);
+            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", hill, -12f);
+
+            FinishScene(scene, Chapter1ScenePath);
+            AddToBuildSettings(Chapter1ScenePath, true);
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Leaving/Build/Leaf Catching Test Scene")]
+        public static void BuildLeafCatchingTest()
+        {
+            if (!TryBeginScene(out Scene scene))
+                return;
+            InputActionAsset input = EnsureInputAsset();
+            BuildHillLighting();
+            float groundY = BuildEnvironment(null);
+
+            PlayerRig rig = BuildPlayer(input, new Vector3(2f, HillHeight(2f), 0f));
             BuildCamera(rig.CameraTarget);
 
-            // Chapter systems
             var systems = new GameObject("Chapter");
             var chapter = systems.AddComponent<ChapterState>();
             var controller = systems.AddComponent<MinigameController>();
-
             LeafCatchingMinigame minigame = BuildLeafCatching(TreeX - 2f, groundY, rig.CatchZone, input);
-
-            LeafCatchingConfig chapter1Config = EnsureLeafConfig("LeafCatching_Ch1", c => { });
-            EnsureChapter3LeafConfig();
-            LeafCatchingConfig quickConfig = EnsureLeafConfig("LeafCatching_TestQuick", c =>
-            {
-                c.targetCount = 3;
-                c.timeLimit = 12f;
-            });
-
             Set(controller, "minigame", minigame);
-            Set(controller, "config", testScene ? quickConfig : chapter1Config);
+            Set(controller, "config", EnsureLeafConfigs().TestQuick);
             Set(controller, "chapter", chapter);
 
-            // UI
             Canvas canvas = BuildCanvas();
             BuildLeafHud(canvas.transform, minigame);
+            // The chapter scenes get their event system from the Yarn dialogue prefab.
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            var runner = systems.AddComponent<MinigameTestRunner>();
+            Set(runner, "controller", controller);
 
-            if (testScene)
-            {
-                // The chapter scene gets its event system from the Yarn dialogue prefab.
-                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                var runner = systems.AddComponent<MinigameTestRunner>();
-                Set(runner, "controller", controller);
-            }
-            else
-            {
-                InteractPrompt prompt = BuildPrompt(canvas.transform);
-                DialogueBridge bridge = BuildDialogue(rig.Movement, controller, chapter);
-                AddInteractor(rig.Root, input, bridge, prompt);
-                BuildInteractables(groundY);
-            }
-
-            FinishScene(scene, scenePath);
-            if (addToBuildSettings)
-            {
-                AddToBuildSettings(scenePath, !testScene);
-                AssetDatabase.SaveAssets();
-            }
+            FinishScene(scene, TestScenePath);
+            AddToBuildSettings(TestScenePath, false);
+            AssetDatabase.SaveAssets();
         }
 
         // ---------------------------------------------------------------- scene pieces
 
+        // Low sunset light coming from the sun in the backdrop, towards the camera.
+        static void BuildHillLighting() =>
+            BuildLighting(EnsureSkyMaterial("Sky", PaintSky), new Color(0.78f, 0.66f, 0.58f),
+                new Color(1f, 0.74f, 0.48f), 1.5f, new Vector3(16f, 188f, 0f));
+
+        /// <summary>Every leaf-catching config, ensured together so none goes missing when one scene is rebuilt.</summary>
+        static (LeafCatchingConfig Chapter1, LeafCatchingConfig TestQuick) EnsureLeafConfigs()
+        {
+            LeafCatchingConfig chapter1 = EnsureLeafConfig("LeafCatching_Ch1", c => { });
+            EnsureChapter3LeafConfig();
+            LeafCatchingConfig quick = EnsureLeafConfig("LeafCatching_TestQuick", c =>
+            {
+                c.targetCount = 3;
+                c.timeLimit = 12f;
+            });
+            return (chapter1, quick);
+        }
+
         /// <returns>Height of the flat hilltop.</returns>
-        static float BuildEnvironment()
+        static float BuildEnvironment(Transform parent)
         {
             var environment = new GameObject("Environment");
+            environment.transform.SetParent(parent, false);
 
             var hill = new GameObject("Hill");
             hill.transform.SetParent(environment.transform);
@@ -231,9 +253,10 @@ namespace Leaving.EditorTools
             renderer.transform.position = centre - Vector3.up * (sprite.bounds.size.y * scale * 0.5f);
         }
 
-        static void BuildInteractables(float groundY)
+        static void BuildInteractables(Transform parent, float groundY)
         {
             var root = new GameObject("Interactables");
+            root.transform.SetParent(parent, false);
 
             AddCompanion(root.transform, new Vector3(TreeX - 2.2f, groundY, 0.6f), "Ch1_Someone");
 

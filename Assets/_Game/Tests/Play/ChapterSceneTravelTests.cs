@@ -21,6 +21,7 @@ namespace Leaving.Tests
 
         static readonly string[] Scenes =
         {
+            "Assets/_Game/Scenes/Chapter1.unity",
             "Assets/_Game/Scenes/Chapter2.unity",
             Chapter3
         };

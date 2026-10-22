@@ -3,6 +3,7 @@
 // Commands
 //   <<start_minigame>>     runs the chapter's minigame and sets $minigame_won
 //   <<dialogue_complete>>  flags the chapter's dialogue as finished
+//   <<sleep>>              ends the chapter; only the bed uses it, once the chapter is finished
 //
 // How the chapter hangs together
 //   Ch1_Someone      entry point when talking to the companion
@@ -10,6 +11,7 @@
 //   Ch1_Hub          every later conversation: a list of topics
 //   Ch1_Topic_*      one topic each, asked once, then back to the hub
 //   Ch1_House, Ch1_River, ...  things to look at around the hill
+//   Ch1_Bed, Ch1_Window, ...  the bedroom at home
 //
 // Looking at something unlocks a topic about it in the hub.
 // Lines without a speaker are the player's own thoughts.
@@ -297,5 +299,56 @@ title: Ch1_Bench
         It's the best view on the hill. Whoever put it here knew that.
     -> Stay standing.
         Later, maybe.
+<<endif>>
+===
+
+title: Ch1_Bed
+---
+<<if not $chapter_finished>>
+    Someone's still out there. It's too early for bed.
+<<else>>
+    There's a leaf in your hair. You leave it on the pillow.
+    Same tree, same week. You're already counting to next year.
+    <<sleep>>
+<<endif>>
+===
+
+title: Ch1_Window
+---
+<<if visited("Ch1_Window")>>
+    The hill is a dark shape now. The tree is somewhere on top of it.
+<<else>>
+    The last of the sunset, orange over the hill.
+    From here the maple is the size of a fingernail. You find it anyway.
+<<endif>>
+===
+
+title: Ch1_Photo
+---
+<<if visited("Ch1_Photo")>>
+    Two children under a tree. Squinting into the sun.
+<<else>>
+    A photo of two children under the maple.
+    You don't remember who took it. You remember the day.
+<<endif>>
+===
+
+title: Ch1_Drawing
+---
+<<if visited("Ch1_Drawing")>>
+    A red blob on a stick. It's a tree. You were told so at the time.
+<<else>>
+    A drawing Someone gave you years ago. A red blob on a stick.
+    Underneath, in careful letters, it says OUR TREE.
+<<endif>>
+===
+
+title: Ch1_Ticket
+---
+<<if visited("Ch1_Ticket")>>
+    Today's bus ticket. You nearly didn't use it.
+<<else>>
+    The bus ticket from this morning, still in your pocket when you got home.
+    You put it on the desk instead of in the bin. You're not sure why.
 <<endif>>
 ===
