@@ -25,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Fixed
 
+- Arriving in an area no longer lands the player inside another exit's prompt, where one more press would send them somewhere else. Chapter 3's "Go home" moved to the second house on the street; the hill and park landings moved clear of their exits. An EditMode test checks every exit.
 - PlayMode tests that end mid-conversation now stop the dialogue before the next test, so Yarn's line fades no longer touch a scene that has been unloaded.
 - The Yarn project had stopped picking up `Chapter2.yarn` and `Chapter3.yarn`; it was reimported. Reimport it after adding a `.yarn` file.
 

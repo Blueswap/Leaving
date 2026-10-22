@@ -5,6 +5,7 @@ using Leaving.Player;
 using Leaving.World;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Leaving.Tests
@@ -126,6 +127,25 @@ namespace Leaving.Tests
                 Assert.AreNotSame(exit.GetComponentInParent<Area>(true), exit.Target, $"{exit.name} leads to its own area.");
                 Assert.GreaterOrEqual(exit.ArrivalX, exit.Target.MinX, $"{exit.name} arrives left of {exit.Target.name}.");
                 Assert.LessOrEqual(exit.ArrivalX, exit.Target.MaxX, $"{exit.name} arrives right of {exit.Target.name}.");
+            }
+        }
+
+        /// <summary>
+        /// Arriving inside another exit's reach shows its prompt at once, and one more press sends the player
+        /// somewhere they did not choose.
+        /// </summary>
+        [Test]
+        public void Exits_ArriveOutOfReachOfOtherExits()
+        {
+            List<AreaExit> exits = SceneTestUtility.Find<AreaExit>(scene);
+            foreach (AreaExit exit in exits)
+            {
+                foreach (AreaExit other in exit.Target.GetComponentsInChildren<AreaExit>(true))
+                {
+                    float distance = Mathf.Abs(other.transform.position.x - exit.ArrivalX);
+                    Assert.Greater(distance, other.GetComponent<Interactable>().Radius,
+                        $"{exit.name} lands inside the reach of {other.name} in {exit.Target.name}.");
+                }
             }
         }
 

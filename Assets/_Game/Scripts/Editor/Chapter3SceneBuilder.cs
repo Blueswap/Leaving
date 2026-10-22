@@ -57,11 +57,12 @@ namespace Leaving.EditorTools
 
             AddExit(rig.Areas, busStop, 11.5f, 0f, "Walk to the street", street, -12f);
             AddExit(rig.Areas, street, -13.5f, 0f, "Back to the bus stop", busStop, 10f);
-            AddExit(rig.Areas, street, 13.5f, 0f, "Go into the park", park, -10.5f);
+            AddExit(rig.Areas, street, 13.5f, 0f, "Go into the park", park, -10.2f);
             AddExit(rig.Areas, park, -11.5f, 0f, "Back to the street", street, 12f);
-            // Home is the first house on the street, between the bus stop end and the mailbox.
-            AddExit(rig.Areas, street, -11.5f, 0f, "Go home", bedroom, BedroomArrivalX);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", street, -10.5f);
+            // Home is the second house along the street, between the mailbox and the bicycle. It stays clear of the
+            // bus-stop end so arriving from the bus stop does not land in its prompt.
+            AddExit(rig.Areas, street, -6.25f, 0f, "Go home", bedroom, BedroomArrivalX);
+            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", street, -7.5f);
 
             AddEstablishingShot(new Vector3(0f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(ParkX + 0.2f, 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);

@@ -63,7 +63,7 @@ namespace Leaving.EditorTools
 
             // Home is down the left slope, towards the house in the valley.
             AddExit(rig.Areas, hill, -13f, HillHeight(-13f), "Go home", bedroom, BedroomArrivalX);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", hill, -12f);
+            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", hill, -11.5f);
 
             FinishScene(scene, Chapter1ScenePath);
             AddToBuildSettings(Chapter1ScenePath, true);
