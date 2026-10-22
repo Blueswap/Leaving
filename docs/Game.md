@@ -97,13 +97,13 @@ Config: `spawnInterval`, `fallSpeed`, `windStrength`, `targetCount`, `timeLimit`
 
 ### Stone-skipping
 
-Chapter 2. Five stones. Holding the throw button charges power; a moving marker sets the angle, and releasing inside the highlighted window gives a flatter throw. Skips are shown after each stone. Win when total skips reach 12 or any single throw reaches 4. Lose when the stones run out. The companion demonstrates one throw first.
+Chapter 2. Someone throws one stone to show how; then the player has five. Up and down tilt the throw between 5° and 45°; holding interact builds power, which stops at full; releasing throws. Around 15° skips best; steeper throws arc higher but skip less. The stone skips along the river in shrinking arcs. A rock or a log of driftwood drifting with the current stops a stone that lands on it, and a sunken branch knocks down one that passes too low. Only the skips before an obstacle count. Win when total skips reach 12 or any single throw reaches 4. Lose when the stones run out, with a retry.
 
-Chapter 4 version: faster, choppier river, narrower angle window, three stones, no demonstration.
+Chapter 4 version: faster, choppier river (higher `waterSpeed`), a narrower good angle (`angleTolerance`), three stones, more obstacles, no demonstration.
 
-Implementation: no water physics. Power is 0 to 1; angle quality is 0 to 1 from the marker's distance to the window centre. Skips = round(power × angle quality × `maxSkips`). The path is animated as that many shrinking parabolic arcs with an AnimationCurve, with a splash particle at each contact.
+Implementation: no water physics. `SkipThrow` gives quality from the angle and skips = round(power × quality × `maxSkips`). `StonePath` lays out the arcs (each `decay` times shorter and lower than the last, the first one's length set by power and its height by angle) and walks them against the obstacles. `StoneFlight` animates the result with a splash at each touch. A fixed wide camera holds the whole flight.
 
-Config: `maxSkips`, `targetTotal`, `singleThrowWin`, `stoneCount`, `angleWindowWidth`, `markerSpeed`, `waterSpeed`.
+Config: `maxSkips`, `targetTotal`, `singleThrowWin`, `stoneCount`, angle range and ideal, `angleTolerance`, `powerFillRate`, arc lengths, `decay`, `waterSpeed`, the obstacle list, `companionDemo`.
 
 ### Map-tracing
 
@@ -187,7 +187,7 @@ Assets/_Game/
 │   ├── Materials/        greybox colours; Sky and SkyDusk
 │   ├── Sprites/          Leaf; Characters/ (player and companion frames); Background/ (sun, glow); UI/ (panel)
 │   └── Textures/         generated Grass, Earth, Bark, Sky, SkyDusk
-├── Data/Minigames/       LeafCatching_Ch1, LeafCatching_Ch3, LeafCatching_TestQuick
+├── Data/Minigames/       LeafCatching_Ch1, LeafCatching_Ch3, LeafCatching_TestQuick, StoneSkipping_Ch2
 ├── Dialogue/             Leaving.yarnproject, Shared.yarn (variables every chapter uses), Chapter1.yarn, Chapter2.yarn, Chapter3.yarn
 ├── Input/                LeavingInput.inputactions (Move, Jump, Interact)
 ├── Prefabs/Minigames/    Leaf
@@ -201,7 +201,8 @@ Assets/_Game/
 │   ├── Editor/           SceneKit, Chapter1SceneBuilder, Chapter2SceneBuilder, Chapter3SceneBuilder
 │   ├── Minigames/
 │   │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig, MinigameTestRunner
-│   │   └── LeafCatching/ LeafCatchingMinigame, LeafSpawner, LeafMotion, LeafCatchingHud, LeafCatchingConfig
+│   │   ├── LeafCatching/ LeafCatchingMinigame, LeafSpawner, LeafMotion, LeafCatchingHud, LeafCatchingConfig
+│   │   └── StoneSkipping/ StoneSkippingMinigame, StoneSkippingConfig, Obstacle, SkipThrow, StonePath, ThrowAim, StoneFlight, StoneSkippingHud
 │   ├── Player/           PlayerMovement, PlayerAnimation, Interactor, Interactable
 │   ├── UI/               InteractPrompt, ScreenFader
 │   └── World/            Area, AreaExit, AreaManager

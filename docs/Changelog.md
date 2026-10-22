@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ## [Unreleased]
 
+### Added
+
+- Stone-skipping in Chapter 2. Someone shows one throw; the player aims with up/down, holds interact for power and throws five stones along the river. A rock, drifting driftwood and a sunken branch can stop a stone. Win at 12 total skips or 4 in one throw; a loss offers a retry. Chapter 2's stone-skipping conversation uses it in place of the placeholder.
+- A fixed throw camera and a HUD with stones, skips, a power bar and an angle gauge.
+- Tests for the skip and path rules, the stone's flight, the minigame, and the minigame in the built Chapter 2.
+
+### Changed
+
+- A minigame can keep the player still (`MinigameBase.PlayerCanMove`); stone-skipping does, leaf-catching does not.
+- `PlayerMovement.Face` turns the player without moving them.
+
 ## 2026-10-22
 
 ### Added
