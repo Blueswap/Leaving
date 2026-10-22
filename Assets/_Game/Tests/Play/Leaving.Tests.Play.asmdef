@@ -5,6 +5,8 @@
         "Leaving",
         "Unity.Cinemachine",
         "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "YarnSpinner.Unity",
         "UnityEngine.TestRunner"
     ],
     "overrideReferences": true,

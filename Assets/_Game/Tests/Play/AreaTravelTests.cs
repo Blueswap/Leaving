@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using static Leaving.Tests.PlayTestUtility;
 
 namespace Leaving.Tests
 {
@@ -41,7 +42,7 @@ namespace Leaving.Tests
             player = playerObject.AddComponent<PlayerMovement>();
             SetField(player, "actions", input);
 
-            var prompt = MakePrompt();
+            var prompt = MakePrompt(root.transform);
             interactor = playerObject.AddComponent<Interactor>();
             SetField(interactor, "actions", input);
             SetField(interactor, "prompt", prompt);
@@ -173,36 +174,6 @@ namespace Leaving.Tests
             SetField(area, "minX", originX + minX);
             SetField(area, "maxX", originX + maxX);
             return area;
-        }
-
-        InteractPrompt MakePrompt()
-        {
-            var canvas = new GameObject("Canvas", typeof(Canvas));
-            canvas.transform.SetParent(root.transform);
-            var label = new GameObject("Label", typeof(RectTransform));
-            label.transform.SetParent(canvas.transform, false);
-            var prompt = canvas.AddComponent<InteractPrompt>();
-            SetField(prompt, "label", (RectTransform)label.transform);
-            return prompt;
-        }
-
-        static void SetField(Object target, string field, object value)
-        {
-            var serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            Assert.IsNotNull(property, $"{target.GetType().Name} has no serialized field '{field}'.");
-            switch (value)
-            {
-                case Object[] references:
-                    property.arraySize = references.Length;
-                    for (int i = 0; i < references.Length; i++)
-                        property.GetArrayElementAtIndex(i).objectReferenceValue = references[i];
-                    break;
-                case Object reference: property.objectReferenceValue = reference; break;
-                case string text: property.stringValue = text; break;
-                case float number: property.floatValue = number; break;
-            }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }
