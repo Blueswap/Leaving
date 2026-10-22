@@ -1,4 +1,5 @@
 using Leaving.Minigames.LeafCatching;
+using Leaving.Minigames.MapTracing;
 using Leaving.Player;
 using Leaving.World;
 using UnityEditor;
@@ -52,6 +53,18 @@ namespace Leaving.EditorTools
             Set(rig.Controller, "minigame", minigame);
             Set(rig.Controller, "config", EnsureChapter3LeafConfig());
             BuildLeafHud(rig.Canvas.transform, minigame);
+
+            // Map-tracing, started by name from the opening; leaf-catching stays the default.
+            MapTracingConfig mapConfig = EnsureMapConfig();
+            MapTracingMinigame map = BuildMapTracing(rig, input, mapConfig);
+            var controller = new SerializedObject(rig.Controller);
+            SerializedProperty named = controller.FindProperty("named");
+            named.arraySize = 1;
+            SerializedProperty entry = named.GetArrayElementAtIndex(0);
+            entry.FindPropertyRelative("id").stringValue = "map_tracing";
+            entry.FindPropertyRelative("minigame").objectReferenceValue = map;
+            entry.FindPropertyRelative("config").objectReferenceValue = mapConfig;
+            controller.ApplyModifiedPropertiesWithoutUndo();
             // The fader was added before the leaf HUD; it must stay on top of it.
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
 

@@ -5,6 +5,7 @@ using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
 using Leaving.Minigames.LeafCatching;
+using Leaving.Minigames.MapTracing;
 using Leaving.Minigames.StoneSkipping;
 using Leaving.Player;
 using Leaving.UI;
@@ -168,6 +169,197 @@ namespace Leaving.EditorTools
                 c.timeLimit = 40f;
                 c.companionCalloutsEnabled = false;
             });
+
+        // ---------------------------------------------------------------- map-tracing
+
+        static readonly Color PencilGrey = new Color(0.33f, 0.31f, 0.30f);
+
+        internal static MapTracingConfig EnsureMapConfig()
+        {
+            string path = $"{Root}/Data/Minigames/MapTracing_Ch3.asset";
+            var config = AssetDatabase.LoadAssetAtPath<MapTracingConfig>(path);
+            if (config != null)
+                return config;
+
+            config = MapTracingConfig.CreateChapter3();
+            AssetDatabase.CreateAsset(config, path);
+            return config;
+        }
+
+        /// <summary>
+        /// The minigame (outside every area) and its HUD on the chapter canvas: a dimmed backdrop, the map sheet
+        /// with its dotted guide, the pencil, the meter, the timer, a hint and the result.
+        /// </summary>
+        internal static MapTracingMinigame BuildMapTracing(ChapterRig rig, InputActionAsset input, MapTracingConfig config)
+        {
+            var minigameObject = new GameObject("MapTracing");
+            var minigame = minigameObject.AddComponent<MapTracingMinigame>();
+            Set(minigame, "actions", input);
+
+            Transform canvas = rig.Canvas.transform;
+            var root = new GameObject("MapTracingHud", typeof(RectTransform));
+            root.transform.SetParent(canvas, false);
+            Stretch((RectTransform)root.transform);
+
+            Sprite white = EnsureSprite("UI/White", 8, 8, 8f, (u, v) => Color.white);
+            Sprite disc = EnsureSprite("UI/Disc", 128, 128, 128f, (u, v) => InCircle(u * 128f, v * 128f, 64f, 64f, 63f) ? Color.white : Color.clear);
+
+            Image backdrop = AddImage(root.transform, "Backdrop", white, new Color(0f, 0f, 0f, 0.6f), Vector2.zero, Vector2.zero);
+            Stretch(backdrop.rectTransform);
+
+            // The sheet's pivot is its bottom left, so map units are its local units.
+            var sheetObject = new GameObject("Sheet", typeof(RectTransform));
+            sheetObject.transform.SetParent(root.transform, false);
+            var sheet = (RectTransform)sheetObject.transform;
+            sheet.anchorMin = sheet.anchorMax = new Vector2(0.5f, 0.5f);
+            sheet.pivot = Vector2.zero;
+            sheet.sizeDelta = new Vector2(MapTracingConfig.SheetWidth, MapTracingConfig.SheetHeight);
+            sheet.anchoredPosition = new Vector2(-MapTracingConfig.SheetWidth * 0.5f, -MapTracingConfig.SheetHeight * 0.5f);
+            var paper = sheetObject.AddComponent<Image>();
+            paper.sprite = EnsureSprite("UI/Map_Ch3", 1200, 800, 100f, PaintMap);
+            paper.raycastTarget = false;
+
+            if (config.guideVisible)
+            {
+                var guide = new GameObject("Guide", typeof(RectTransform));
+                guide.transform.SetParent(sheet, false);
+                Stretch((RectTransform)guide.transform);
+                const float dash = 12f, gap = 10f;
+                for (int i = 1; i < config.route.Count; i++)
+                {
+                    Vector2 a = config.route[i - 1], b = config.route[i];
+                    float length = Vector2.Distance(a, b);
+                    for (float along = 0f; along < length; along += dash + gap)
+                        AddStroke(guide.transform, "Dash", white, PencilGrey, Vector2.Lerp(a, b, along / length),
+                            Vector2.Lerp(a, b, Mathf.Min(length, along + dash) / length), 3f);
+                }
+            }
+
+            var lines = new GameObject("Lines", typeof(RectTransform));
+            lines.transform.SetParent(sheet, false);
+            Stretch((RectTransform)lines.transform);
+
+            Image pencil = AddImage(sheet, "Pencil", disc, new Color(0.15f, 0.13f, 0.12f), config.route[0], new Vector2(16f, 16f));
+            pencil.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            // Meter above the sheet, with a tick at the accuracy to beat.
+            RectTransform meterBox = AddPanel(root.transform, "MeterBox", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f),
+                new Vector2(0f, MapTracingConfig.SheetHeight * 0.5f + 12f), new Vector2(620f, 64f), PanelColor);
+            AddImage(meterBox, "MeterBack", white, new Color(1f, 1f, 1f, 0.15f), new Vector2(30f, 20f), new Vector2(560f, 24f));
+            Image fill = AddImage(meterBox, "MeterFill", white, new Color(0.55f, 0.80f, 0.55f), new Vector2(30f, 20f), new Vector2(560f, 24f));
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillAmount = 0f;
+            AddImage(meterBox, "Tick", white, Cream, new Vector2(30f + 560f * config.accuracyToWin - 2f, 12f), new Vector2(4f, 40f));
+
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            RectTransform timerBox = AddPanel(root.transform, "TimerBox", new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-40f, -36f), new Vector2(140f, 76f), PanelColor);
+            TMP_Text timer = AddText(timerBox, "Timer", 48f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(120f, 60f), Cream);
+            TMP_Text hint = AddText(root.transform, "Hint", 32f, TextAlignmentOptions.Center, centre, new Vector2(0.5f, 1f),
+                new Vector2(0f, -MapTracingConfig.SheetHeight * 0.5f - 12f), new Vector2(800f, 50f), Cream);
+            // On the paper, so pencil-dark rather than cream.
+            TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(1000f, 120f), Ink);
+
+            var hud = canvas.gameObject.AddComponent<MapTracingHud>();
+            Set(hud, "minigame", minigame);
+            Set(hud, "root", root);
+            Set(hud, "sheet", sheet);
+            Set(hud, "lines", (RectTransform)lines.transform);
+            Set(hud, "pencil", pencil.rectTransform);
+            Set(hud, "meterFill", fill);
+            Set(hud, "timer", timer);
+            Set(hud, "hint", hint);
+            Set(hud, "result", result);
+            Set(hud, "lineSprite", white);
+
+            Set(minigame, "sheet", sheet);
+            return minigame;
+        }
+
+        static void Stretch(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>A straight stroke between two points of a parent laid out from its bottom left.</summary>
+        static void AddStroke(Transform parent, string name, Sprite sprite, Color color, Vector2 from, Vector2 to, float thickness)
+        {
+            Vector2 along = to - from;
+            Image stroke = AddImage(parent, name, sprite, color, from, new Vector2(along.magnitude, thickness));
+            stroke.rectTransform.pivot = new Vector2(0f, 0.5f);
+            stroke.rectTransform.anchoredPosition = from;
+            stroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
+        }
+
+        static readonly Vector2[] MapRoad =
+        {
+            new Vector2(150f, 640f), new Vector2(400f, 590f), new Vector2(680f, 500f), new Vector2(880f, 370f), new Vector2(1040f, 210f)
+        };
+
+        /// <summary>
+        /// A child's pencil map of Chapter 3 on paper, in map units (1200 by 800): the road from the bus stop to the
+        /// park, houses along the street, the mailbox, the gate, and the park with a tree bigger than the houses.
+        /// </summary>
+        internal static Color PaintMap(float u, float v)
+        {
+            float x = u * 1200f, y = v * 800f;
+            Color paper = Shade(new Color(0.96f, 0.93f, 0.85f), 1f + (Noise(u, v, 120, 80, 7) - 0.5f) * 0.05f);
+
+            bool ink =
+                // Road edges either side of the route.
+                Mathf.Abs(DistanceToPath(x, y, MapRoad) - 34f) < 1.6f ||
+                // Bus stop: a pole and a round sign.
+                Stroke(x, y, 150f, 660f, 150f, 742f, 2f) || Mathf.Abs(Vector2.Distance(new Vector2(x, y), new Vector2(150f, 760f)) - 18f) < 2f ||
+                // Mailbox on a post.
+                BoxEdge(x, y, 388f, 412f, 640f, 668f, 2f) || Stroke(x, y, 400f, 615f, 400f, 640f, 2f) ||
+                // Gate: two posts and three bars.
+                Stroke(x, y, 655f, 525f, 655f, 585f, 2.5f) || Stroke(x, y, 705f, 525f, 705f, 585f, 2.5f) ||
+                Stroke(x, y, 655f, 540f, 705f, 540f, 1.8f) || Stroke(x, y, 655f, 556f, 705f, 556f, 1.8f) ||
+                Stroke(x, y, 655f, 572f, 705f, 572f, 1.8f) ||
+                // Park fence, and the tree drawn huge.
+                BoxEdge(x, y, 880f, 1160f, 110f, 430f, 2f) ||
+                Stroke(x, y, 1030f, 210f, 1030f, 258f, 2.2f) || Stroke(x, y, 1050f, 210f, 1050f, 258f, 2.2f) ||
+                Mathf.Abs(Vector2.Distance(new Vector2(x, y), new Vector2(1040f, 340f)) - 85f) < 2.4f;
+
+            for (int i = 0; i < 4 && !ink; i++)
+            {
+                // Houses along the street: a box and a pointed roof.
+                float left = 270f + i * 95f, right = left + 60f, bottom = 670f + (i % 2) * 8f, top = bottom + 45f;
+                ink = BoxEdge(x, y, left, right, bottom, top, 1.8f) ||
+                      Stroke(x, y, left - 5f, top, (left + right) * 0.5f, top + 30f, 1.8f) ||
+                      Stroke(x, y, right + 5f, top, (left + right) * 0.5f, top + 30f, 1.8f);
+            }
+
+            return ink ? Color.Lerp(paper, PencilGrey, 0.85f) : paper;
+        }
+
+        static float DistanceToPath(float x, float y, Vector2[] path)
+        {
+            var point = new Vector2(x, y);
+            float best = float.MaxValue;
+            for (int i = 1; i < path.Length; i++)
+            {
+                Vector2 a = path[i - 1], along = path[i] - a;
+                float t = Mathf.Clamp01(Vector2.Dot(point - a, along) / along.sqrMagnitude);
+                best = Mathf.Min(best, Vector2.Distance(point, a + along * t));
+            }
+            return best;
+        }
+
+        static bool Stroke(float x, float y, float ax, float ay, float bx, float by, float width)
+        {
+            var point = new Vector2(x, y);
+            Vector2 a = new Vector2(ax, ay), along = new Vector2(bx, by) - a;
+            float t = Mathf.Clamp01(Vector2.Dot(point - a, along) / along.sqrMagnitude);
+            return Vector2.Distance(point, a + along * t) < width;
+        }
+
+        static bool BoxEdge(float x, float y, float minX, float maxX, float minY, float maxY, float width) =>
+            Stroke(x, y, minX, minY, maxX, minY, width) || Stroke(x, y, maxX, minY, maxX, maxY, width) ||
+            Stroke(x, y, maxX, maxY, minX, maxY, width) || Stroke(x, y, minX, maxY, minX, minY, width);
 
         // ---------------------------------------------------------------- stone-skipping
 

@@ -316,4 +316,62 @@ namespace Leaving.Tests
             Assert.Greater(fader.GetSiblingIndex(), root.GetSiblingIndex(), "The fader draws over the HUD.");
         }
     }
+
+    /// <summary>Chapter 3's map-tracing, as built.</summary>
+    public class MapTracingSceneTests
+    {
+        const string ScenePath = "Assets/_Game/Scenes/Chapter3.unity";
+        Scene scene;
+
+        [SetUp]
+        public void Open() => scene = SceneTestUtility.Open(ScenePath);
+
+        [TearDown]
+        public void Close() => SceneTestUtility.CloseOpened();
+
+        [Test]
+        public void Controller_DefaultsToLeafCatching_AndNamesMapTracing()
+        {
+            var controller = SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single();
+            Assert.IsInstanceOf<Leaving.Minigames.LeafCatching.LeafCatchingMinigame>(controller.Minigame);
+            SerializedProperty named = new SerializedObject(controller).FindProperty("named");
+            Assert.AreEqual(1, named.arraySize);
+            SerializedProperty entry = named.GetArrayElementAtIndex(0);
+            Assert.AreEqual("map_tracing", entry.FindPropertyRelative("id").stringValue);
+            Assert.IsInstanceOf<Leaving.Minigames.MapTracing.MapTracingMinigame>(entry.FindPropertyRelative("minigame").objectReferenceValue);
+            Object config = entry.FindPropertyRelative("config").objectReferenceValue;
+            Assert.IsInstanceOf<Leaving.Minigames.MapTracing.MapTracingConfig>(config);
+            Assert.AreEqual("MapTracing_Ch3", config.name);
+        }
+
+        [Test]
+        public void MapHud_IsOnTheCanvas_UnderTheFader()
+        {
+            var hud = SceneTestUtility.Find<Leaving.Minigames.MapTracing.MapTracingHud>(scene).Single();
+            Transform canvas = hud.transform;
+            Transform root = canvas.Find("MapTracingHud");
+            Transform fader = canvas.Find("ScreenFader");
+            Assert.IsNotNull(root);
+            Assert.IsNotNull(fader);
+            Assert.Greater(fader.GetSiblingIndex(), root.GetSiblingIndex(), "The fader draws over the map.");
+        }
+
+        [Test]
+        public void MapTracing_HasItsSheet()
+        {
+            var minigame = SceneTestUtility.Find<Leaving.Minigames.MapTracing.MapTracingMinigame>(scene).Single();
+            var sheet = (RectTransform)new SerializedObject(minigame).FindProperty("sheet").objectReferenceValue;
+            Assert.IsNotNull(sheet, "The minigame has no sheet.");
+            Assert.AreEqual(new Vector2(1200f, 800f), sheet.rect.size);
+            Assert.AreEqual(Vector2.zero, sheet.pivot);
+        }
+
+        [Test]
+        public void Input_HasPointAndDraw()
+        {
+            string json = System.IO.File.ReadAllText("Assets/_Game/Input/LeavingInput.inputactions");
+            StringAssert.Contains("\"name\": \"Point\"", json);
+            StringAssert.Contains("\"name\": \"Draw\"", json);
+        }
+    }
 }
