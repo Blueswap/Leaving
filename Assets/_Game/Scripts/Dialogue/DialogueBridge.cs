@@ -8,17 +8,19 @@ using Yarn.Unity;
 namespace Leaving.Dialogue
 {
     /// <summary>
-    /// Connects Yarn Spinner to the rest of the chapter: movement lock and the Yarn commands
-    /// that start the minigame and flag the dialogue as complete.
+    /// Connects Yarn Spinner to the rest of the chapter: movement lock, the chapter-finished flag, and the Yarn
+    /// commands that start the minigame, flag the dialogue as complete and end the chapter with sleep.
     /// </summary>
     public class DialogueBridge : MonoBehaviour
     {
         const string MinigameWonVariable = "$minigame_won";
+        const string ChapterFinishedVariable = "$chapter_finished";
 
         [SerializeField] DialogueRunner runner;
         [SerializeField] PlayerMovement player;
         [SerializeField] MinigameController minigames;
         [SerializeField] ChapterState chapter;
+        [SerializeField] ChapterTransition transition;
 
         public bool IsBusy => runner.IsDialogueRunning;
 
@@ -27,9 +29,13 @@ namespace Leaving.Dialogue
             runner.AddCommandHandler("start_minigame", (Func<YarnTask>)RunMinigame);
             runner.AddCommandHandler("dialogue_complete", (Action)MarkDialogueComplete);
             runner.AddCommandHandler("skip_minigame", (Action)SkipMinigame);
+            runner.AddCommandHandler("sleep", (Action)Sleep);
             runner.onDialogueStart.AddListener(HandleDialogueStart);
             runner.onDialogueComplete.AddListener(HandleDialogueComplete);
         }
+
+        void OnEnable() => chapter.OnFinished += HandleChapterFinished;
+        void OnDisable() => chapter.OnFinished -= HandleChapterFinished;
 
         public void StartNode(string node)
         {
@@ -40,7 +46,13 @@ namespace Leaving.Dialogue
         }
 
         void HandleDialogueStart() => player.MovementEnabled = false;
-        void HandleDialogueComplete() => player.MovementEnabled = true;
+        // The bed's conversation ends while the sleep fade runs; the player stays still until the next chapter.
+        void HandleDialogueComplete() => player.MovementEnabled = transition == null || !transition.IsSleeping;
+
+        void HandleChapterFinished(ChapterState finished) =>
+            runner.VariableStorage.SetValue(ChapterFinishedVariable, true);
+
+        void Sleep() => transition.Sleep();
 
         void MarkDialogueComplete() => chapter.MarkDialogueComplete();
 

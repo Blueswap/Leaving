@@ -68,5 +68,43 @@ namespace Leaving.Tests
                     $"{interactable.name} runs the Yarn node '{interactable.YarnNode}', which does not exist.");
             }
         }
+
+        /// <summary>
+        /// Every chapter's bed sleeps only once the chapter is finished, and nothing else sleeps.
+        /// </summary>
+        [Test]
+        public void Sleep_IsOnlyInBedNodes_AfterTheFinishedCheck()
+        {
+            var node = new Regex(@"^title:\s*(\w+)\s*$", RegexOptions.Multiline);
+            int beds = 0;
+            foreach (string file in Directory.GetFiles("Assets/_Game/Dialogue", "Chapter*.yarn"))
+            {
+                string text = File.ReadAllText(file);
+                MatchCollection titles = node.Matches(text);
+                for (int i = 0; i < titles.Count; i++)
+                {
+                    string name = titles[i].Groups[1].Value;
+                    int start = titles[i].Index;
+                    int end = i + 1 < titles.Count ? titles[i + 1].Index : text.Length;
+                    string body = text.Substring(start, end - start);
+                    bool isBed = name.EndsWith("_Bed");
+
+                    if (!isBed)
+                    {
+                        StringAssert.DoesNotContain("<<sleep>>", body, $"{Path.GetFileName(file)}: {name} sleeps, but only beds may.");
+                        continue;
+                    }
+
+                    beds++;
+                    int check = body.IndexOf("<<if not $chapter_finished>>", System.StringComparison.Ordinal);
+                    int otherwise = body.IndexOf("<<else>>", System.StringComparison.Ordinal);
+                    int sleep = body.IndexOf("<<sleep>>", System.StringComparison.Ordinal);
+                    Assert.GreaterOrEqual(check, 0, $"{name} does not check $chapter_finished.");
+                    Assert.Greater(otherwise, check, $"{name} has no branch for a finished chapter.");
+                    Assert.Greater(sleep, otherwise, $"{name} does not sleep in the finished branch.");
+                }
+            }
+            Assert.AreEqual(3, beds, "Each of the three chapters has one bed node.");
+        }
     }
 }

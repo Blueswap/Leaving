@@ -1,0 +1,9 @@
+// Variables used by every chapter. Each chapter's dialogue runner starts with them at their defaults.
+//
+// $chapter_finished  set by the game when the chapter's dialogue and minigame are both done
+
+title: Shared_Variables
+---
+// Never run. Holds the declarations.
+<<declare $chapter_finished = false>>
+===
