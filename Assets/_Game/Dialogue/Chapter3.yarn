@@ -4,6 +4,7 @@
 //   <<skip_minigame>>      stands in for map-tracing until it is built; counts as a win
 //   <<start_minigame>>     runs leaf-catching (the Chapter 3 version) and sets $minigame_won
 //   <<dialogue_complete>>  flags the chapter's dialogue as finished
+//   <<sleep>>              ends the chapter; only the bed uses it, once the chapter is finished
 //
 // How the chapter hangs together
 //   Ch3_Someone      entry point when talking to the companion, in the park
@@ -11,6 +12,7 @@
 //   Ch3_Hub          every later conversation: a list of topics
 //   Ch3_Topic_*      one topic each, asked once, then back to the hub
 //   Ch3_Timetable, Ch3_Gate, ...  things to look at in the three areas
+//   Ch3_Bed, Ch3_Window, ...  the bedroom at home
 //
 // Looking at something, in any area, unlocks a topic about it in the hub.
 // Lines without a speaker are the player's own thoughts.
@@ -323,5 +325,76 @@ title: Ch3_Swing
         It goes out, comes back, goes out a little less.
     -> Leave it still.
         It's getting late for swings.
+<<endif>>
+===
+
+title: Ch3_Bed
+---
+<<if not $chapter_finished>>
+    The street lamps have only just come on. Someone will still be in the park.
+<<else>>
+    You trace the route to the park on the ceiling with one finger.
+    Left at the mailbox. Straight past the gate. You know it without the map.
+    <<sleep>>
+<<endif>>
+===
+
+title: Ch3_Window
+---
+<<if visited("Ch3_Window")>>
+    The lamp outside hums. Nobody walks under it.
+<<else>>
+    Amber from the street lamp, all the way up to the glass.
+    The house across the road is dark again tonight.
+<<endif>>
+===
+
+title: Ch3_Photo
+---
+<<if visited("Ch3_Photo")>>
+    Two children under a tree. One of them has started to fade.
+<<else>>
+    The photo from the hill. The sun has got to it.
+    One side is paler than the other. You decide not to look at which.
+<<endif>>
+===
+
+title: Ch3_Drawing
+---
+<<if visited("Ch3_Drawing")>>
+    The tree drawing. The red has gone orange.
+<<else>>
+    Someone's drawing is still pinned up.
+    You've grown taller than the spot where you first pinned it.
+<<endif>>
+===
+
+title: Ch3_Ticket
+---
+<<if visited("Ch3_Ticket")>>
+    The ticket. Two years old now.
+<<else>>
+    The old bus ticket, the one you nearly didn't use.
+    It's the same bus route you took today. The fare has gone up.
+<<endif>>
+===
+
+title: Ch3_Leaf
+---
+<<if visited("Ch3_Leaf")>>
+    The pressed leaf. It crackles if you breathe near it.
+<<else>>
+    The leaf from the hill, still in its book.
+    It leaves a faint print on the page now, a leaf-shaped shadow.
+<<endif>>
+===
+
+title: Ch3_Stone
+---
+<<if visited("Ch3_Stone")>>
+    The flat stone. It would have made five skips. Maybe six.
+<<else>>
+    The stone from the river, on the sill.
+    You meant to throw it. You kept it instead, and you still can't say why.
 <<endif>>
 ===

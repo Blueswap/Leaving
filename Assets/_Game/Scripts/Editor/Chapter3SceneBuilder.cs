@@ -10,7 +10,7 @@ using static Leaving.EditorTools.SceneKit;
 namespace Leaving.EditorTools
 {
     /// <summary>
-    /// Builds the greybox Chapter 3 scene: the bus stop, the street and the park.
+    /// Builds the greybox Chapter 3 scene: the bus stop, the street, the park, and the bedroom at home.
     /// Rebuilding replaces the scene file.
     /// </summary>
     public static class Chapter3SceneBuilder
@@ -19,7 +19,7 @@ namespace Leaving.EditorTools
         const string Chapter2ScenePath = Root + "/Scenes/Chapter2.unity";
 
         // Area origins, far enough apart that nothing overlaps while editing.
-        const float StreetX = 1000f, ParkX = 2000f;
+        const float StreetX = 1000f, ParkX = 2000f, BedroomX = 3000f;
         // The park maple, relative to the park.
         const float MapleX = 3f;
 
@@ -38,13 +38,14 @@ namespace Leaving.EditorTools
             Area busStop = AddArea(areas.transform, "BusStop", "The bus stop", 0f, -12f, 12f);
             Area street = AddArea(areas.transform, "Street", "The street", StreetX, -14f, 14f);
             Area park = AddArea(areas.transform, "Park", "The park", ParkX, -12f, 12f);
+            Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch3", new Color(0.85f, 0.62f, 0.30f), Keepsake.Leaf, Keepsake.Stone);
 
             BuildBusStop(busStop.transform);
             BuildStreet(street.transform);
             Interactable someone = BuildPark(park.transform);
 
             ChapterRig rig = BuildChapterRig(input, "Chapter3", new Vector3(-8f, 0f, 0f),
-                new[] { busStop, street, park }, busStop, "Chapter1", "To be continued");
+                new[] { busStop, street, park, bedroom }, busStop, "Chapter1", "To be continued");
 
             // Leaf-catching under the park maple. It sits outside the areas so its pool is ready before the park is visited.
             LeafCatchingMinigame minigame = BuildLeafCatching(ParkX + MapleX - 2f, 0f, rig.Player.CatchZone, input);
@@ -58,6 +59,9 @@ namespace Leaving.EditorTools
             AddExit(rig.Areas, street, -13.5f, 0f, "Back to the bus stop", busStop, 10f);
             AddExit(rig.Areas, street, 13.5f, 0f, "Go into the park", park, -10.5f);
             AddExit(rig.Areas, park, -11.5f, 0f, "Back to the street", street, 12f);
+            // Home is the first house on the street, between the bus stop end and the mailbox.
+            AddExit(rig.Areas, street, -11.5f, 0f, "Go home", bedroom, BedroomArrivalX);
+            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", street, -10.5f);
 
             AddEstablishingShot(new Vector3(0f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(ParkX + 0.2f, 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
