@@ -26,7 +26,7 @@ namespace Leaving.Dialogue
 
         void Awake()
         {
-            runner.AddCommandHandler("start_minigame", (Func<YarnTask>)RunMinigame);
+            runner.AddCommandHandler("start_minigame", (Func<string, YarnTask>)RunMinigame);
             runner.AddCommandHandler("dialogue_complete", (Action)MarkDialogueComplete);
             runner.AddCommandHandler("skip_minigame", (Action)SkipMinigame);
             runner.AddCommandHandler("sleep", (Action)Sleep);
@@ -63,11 +63,18 @@ namespace Leaving.Dialogue
             chapter.MarkMinigameComplete();
         }
 
-        async YarnTask RunMinigame()
+        // <<start_minigame>> runs the chapter's default minigame; <<start_minigame map_tracing>> runs a named one.
+        async YarnTask RunMinigame(string id = null)
         {
-            player.MovementEnabled = minigames.Minigame.PlayerCanMove;
+            minigames.Begin(id);
+            if (!minigames.IsRunning)
+            {
+                // An unknown name: the controller has logged it. Carry on as a loss.
+                runner.VariableStorage.SetValue(MinigameWonVariable, false);
+                return;
+            }
 
-            minigames.Begin();
+            player.MovementEnabled = minigames.Minigame.PlayerCanMove;
             while (minigames.IsRunning)
                 await YarnTask.Yield();
 
