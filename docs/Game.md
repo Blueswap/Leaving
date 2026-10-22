@@ -37,12 +37,17 @@ Six sequential chapters: five autumn chapters and an epilogue set years later. T
 
 Known locations: the hillside with the maple tree (Chapter 1), the river below it (Chapter 2), the neighborhood the main character grew up in (Chapter 3), and a train station for the departure scene in Chapters 4 and 5.
 
-From Chapter 2 on, a chapter is made of a few small areas the player walks between. At the edge of an area a prompt offers the way on ("Go down to the river"); the screen fades and the player arrives in the next area.
+Every chapter is made of a few small areas the player walks between. At the edge of an area a prompt offers the way on ("Go down to the river"); the screen fades and the player arrives in the next area.
 
 | Chapter | Areas, in order | Someone is in |
 | --- | --- | --- |
-| 2 | The path, the river bank, the old bridge | The river bank |
-| 3 | The bus stop, the street, the park | The park |
+| 1 | The hill, the bedroom | The hill |
+| 2 | The path, the river bank, the old bridge, the bedroom | The river bank |
+| 3 | The bus stop, the street, the park, the bedroom | The park |
+
+A chapter ends at home. The player's bedroom is one more area in every chapter, reached by a "Go home" exit. Before the chapter is finished the bed gives a "not tired yet" line; afterwards the player sleeps, the screen fades, and the next chapter opens from black. Until Chapter 4 exists, sleeping in Chapter 3 shows a "To be continued" card and returns to Chapter 1.
+
+The bedroom changes from night to night. It always has the bed, a window to look out of, a photo of the two children under the maple, a drawing Someone made, and the main character's old bus ticket. The pressed leaf from Chapter 1 joins it in Chapter 2 and the skipping stone from Chapter 2 in Chapter 3.
 
 The Chapter 1 hill looks out over a valley at sunset: a river, a forest turned gold by autumn, and a single house with its lights on.
 
@@ -183,7 +188,7 @@ Assets/_Game/
 │   ├── Sprites/          Leaf; Characters/ (player and companion frames); Background/ (sun, glow); UI/ (panel)
 │   └── Textures/         generated Grass, Earth, Bark, Sky, SkyDusk
 ├── Data/Minigames/       LeafCatching_Ch1, LeafCatching_Ch3, LeafCatching_TestQuick
-├── Dialogue/             Leaving.yarnproject, Chapter1.yarn, Chapter2.yarn, Chapter3.yarn
+├── Dialogue/             Leaving.yarnproject, Shared.yarn (variables every chapter uses), Chapter1.yarn, Chapter2.yarn, Chapter3.yarn
 ├── Input/                LeavingInput.inputactions (Move, Jump, Interact)
 ├── Prefabs/Minigames/    Leaf
 ├── Scenes/
@@ -191,7 +196,7 @@ Assets/_Game/
 │   └── Tests/LeafCatching_Test.unity
 ├── Scripts/
 │   ├── Camera/           EstablishingShot, DialogueCamera
-│   ├── Core/             ChapterState, ChapterProgress
+│   ├── Core/             ChapterState, ChapterProgress, ChapterTransition (opening fade-in; sleep and load the next chapter)
 │   ├── Dialogue/         DialogueBridge
 │   ├── Editor/           SceneKit, Chapter1SceneBuilder, Chapter2SceneBuilder, Chapter3SceneBuilder
 │   ├── Minigames/
@@ -202,14 +207,14 @@ Assets/_Game/
 │   └── World/            Area, AreaExit, AreaManager
 └── Tests/
     ├── Editor/           scene structure and Yarn-node tests; the Leaving > Tests menu
-    └── Play/             area travel tests
+    └── Play/             area travel, fader and chapter transition, and sleeping through the built chapters
 ```
 
 Scenes are generated from the menu **Leaving > Build**, one builder per chapter: `Chapter1SceneBuilder` (also the leaf-catching test scene), `Chapter2SceneBuilder`, `Chapter3SceneBuilder`. What they share is in `SceneKit`. Rebuilding replaces the scene file, so hand edits to a scene are lost on rebuild; change the builder, or stop using it once the Blender environment replaces the greybox. Existing assets (sprites, materials, configs, prefab) are kept, so placeholder art can be swapped in place.
 
 A ground mesh is kept once created, like every other generated asset. To change an area's ground profile, delete its mesh in `Art/Environments/` and rebuild.
 
-Tests run from **Leaving > Tests** (or the Test Runner window); the menu writes a summary to `Library/LeavingTestResults.txt`. The EditMode tests check the built Chapter 2 and 3 scenes: three areas, exits that arrive inside their target, every area reachable and with a way back, and every Yarn node named by an interactable, a `<<jump>>` or a `visited()` check present. The PlayMode tests drive travel between areas built in memory, then load the built Chapter 2 and 3 scenes, use every exit and check the player lands on the target area's ground, and watch the dialogue camera through a conversation and a minigame.
+Tests run from **Leaving > Tests** (or the Test Runner window); the menu writes a summary to `Library/LeavingTestResults.txt`. The EditMode tests check the built Chapter 1, 2 and 3 scenes: a start area outside and a bedroom with its bed, window and that chapter's keepsakes, a link to the next chapter that is in build settings, bedroom prompts that do not overlap, exits that arrive inside their target, every area reachable and with a way back, and every Yarn node named by an interactable, a `<<jump>>` or a `visited()` check present, and `<<sleep>>` only in bed nodes after the finished check. The PlayMode tests drive travel between areas built in memory, check the fader and chapter transition in memory, then load the built chapter scenes, use every exit and check the player lands on the target area's ground, watch the dialogue camera through a conversation and a minigame, and use each bed before and after finishing the chapter.
 
 After adding a new `.yarn` file, reimport `Dialogue/Leaving.yarnproject` (right-click, Reimport) if its nodes are not found. The project did not pick up `Chapter2.yarn` until it was reimported.
 

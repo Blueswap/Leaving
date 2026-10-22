@@ -6,6 +6,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ## [Unreleased]
 
+## 2026-10-22
+
+### Added
+
+- Chapters 1 to 3 connect into one build. Finishing a chapter and sleeping in the bedroom loads the next chapter; Chapter 3 shows a "To be continued" card and returns to Chapter 1.
+- A bedroom in every chapter, reached by "Go home": a bed, a window to look out of ("Look outside"), a desk lamp, and keepsakes — a photo of the two children under the maple, Someone's drawing and the old bus ticket in every chapter, the pressed leaf from Chapter 2 on, and the skipping stone in Chapter 3. Each has first-look and later-look lines.
+- `ChapterTransition`: chapters open by fading in from black; sleeping fades out over 1.2 s, shows an optional card and loads the next scene.
+- Yarn command `<<sleep>>` and the variable `$chapter_finished`, declared in the new `Shared.yarn`.
+- Tests: bedroom and chapter-link structure for all three chapters, Yarn bed nodes, fader and transition behaviour, and sleeping through each built chapter.
+
+### Changed
+
+- Chapter 1 is built on the area system: the hill and the bedroom. The leaf-catching test scene is unchanged.
+- `ScreenFader` can start black, show a card line, take a duration per fade, and lets the newest fade win when two overlap.
+- `DialogueBridge` keeps the player still when a conversation ends during the sleep fade.
+- `SceneKit.BuildChapterRig` takes the next scene and card text.
+
+### Fixed
+
+- PlayMode tests that end mid-conversation now stop the dialogue before the next test, so Yarn's line fades no longer touch a scene that has been unloaded.
+- The Yarn project had stopped picking up `Chapter2.yarn` and `Chapter3.yarn`; it was reimported. Reimport it after adding a `.yarn` file.
+
 ## 2026-10-09
 
 ### Added
