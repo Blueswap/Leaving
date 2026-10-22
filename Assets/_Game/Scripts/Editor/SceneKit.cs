@@ -1055,7 +1055,34 @@ namespace Leaving.EditorTools
                 UnityEngine.Object.DestroyImmediate(asset);
                 AssetDatabase.ImportAsset(InputPath);
             }
+            AddMouseActions();
             return AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
+        }
+
+        /// <summary>Adds the mouse pointer and button that map-tracing draws with, to an asset made before they existed.</summary>
+        static void AddMouseActions()
+        {
+            var asset = InputActionAsset.FromJson(File.ReadAllText(InputPath));
+            InputActionMap map = asset.FindActionMap("Player", true);
+            bool changed = false;
+            if (map.FindAction("Point") == null)
+            {
+                InputAction point = map.AddAction("Point", InputActionType.Value);
+                point.expectedControlType = "Vector2";
+                point.AddBinding("<Mouse>/position");
+                changed = true;
+            }
+            if (map.FindAction("Draw") == null)
+            {
+                map.AddAction("Draw", InputActionType.Button).AddBinding("<Mouse>/leftButton");
+                changed = true;
+            }
+            if (changed)
+            {
+                File.WriteAllText(InputPath, asset.ToJson());
+                AssetDatabase.ImportAsset(InputPath);
+            }
+            UnityEngine.Object.DestroyImmediate(asset);
         }
 
         internal static InputActionReference FindActionReference(string actionName)
