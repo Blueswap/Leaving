@@ -9,6 +9,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Yarn.Unity;
 
 namespace Leaving.Tests
 {
@@ -31,6 +32,20 @@ namespace Leaving.Tests
 
         [TearDown]
         public void RestoreTime() => Time.timeScale = 1f;
+
+        /// <summary>
+        /// Some tests end mid-conversation. Yarn's line presenters fade with async tasks that outlive their scene,
+        /// so the conversation is stopped and left to settle before the next test unloads the scene.
+        /// </summary>
+        [UnityTearDown]
+        public IEnumerator StopDialogue()
+        {
+            var runner = Object.FindAnyObjectByType<DialogueRunner>();
+            if (runner == null || !runner.IsDialogueRunning)
+                yield break;
+            runner.Stop().Forget();
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
 
         [UnityTest]
         public IEnumerator EveryExit_LandsThePlayerOnTheTargetGround([ValueSource(nameof(Scenes))] string scenePath)
