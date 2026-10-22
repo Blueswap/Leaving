@@ -275,8 +275,11 @@ namespace Leaving.EditorTools
             aimLine.textureMode = LineTextureMode.Tile;
             aimLine.enabled = false;
 
-            // Frames the throw spot at the left and about 16 units of river to its right.
-            CinemachineCamera shot = AddFixedCamera("CM Throw", new Vector3(throwX + 8f, throwY + 2f, -8f), new Vector3(6f, 0f, 0f), 40f);
+            // Far enough back to hold the player and Someone on the walking plane at the left
+            // and about 16 units of river to their right.
+            CinemachineCamera shot = AddFixedCamera("CM Throw", new Vector3(throwX + 6f, throwY + 2.5f, -11f), new Vector3(8f, 0f, 0f), 40f);
+            // Cut to the throw camera behind the fade; the default two-second blend would swoop after it.
+            UnityEngine.Object.FindAnyObjectByType<CinemachineBrain>().CustomBlends = EnsureCameraBlends();
 
             var minigame = root.AddComponent<StoneSkippingMinigame>();
             Set(minigame, "actions", input);
@@ -289,6 +292,27 @@ namespace Leaving.EditorTools
             SetArray(minigame, "driftwood", driftwood.ToArray());
             Set(minigame, "aimLine", aimLine);
             return minigame;
+        }
+
+        internal static CinemachineBlenderSettings EnsureCameraBlends()
+        {
+            string path = $"{Root}/Data/CameraBlends.asset";
+            var blends = AssetDatabase.LoadAssetAtPath<CinemachineBlenderSettings>(path);
+            if (blends != null)
+                return blends;
+
+            blends = ScriptableObject.CreateInstance<CinemachineBlenderSettings>();
+            blends.CustomBlends = new[]
+            {
+                new CinemachineBlenderSettings.CustomBlend
+                {
+                    From = "**ANY CAMERA**",
+                    To = "CM Throw",
+                    Blend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f)
+                }
+            };
+            AssetDatabase.CreateAsset(blends, path);
+            return blends;
         }
 
         /// <summary>Counter top left, aim panel bottom centre, result in the middle, in the leaf HUD's style.</summary>

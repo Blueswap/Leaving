@@ -192,7 +192,7 @@ namespace Leaving.Minigames.StoneSkipping
             aimLine.enabled = visible;
             if (!visible)
                 return;
-            Vector3 hand = throwSpot.position + Vector3.up * Config.launchHeight;
+            Vector3 hand = flight.LaunchPoint(throwSpot.position.x, Config.launchHeight);
             float radians = Angle * Mathf.Deg2Rad;
             aimLine.SetPosition(0, hand);
             aimLine.SetPosition(1, hand + new Vector3(Mathf.Cos(radians), Mathf.Sin(radians), 0f) * AimLineLength);

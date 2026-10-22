@@ -255,6 +255,56 @@ namespace Leaving.Tests
         }
 
         [Test]
+        public void ThrowCamera_FramesThePlayer_Someone_AndTheRiver()
+        {
+            var minigame = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(scene).Single();
+            var serialized = new SerializedObject(minigame);
+            var shot = (Unity.Cinemachine.CinemachineCamera)serialized.FindProperty("throwCamera").objectReferenceValue;
+            Vector3 throwSpot = ((Transform)serialized.FindProperty("throwSpot").objectReferenceValue).position;
+            Vector3 demoSpot = ((Transform)serialized.FindProperty("demoSpot").objectReferenceValue).position;
+            var flight = new SerializedObject(serialized.FindProperty("flight").objectReferenceValue);
+            float waterY = flight.FindProperty("waterY").floatValue;
+            float flightZ = flight.FindProperty("flightZ").floatValue;
+
+            var probe = new GameObject("CameraProbe").AddComponent<Camera>();
+            try
+            {
+                probe.transform.SetPositionAndRotation(shot.transform.position, shot.transform.rotation);
+                probe.fieldOfView = shot.Lens.FieldOfView;
+                probe.aspect = 16f / 9f;
+                var points = new Dictionary<string, Vector3>
+                {
+                    ["the player's feet"] = throwSpot,
+                    ["the player's head"] = throwSpot + Vector3.up * 1.75f,
+                    ["Someone"] = demoSpot + Vector3.up * 1.75f,
+                    ["the stone's launch"] = new Vector3(throwSpot.x, waterY + 1f, flightZ),
+                    ["the far end of the river"] = new Vector3(throwSpot.x + 16f, waterY, flightZ)
+                };
+                foreach (KeyValuePair<string, Vector3> point in points)
+                {
+                    Vector3 view = probe.WorldToViewportPoint(point.Value);
+                    Assert.Greater(view.z, 0f, $"{point.Key} is behind the throw camera.");
+                    Assert.That(view.x, Is.InRange(0f, 1f), $"{point.Key} is off screen sideways.");
+                    Assert.That(view.y, Is.InRange(0f, 1f), $"{point.Key} is off screen vertically.");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe.gameObject);
+            }
+        }
+
+        [Test]
+        public void Brain_CutsToTheThrowCamera()
+        {
+            var brain = SceneTestUtility.Find<Unity.Cinemachine.CinemachineBrain>(scene).Single();
+            Assert.IsNotNull(brain.CustomBlends, "The brain has no custom blends.");
+            bool cut = brain.CustomBlends.CustomBlends.Any(blend =>
+                blend.To == "CM Throw" && blend.Blend.Style == Unity.Cinemachine.CinemachineBlendDefinition.Styles.Cut);
+            Assert.IsTrue(cut, "Nothing cuts to CM Throw; the default blend would swoop after the fade.");
+        }
+
+        [Test]
         public void Hud_IsOnTheCanvas_UnderTheFader()
         {
             var hud = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingHud>(scene).Single();

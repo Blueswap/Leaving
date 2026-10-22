@@ -27,6 +27,9 @@ namespace Leaving.Minigames.StoneSkipping
 
         void Awake() => stone.gameObject.SetActive(false);
 
+        /// <summary>Where a stone leaves the hand: over the flight line, at a height above the water.</summary>
+        public Vector3 LaunchPoint(float worldX, float height) => new Vector3(worldX, waterY + height, flightZ);
+
         public IEnumerator Fly(ThrowResult result, float worldOriginX)
         {
             Flying = true;

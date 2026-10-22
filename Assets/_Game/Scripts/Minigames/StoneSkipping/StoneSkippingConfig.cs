@@ -47,7 +47,7 @@ namespace Leaving.Minigames.StoneSkipping
             var config = CreateInstance<StoneSkippingConfig>();
             config.obstacles = new List<Obstacle>
             {
-                Obstacle.Rock(6.4f, 0.6f),
+                Obstacle.Rock(4f, 0.6f),
                 Obstacle.Branch(7.4f, 0.18f, 0.09f),
                 Obstacle.Driftwood(12f, 1.4f)
             };

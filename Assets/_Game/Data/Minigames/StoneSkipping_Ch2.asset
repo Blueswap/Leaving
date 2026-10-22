@@ -34,7 +34,7 @@ MonoBehaviour:
   driftMaxX: 16
   obstacles:
   - kind: 0
-    x: 6.4
+    x: 4
     width: 0.6
     startX: 0
     top: 0

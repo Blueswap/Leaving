@@ -21,6 +21,7 @@ namespace Leaving.Tests
         StoneSkippingMinigame minigame;
         StoneSkippingConfig config;
         PlayerMovement player;
+        LineRenderer aimLine;
 
         [UnitySetUp]
         public IEnumerator Build()
@@ -51,6 +52,11 @@ namespace Leaving.Tests
             stone.SetParent(root.transform);
             var flight = root.AddComponent<StoneFlight>();
             SetField(flight, "stone", stone);
+            SetField(flight, "waterY", -0.05f);
+            SetField(flight, "flightZ", 4.5f);
+            aimLine = new GameObject("AimLine").AddComponent<LineRenderer>();
+            aimLine.transform.SetParent(root.transform);
+            aimLine.positionCount = 2;
 
             minigame = root.AddComponent<StoneSkippingMinigame>();
             SetField(minigame, "actions", input);
@@ -58,6 +64,7 @@ namespace Leaving.Tests
             SetField(minigame, "throwSpot", throwSpot);
             SetField(minigame, "demoSpot", demoSpot);
             SetField(minigame, "flight", flight);
+            SetField(minigame, "aimLine", aimLine);
 
             config = StoneSkippingConfig.CreateChapter2();
             config.obstacles = new List<Obstacle>();
@@ -98,6 +105,18 @@ namespace Leaving.Tests
             Assert.AreEqual(5, minigame.StonesLeft);
             Assert.AreEqual(0, minigame.TotalSkips, "The demo does not score.");
             Assert.IsFalse(minigame.PlayerCanMove);
+        }
+
+        [UnityTest]
+        public IEnumerator AimLine_StartsWhereTheStoneLeaves()
+        {
+            yield return BeginAndWaitToAim();
+            yield return null;
+            Assert.IsTrue(aimLine.enabled, "The aim line shows while aiming.");
+            Vector3 start = aimLine.GetPosition(0);
+            Assert.AreEqual(0f, start.x, 1e-3f);
+            Assert.AreEqual(-0.05f + config.launchHeight, start.y, 1e-3f, "From the hand height above the water.");
+            Assert.AreEqual(4.5f, start.z, 1e-3f, "On the line the stone flies along.");
         }
 
         [UnityTest]

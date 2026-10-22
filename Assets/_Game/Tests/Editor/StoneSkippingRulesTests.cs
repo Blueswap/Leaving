@@ -207,9 +207,22 @@ namespace Leaving.Tests
         }
 
         [Test]
-        public void Chapter2_Overcharged_ClacksOnTheRock()
+        public void Chapter2_FullPower_ClearsTheRock()
         {
-            ThrowResult result = StonePath.Resolve(1f, 15f, config, 0f);
+            // Holding until the bar is full is the natural throw; with the driftwood away it must not be punished.
+            config.obstacles.RemoveAll(obstacle => obstacle.kind == ObstacleKind.Driftwood);
+            foreach (float angle in new[] { 10f, 15f, 20f })
+            {
+                ThrowResult result = StonePath.Resolve(1f, angle, config, 0f);
+                Assert.AreEqual(ThrowEnd.Sank, result.End, $"Full power at {angle} degrees.");
+                Assert.GreaterOrEqual(result.Score, 4, $"Full power at {angle} degrees.");
+            }
+        }
+
+        [Test]
+        public void Chapter2_WeakThrow_ClacksOnTheRock()
+        {
+            ThrowResult result = StonePath.Resolve(0.35f, 15f, config, 0f);
             Assert.AreEqual(ThrowEnd.Rock, result.End);
             Assert.AreEqual(1, result.Score);
         }
