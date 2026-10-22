@@ -195,4 +195,75 @@ namespace Leaving.Tests
             return reached;
         }
     }
+
+    /// <summary>Chapter 2's stone-skipping, as built.</summary>
+    public class StoneSkippingSceneTests
+    {
+        const string ScenePath = "Assets/_Game/Scenes/Chapter2.unity";
+        Scene scene;
+
+        [SetUp]
+        public void Open() => scene = SceneTestUtility.Open(ScenePath);
+
+        [TearDown]
+        public void Close() => SceneTestUtility.CloseOpened();
+
+        [Test]
+        public void Controller_RunsStoneSkipping_WithTheChapter2Config()
+        {
+            var controller = SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single();
+            Assert.IsInstanceOf<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(controller.Minigame);
+            Assert.IsInstanceOf<Leaving.Minigames.StoneSkipping.StoneSkippingConfig>(controller.Config);
+            Assert.AreEqual("StoneSkipping_Ch2", controller.Config.name);
+        }
+
+        [Test]
+        public void Minigame_SitsOnTheRiverBank_WithAThrowCamera()
+        {
+            var minigame = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(scene).Single();
+            Area area = minigame.GetComponentInParent<Area>(true);
+            Assert.IsNotNull(area);
+            Assert.AreEqual("RiverBank", area.name);
+
+            var serialized = new SerializedObject(minigame);
+            var shot = serialized.FindProperty("throwCamera").objectReferenceValue as Unity.Cinemachine.CinemachineCamera;
+            Assert.IsNotNull(shot, "No throw camera.");
+            Assert.AreEqual("CM Throw", shot.name);
+            Assert.Less(shot.Priority.Value, 0, "The throw camera waits below the follow camera.");
+            Assert.IsNotNull(serialized.FindProperty("fader").objectReferenceValue, "No fader.");
+
+            Transform throwSpot = (Transform)serialized.FindProperty("throwSpot").objectReferenceValue;
+            Assert.GreaterOrEqual(throwSpot.position.x, area.MinX);
+            Assert.LessOrEqual(throwSpot.position.x, area.MaxX);
+        }
+
+        [Test]
+        public void EveryObstacle_HasAVisual_AndEveryDriftwoodIsWired()
+        {
+            var minigame = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(scene).Single();
+            var config = (Leaving.Minigames.StoneSkipping.StoneSkippingConfig)new SerializedObject(
+                SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single()).FindProperty("config").objectReferenceValue;
+            Transform obstacles = minigame.transform.Find("Obstacles");
+            Assert.IsNotNull(obstacles);
+            Assert.AreEqual(config.obstacles.Count, obstacles.childCount);
+
+            SerializedProperty driftwood = new SerializedObject(minigame).FindProperty("driftwood");
+            int expected = config.obstacles.Count(o => o.kind == Leaving.Minigames.StoneSkipping.ObstacleKind.Driftwood);
+            Assert.AreEqual(expected, driftwood.arraySize);
+            for (int i = 0; i < driftwood.arraySize; i++)
+                Assert.IsNotNull(driftwood.GetArrayElementAtIndex(i).objectReferenceValue);
+        }
+
+        [Test]
+        public void Hud_IsOnTheCanvas_UnderTheFader()
+        {
+            var hud = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingHud>(scene).Single();
+            Transform canvas = hud.transform;
+            Transform fader = canvas.Find("ScreenFader");
+            Transform root = canvas.Find("StoneSkippingHud");
+            Assert.IsNotNull(fader);
+            Assert.IsNotNull(root);
+            Assert.Greater(fader.GetSiblingIndex(), root.GetSiblingIndex(), "The fader draws over the HUD.");
+        }
+    }
 }

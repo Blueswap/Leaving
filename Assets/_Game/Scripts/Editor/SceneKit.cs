@@ -5,6 +5,7 @@ using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
 using Leaving.Minigames.LeafCatching;
+using Leaving.Minigames.StoneSkipping;
 using Leaving.Player;
 using Leaving.UI;
 using Leaving.World;
@@ -167,6 +168,207 @@ namespace Leaving.EditorTools
                 c.timeLimit = 40f;
                 c.companionCalloutsEnabled = false;
             });
+
+        // ---------------------------------------------------------------- stone-skipping
+
+        internal static StoneSkippingConfig EnsureStoneConfig()
+        {
+            string path = $"{Root}/Data/Minigames/StoneSkipping_Ch2.asset";
+            var config = AssetDatabase.LoadAssetAtPath<StoneSkippingConfig>(path);
+            if (config != null)
+                return config;
+
+            config = StoneSkippingConfig.CreateChapter2();
+            AssetDatabase.CreateAsset(config, path);
+            return config;
+        }
+
+        /// <summary>
+        /// The minigame, its stone, splash, obstacles, aim line and throw camera, on an area's water.
+        /// Positions are world positions. Obstacle X values in the config are measured from throwX.
+        /// </summary>
+        internal static StoneSkippingMinigame BuildStoneSkipping(Transform area, float throwX, float throwY, float demoX, float demoY,
+            float waterY, StoneSkippingConfig config, ChapterRig rig, InputActionAsset input)
+        {
+            const float flightZ = 4.5f;
+            var root = new GameObject("StoneSkipping");
+            root.transform.SetParent(area, false);
+            root.transform.position = Vector3.zero;
+
+            var throwSpot = new GameObject("ThrowSpot").transform;
+            throwSpot.SetParent(root.transform, false);
+            throwSpot.position = new Vector3(throwX, throwY, 0f);
+            var demoSpot = new GameObject("DemoSpot").transform;
+            demoSpot.SetParent(root.transform, false);
+            demoSpot.position = new Vector3(demoX, demoY, 0f);
+
+            Material stoneMaterial = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
+            GameObject stone = AddPrimitive(root.transform, "Stone", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.22f, 0.06f, 0.16f), stoneMaterial);
+            stone.isStatic = false;
+
+            var splashObject = new GameObject("Splash");
+            splashObject.transform.SetParent(root.transform, false);
+            var splash = splashObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = splash.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.startLifetime = 0.5f;
+            main.startSpeed = 1.6f;
+            main.startSize = 0.07f;
+            main.gravityModifier = 0.6f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new Color(0.92f, 0.95f, 1f, 0.9f);
+            ParticleSystem.EmissionModule emission = splash.emission;
+            emission.rateOverTime = 0f;
+            ParticleSystem.ShapeModule shape = splash.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 25f;
+            shape.radius = 0.05f;
+            splashObject.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            splashObject.GetComponent<ParticleSystemRenderer>().sharedMaterial = EnsureUnlitMaterial("Splash", new Color(0.92f, 0.95f, 1f));
+
+            var flight = root.AddComponent<StoneFlight>();
+            Set(flight, "stone", stone.transform);
+            Set(flight, "splash", splash);
+            Set(flight, "waterY", waterY);
+            Set(flight, "flightZ", flightZ);
+
+            // Obstacles, one child each, in config order.
+            var obstacles = new GameObject("Obstacles");
+            obstacles.transform.SetParent(root.transform, false);
+            Material rock = EnsureMaterial("RiverRock", new Color(0.42f, 0.41f, 0.40f));
+            Material wood = EnsureMaterial("Driftwood", new Color(0.50f, 0.40f, 0.30f));
+            Material branch = EnsureMaterial("SunkBranch", new Color(0.22f, 0.17f, 0.13f));
+            var driftwood = new System.Collections.Generic.List<Transform>();
+            for (int i = 0; i < config.obstacles.Count; i++)
+            {
+                Obstacle obstacle = config.obstacles[i];
+                switch (obstacle.kind)
+                {
+                    case ObstacleKind.Rock:
+                        AddPrimitive(obstacles.transform, "Rock", PrimitiveType.Sphere,
+                            new Vector3(throwX + obstacle.x, waterY, flightZ), new Vector3(obstacle.width, 0.5f, 0.5f), rock);
+                        break;
+                    case ObstacleKind.Driftwood:
+                        GameObject log = AddPrimitive(obstacles.transform, "Driftwood", PrimitiveType.Capsule,
+                            new Vector3(throwX + obstacle.startX, waterY + 0.05f, flightZ), new Vector3(0.24f, obstacle.width * 0.5f, 0.24f), wood);
+                        log.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                        log.isStatic = false;
+                        driftwood.Add(log.transform);
+                        break;
+                    default:
+                        // A sunken branch lying across the river; its top is the obstacle's top.
+                        GameObject limb = AddPrimitive(obstacles.transform, "Branch", PrimitiveType.Cylinder,
+                            new Vector3(throwX + obstacle.x, waterY + obstacle.top - obstacle.width * 0.5f, flightZ),
+                            new Vector3(obstacle.width, 1.2f, obstacle.width), branch);
+                        limb.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                        break;
+                }
+            }
+
+            var lineObject = new GameObject("AimLine");
+            lineObject.transform.SetParent(root.transform, false);
+            var aimLine = lineObject.AddComponent<LineRenderer>();
+            aimLine.positionCount = 2;
+            aimLine.startWidth = aimLine.endWidth = 0.04f;
+            aimLine.sharedMaterial = EnsureUnlitMaterial("AimLine", Cream);
+            aimLine.textureMode = LineTextureMode.Tile;
+            aimLine.enabled = false;
+
+            // Frames the throw spot at the left and about 16 units of river to its right.
+            CinemachineCamera shot = AddFixedCamera("CM Throw", new Vector3(throwX + 8f, throwY + 2f, -8f), new Vector3(6f, 0f, 0f), 40f);
+
+            var minigame = root.AddComponent<StoneSkippingMinigame>();
+            Set(minigame, "actions", input);
+            Set(minigame, "player", rig.Player.Movement);
+            Set(minigame, "throwSpot", throwSpot);
+            Set(minigame, "demoSpot", demoSpot);
+            Set(minigame, "flight", flight);
+            Set(minigame, "fader", rig.Canvas.transform.Find("ScreenFader").GetComponent<ScreenFader>());
+            Set(minigame, "throwCamera", shot);
+            SetArray(minigame, "driftwood", driftwood.ToArray());
+            Set(minigame, "aimLine", aimLine);
+            return minigame;
+        }
+
+        /// <summary>Counter top left, aim panel bottom centre, result in the middle, in the leaf HUD's style.</summary>
+        internal static void BuildStoneHud(Transform canvas, StoneSkippingMinigame minigame)
+        {
+            var root = new GameObject("StoneSkippingHud", typeof(RectTransform));
+            root.transform.SetParent(canvas, false);
+            var rect = (RectTransform)root.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            RectTransform counterBox = AddPanel(root.transform, "CounterBox", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(40f, -36f), new Vector2(560f, 76f), PanelColor);
+            TMP_Text counter = AddText(counterBox, "Counter", 40f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(540f, 60f), Cream);
+            TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center,
+                centre, centre, new Vector2(0f, 120f), new Vector2(1000f, 120f), Cream);
+
+            RectTransform aimPanel = AddPanel(root.transform, "AimPanel", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 40f), new Vector2(560f, 200f), PanelColor);
+            Sprite white = EnsureSprite("UI/White", 8, 8, 8f, (u, v) => Color.white);
+            Sprite disc = EnsureSprite("UI/Disc", 128, 128, 128f, (u, v) => InCircle(u * 128f, v * 128f, 64f, 64f, 63f) ? Color.white : Color.clear);
+
+            // Power bar on the left.
+            var powerBack = AddImage(aimPanel, "PowerBack", white, new Color(1f, 1f, 1f, 0.15f), new Vector2(30f, 30f), new Vector2(300f, 36f));
+            Image powerFill = AddImage(aimPanel, "PowerFill", white, new Color(0.95f, 0.70f, 0.35f), new Vector2(30f, 30f), new Vector2(300f, 36f));
+            powerFill.type = Image.Type.Filled;
+            powerFill.fillMethod = Image.FillMethod.Horizontal;
+            powerFill.fillAmount = 0f;
+            TMP_Text powerLabel = AddText(aimPanel, "PowerLabel", 28f, TextAlignmentOptions.Left,
+                Vector2.zero, Vector2.zero, new Vector2(30f, 76f), new Vector2(300f, 40f), Cream);
+            powerLabel.text = "Hold E";
+
+            // Angle gauge on the right: a quarter disc from 0° to 90° with its corner at the gauge origin.
+            Vector2 origin = new Vector2(380f, 30f);
+            AddWedge(aimPanel, "GaugeBack", disc, new Color(1f, 1f, 1f, 0.15f), origin, 90f);
+            AddWedge(aimPanel, "BestBand", disc, new Color(0.55f, 0.80f, 0.55f, 0.8f), origin, 25f);
+            AddWedge(aimPanel, "BandCut", disc, PanelColor, origin, 5f);
+            Image needle = AddImage(aimPanel, "Needle", white, Cream, origin, new Vector2(150f, 6f));
+            needle.rectTransform.pivot = new Vector2(0f, 0.5f);
+            needle.rectTransform.anchoredPosition = origin;
+
+            var hud = canvas.gameObject.AddComponent<StoneSkippingHud>();
+            Set(hud, "minigame", minigame);
+            Set(hud, "root", root);
+            Set(hud, "counter", counter);
+            Set(hud, "result", result);
+            Set(hud, "aimPanel", aimPanel.gameObject);
+            Set(hud, "powerFill", powerFill);
+            Set(hud, "needle", needle.rectTransform);
+        }
+
+        static Image AddImage(Transform parent, string name, Sprite sprite, Color color, Vector2 position, Vector2 size)
+        {
+            var imageObject = new GameObject(name, typeof(RectTransform));
+            imageObject.transform.SetParent(parent, false);
+            var rect = (RectTransform)imageObject.transform;
+            rect.anchorMin = rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            var image = imageObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>A pie slice of a disc from 0° (pointing right) up to the given angle, its centre at origin.</summary>
+        static void AddWedge(Transform parent, string name, Sprite disc, Color color, Vector2 origin, float degrees)
+        {
+            const float radius = 150f;
+            Image wedge = AddImage(parent, name, disc, color, origin - new Vector2(radius, radius), new Vector2(radius * 2f, radius * 2f));
+            wedge.type = Image.Type.Filled;
+            wedge.fillMethod = Image.FillMethod.Radial360;
+            wedge.fillOrigin = (int)Image.Origin360.Right;
+            wedge.fillClockwise = false;
+            wedge.fillAmount = degrees / 360f;
+        }
 
         internal static Interactor AddInteractor(GameObject player, InputActionAsset input, DialogueBridge bridge, InteractPrompt prompt)
         {
@@ -573,7 +775,7 @@ namespace Leaving.EditorTools
             Set(script, "minigames", minigames);
         }
 
-        static CinemachineCamera AddFixedCamera(string name, Vector3 position, Vector3 euler, float fieldOfView)
+        internal static CinemachineCamera AddFixedCamera(string name, Vector3 position, Vector3 euler, float fieldOfView)
         {
             var cameraObject = new GameObject(name);
             cameraObject.transform.SetPositionAndRotation(position, Quaternion.Euler(euler));
