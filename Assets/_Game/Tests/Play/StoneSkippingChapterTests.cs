@@ -93,6 +93,23 @@ namespace Leaving.Tests
         }
 
         [UnityTest]
+        public IEnumerator River_ShowsOnlyDuringTheMinigame_AndThePlayerComesBack()
+        {
+            GameObject stage = minigame.transform.Find("Stage").gameObject;
+            Assert.IsFalse(stage.activeInHierarchy, "No river before the minigame.");
+            float startX = player.transform.position.x, startY = player.transform.position.y;
+
+            yield return StartAndAim();
+            Assert.IsTrue(stage.activeInHierarchy, "The river shows while throwing.");
+            Assert.Less(player.transform.position.y, startY - 100f, "The player stands on the river's bank.");
+
+            yield return ThrowAndWait(0.6f);
+            Assert.IsFalse(stage.activeInHierarchy, "The river is hidden again.");
+            Assert.AreEqual(startX, player.transform.position.x, 0.05f, "The player is back where they stood.");
+            Assert.AreEqual(startY, player.transform.position.y, 0.05f);
+        }
+
+        [UnityTest]
         public IEnumerator Loss_LeavesTheChapterFlagUnset()
         {
             yield return StartAndAim();

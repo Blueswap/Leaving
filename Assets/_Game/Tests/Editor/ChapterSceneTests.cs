@@ -238,6 +238,26 @@ namespace Leaving.Tests
         }
 
         [Test]
+        public void River_IsAHiddenStage_HoldingTheThrowSpot_AndTheObstaclesAtItsWater()
+        {
+            var minigame = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(scene).Single();
+            var serialized = new SerializedObject(minigame);
+            var stage = serialized.FindProperty("stage").objectReferenceValue as GameObject;
+            Assert.IsNotNull(stage, "No stage.");
+            Assert.IsFalse(stage.activeSelf, "The river shows only during the minigame.");
+
+            Transform throwSpot = (Transform)serialized.FindProperty("throwSpot").objectReferenceValue;
+            Transform demoSpot = (Transform)serialized.FindProperty("demoSpot").objectReferenceValue;
+            Assert.IsTrue(throwSpot.IsChildOf(stage.transform));
+            Assert.IsTrue(demoSpot.IsChildOf(stage.transform));
+            Assert.IsNotNull(stage.transform.Find("Someone"), "Someone stands on the stage for the throw.");
+
+            float waterY = new SerializedObject(serialized.FindProperty("flight").objectReferenceValue).FindProperty("waterY").floatValue;
+            foreach (Transform obstacle in minigame.transform.Find("Obstacles"))
+                Assert.AreEqual(waterY, obstacle.position.y, 2.5f, $"{obstacle.name} is not at the stage's water.");
+        }
+
+        [Test]
         public void EveryObstacle_HasAVisual_AndEveryDriftwoodIsWired()
         {
             var minigame = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(scene).Single();

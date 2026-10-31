@@ -59,12 +59,10 @@ namespace Leaving.EditorTools
             AddEstablishingShot(new Vector3(0f, 6f, -24f), new Vector3(8f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(BankX + 5f, BankHeight(6f) + 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
 
-            // Stone-skipping from beside Someone, along the river to the right.
-            const float throwLocalX = 4.6f, someoneLocalX = 6f;
+            // Stone-skipping on its own side-on stretch of river, shown only while it runs.
+            const float throwLocalX = 4.6f;
             StoneSkippingConfig stoneConfig = EnsureStoneConfig();
-            StoneSkippingMinigame stones = BuildStoneSkipping(bank.transform,
-                BankX + throwLocalX, BankHeight(throwLocalX), BankX + someoneLocalX, BankHeight(someoneLocalX),
-                WaterY, stoneConfig, rig, input);
+            StoneSkippingMinigame stones = BuildStoneSkipping(bank.transform, BankX + throwLocalX, stoneConfig, rig, input);
             Set(rig.Controller, "minigame", stones);
             Set(rig.Controller, "config", stoneConfig);
             BuildStoneHud(rig.Canvas.transform, stones);

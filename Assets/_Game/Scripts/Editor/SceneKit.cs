@@ -277,7 +277,7 @@ namespace Leaving.EditorTools
             return minigame;
         }
 
-        static void Stretch(RectTransform rect)
+        internal static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
@@ -376,23 +376,78 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
-        /// The minigame, its stone, splash, obstacles, aim line and throw camera, on an area's water.
-        /// Positions are world positions. Obstacle X values in the config are measured from throwX.
+        /// The minigame and the side-on river it plays on: a stage below the area, hidden outside the minigame, with
+        /// the bank on the left, the water running to the right with every obstacle in profile, a stand-in Someone,
+        /// the stone, splash, aim line and throw camera. Obstacle X values in the config are measured from throwX.
         /// </summary>
-        internal static StoneSkippingMinigame BuildStoneSkipping(Transform area, float throwX, float throwY, float demoX, float demoY,
-            float waterY, StoneSkippingConfig config, ChapterRig rig, InputActionAsset input)
+        internal static StoneSkippingMinigame BuildStoneSkipping(Transform area, float throwX, StoneSkippingConfig config,
+            ChapterRig rig, InputActionAsset input)
         {
-            const float flightZ = 4.5f;
+            // The stage keeps the area's X, so the player stays inside the area's walking bounds there. It sits deep
+            // enough that none of the area's own scenery shows behind it.
+            const float stageY = -1000f;
+            const float bankEdge = 0.3f;     // where the bank ends and the water starts, from the throw spot
+            const float waterLevel = -0.3f;  // the water's surface, below the top of the bank
+            const float riverDepth = 2.2f;
+            const float flightZ = 0.5f;
+            const float demoOffset = -1f;    // Someone stands just behind the player
+            float waterY = stageY + waterLevel;
+
             var root = new GameObject("StoneSkipping");
             root.transform.SetParent(area, false);
             root.transform.position = Vector3.zero;
 
+            var stage = new GameObject("Stage");
+            stage.transform.SetParent(root.transform, false);
+            stage.transform.position = new Vector3(throwX, stageY, 0f);
+            Transform set = stage.transform;
+
+            Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
+            Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
+            Material bed = EnsureMaterial("RiverBed", new Color(0.30f, 0.25f, 0.20f));
+            Material deep = EnsureUnlitMaterial("RiverDeep", new Color(0.36f, 0.48f, 0.50f));
+            Material surface = EnsureUnlitMaterial("RiverSurface", new Color(1f, 0.86f, 0.66f));
+            Material glass = EnsureTransparentMaterial("RiverFront", new Color(0.40f, 0.62f, 0.66f, 0.35f));
+
+            // The bank: earth with a grass top, ending at the water.
+            const float bankLeft = -30f;
+            AddPrimitive(set, "Bank", PrimitiveType.Cube, new Vector3((bankLeft + bankEdge) * 0.5f, -5f, 6f),
+                new Vector3(bankEdge - bankLeft, 10f, 14f), earth);
+            AddPrimitive(set, "BankGrass", PrimitiveType.Cube, new Vector3((bankLeft + bankEdge) * 0.5f, -0.05f, 6f),
+                new Vector3(bankEdge - bankLeft, 0.1f, 14f), grass);
+
+            // The river, cut open along the flight line: the bed, the deep water behind, a clear front so what lies
+            // under the surface shows, and a bright line along the surface.
+            const float riverRight = 40f;
+            float riverMiddle = (bankEdge + riverRight) * 0.5f, riverWidth = riverRight - bankEdge;
+            AddPrimitive(set, "RiverBed", PrimitiveType.Cube, new Vector3(riverMiddle, waterLevel - riverDepth - 4f, 6f),
+                new Vector3(riverWidth, 8f, 14f), bed);
+            AddPrimitive(set, "DeepWater", PrimitiveType.Cube, new Vector3(riverMiddle, waterLevel - riverDepth * 0.5f, flightZ + 7.5f),
+                new Vector3(riverWidth, riverDepth, 13f), deep);
+            AddPrimitive(set, "WaterFront", PrimitiveType.Quad, new Vector3(riverMiddle, waterLevel - riverDepth * 0.5f, flightZ - 0.6f),
+                new Vector3(riverWidth, riverDepth, 1f), glass);
+            AddPrimitive(set, "Surface", PrimitiveType.Cube, new Vector3(riverMiddle, waterLevel, flightZ - 0.6f),
+                new Vector3(riverWidth, 0.04f, 0.04f), surface);
+
+            // The far bank and its trees, and hills behind.
+            AddPrimitive(set, "FarBank", PrimitiveType.Cube, new Vector3(0f, -0.5f, 36f), new Vector3(200f, 2f, 30f),
+                EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
+            ScatterTrees(set, 33, 30, new Rect(-40f, 24f, 90f, 16f), _ => 0.5f, AutumnFoliage());
+            AddDistantHills(set, EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f)),
+                EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f)));
+
+            // Someone stands beside the player for the throw, facing the river.
+            SpriteRenderer someone = AddSprite(set, "Someone",
+                EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette)));
+            someone.transform.localPosition = new Vector3(demoOffset, 0f, 0f);
+            someone.gameObject.AddComponent<Animator>().runtimeAnimatorController = EnsureCompanionAnimator();
+
             var throwSpot = new GameObject("ThrowSpot").transform;
-            throwSpot.SetParent(root.transform, false);
-            throwSpot.position = new Vector3(throwX, throwY, 0f);
+            throwSpot.SetParent(set, false);
+            throwSpot.localPosition = Vector3.zero;
             var demoSpot = new GameObject("DemoSpot").transform;
-            demoSpot.SetParent(root.transform, false);
-            demoSpot.position = new Vector3(demoX, demoY, 0f);
+            demoSpot.SetParent(set, false);
+            demoSpot.localPosition = new Vector3(demoOffset, 0f, 0f);
 
             Material stoneMaterial = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
             GameObject stone = AddPrimitive(root.transform, "Stone", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.22f, 0.06f, 0.16f), stoneMaterial);
@@ -425,7 +480,7 @@ namespace Leaving.EditorTools
             Set(flight, "waterY", waterY);
             Set(flight, "flightZ", flightZ);
 
-            // Obstacles, one child each, in config order.
+            // Obstacles on the flight line, one child each, in config order, drawn in profile.
             var obstacles = new GameObject("Obstacles");
             obstacles.transform.SetParent(root.transform, false);
             Material rock = EnsureMaterial("RiverRock", new Color(0.42f, 0.41f, 0.40f));
@@ -438,8 +493,10 @@ namespace Leaving.EditorTools
                 switch (obstacle.kind)
                 {
                     case ObstacleKind.Rock:
-                        AddPrimitive(obstacles.transform, "Rock", PrimitiveType.Sphere,
-                            new Vector3(throwX + obstacle.x, waterY, flightZ), new Vector3(obstacle.width, 0.5f, 0.5f), rock);
+                        // A boulder on the bed whose top breaks the surface, as wide there as the obstacle.
+                        GameObject boulder = AddPrimitive(obstacles.transform, "Rock", PrimitiveType.Sphere,
+                            new Vector3(throwX + obstacle.x, waterY - 0.25f, flightZ), new Vector3(obstacle.width * 1.4f, 1.1f, 0.8f), rock);
+                        AddPrimitive(boulder.transform, "Base", PrimitiveType.Sphere, new Vector3(0.1f, -1.1f, 0f), new Vector3(2.8f, 1.5f, 1.2f), rock);
                         break;
                     case ObstacleKind.Driftwood:
                         GameObject log = AddPrimitive(obstacles.transform, "Driftwood", PrimitiveType.Capsule,
@@ -449,11 +506,13 @@ namespace Leaving.EditorTools
                         driftwood.Add(log.transform);
                         break;
                     default:
-                        // A sunken branch lying across the river; its top is the obstacle's top.
+                        // A sunken branch leaning up from the bed; its tip is the obstacle's top, just under the surface.
+                        const float length = 2.4f, lean = 35f;
+                        Vector3 tip = new Vector3(throwX + obstacle.x, waterY + obstacle.top - obstacle.width * 0.5f, flightZ);
+                        Vector3 up = Quaternion.Euler(0f, 0f, lean) * Vector3.up;
                         GameObject limb = AddPrimitive(obstacles.transform, "Branch", PrimitiveType.Cylinder,
-                            new Vector3(throwX + obstacle.x, waterY + obstacle.top - obstacle.width * 0.5f, flightZ),
-                            new Vector3(obstacle.width, 1.2f, obstacle.width), branch);
-                        limb.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                            tip - up * length * 0.5f, new Vector3(obstacle.width, length * 0.5f, obstacle.width), branch);
+                        limb.transform.rotation = Quaternion.Euler(0f, 0f, lean);
                         break;
                 }
             }
@@ -467,9 +526,9 @@ namespace Leaving.EditorTools
             aimLine.textureMode = LineTextureMode.Tile;
             aimLine.enabled = false;
 
-            // Far enough back to hold the player and Someone on the walking plane at the left
-            // and about 16 units of river to their right.
-            CinemachineCamera shot = AddFixedCamera("CM Throw", new Vector3(throwX + 6f, throwY + 2.5f, -11f), new Vector3(8f, 0f, 0f), 40f);
+            // Level and side-on: Someone and the player at the left, then about 16 units of river to the right,
+            // from above their heads down to the bed.
+            CinemachineCamera shot = AddFixedCamera("CM Throw", new Vector3(throwX + 7f, stageY + 1f, -15f), new Vector3(2f, 0f, 0f), 40f);
             // Cut to the throw camera behind the fade; the default two-second blend would swoop after it.
             UnityEngine.Object.FindAnyObjectByType<CinemachineBrain>().CustomBlends = EnsureCameraBlends();
 
@@ -483,6 +542,8 @@ namespace Leaving.EditorTools
             Set(minigame, "throwCamera", shot);
             SetArray(minigame, "driftwood", driftwood.ToArray());
             Set(minigame, "aimLine", aimLine);
+            Set(minigame, "stage", stage);
+            stage.SetActive(false);
             return minigame;
         }
 
@@ -558,7 +619,7 @@ namespace Leaving.EditorTools
             Set(hud, "needle", needle.rectTransform);
         }
 
-        static Image AddImage(Transform parent, string name, Sprite sprite, Color color, Vector2 position, Vector2 size)
+        internal static Image AddImage(Transform parent, string name, Sprite sprite, Color color, Vector2 position, Vector2 size)
         {
             var imageObject = new GameObject(name, typeof(RectTransform));
             imageObject.transform.SetParent(parent, false);
@@ -1317,6 +1378,28 @@ namespace Leaving.EditorTools
 
             material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
             material.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>An unlit material that lets what is behind it show through, by the colour's alpha.</summary>
+        internal static Material EnsureTransparentMaterial(string name, Color color)
+        {
+            string path = $"{Root}/Art/Materials/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+                return material;
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

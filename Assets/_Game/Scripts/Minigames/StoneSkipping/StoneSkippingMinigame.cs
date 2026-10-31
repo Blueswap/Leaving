@@ -35,6 +35,11 @@ namespace Leaving.Minigames.StoneSkipping
         [SerializeField] Transform[] driftwood = Array.Empty<Transform>();
         [Tooltip("Optional. Two points: from the hand along the current angle.")]
         [SerializeField] LineRenderer aimLine;
+        [Tooltip("Optional. The side-on river the minigame plays on, hidden outside it. The player is taken there " +
+                 "behind the fade and brought back when the minigame ends.")]
+        [SerializeField] GameObject stage;
+        [Tooltip("Seconds the last throw's result stays on the stage before the fade back.")]
+        [SerializeField] float resultHold = 1.2f;
 
         enum Phase { Idle, Setup, Aiming, Flying }
 
@@ -43,6 +48,7 @@ namespace Leaving.Minigames.StoneSkipping
         ThrowAim aim;
         Phase phase = Phase.Idle;
         bool armed;
+        Vector3 returnPosition;
 
         public override bool PlayerCanMove => false;
 
@@ -62,6 +68,8 @@ namespace Leaving.Minigames.StoneSkipping
 
         void Awake()
         {
+            if (stage != null)
+                stage.SetActive(false);
             move = actions.FindAction("Player/Move", true);
             interact = actions.FindAction("Player/Interact", true);
         }
@@ -90,6 +98,9 @@ namespace Leaving.Minigames.StoneSkipping
         {
             if (fader != null)
                 yield return fader.FadeOut();
+            returnPosition = player.transform.position;
+            if (stage != null)
+                stage.SetActive(true);
             player.Teleport(throwSpot.position);
             player.Face(1);
             if (throwCamera != null)
@@ -160,12 +171,32 @@ namespace Leaving.Minigames.StoneSkipping
             TotalSkips += result.Score;
             OnThrown?.Invoke(result);
 
-            if (TotalSkips >= Config.targetTotal || result.Score >= Config.singleThrowWin)
-                Finish(true);
-            else if (StonesLeft <= 0)
-                Finish(false);
-            else
+            bool won = TotalSkips >= Config.targetTotal || result.Score >= Config.singleThrowWin;
+            if (!won && StonesLeft > 0)
+            {
                 StartAiming();
+                yield break;
+            }
+
+            if (stage != null)
+            {
+                yield return new WaitForSeconds(resultHold);
+                yield return LeaveStage();
+            }
+            Finish(won);
+        }
+
+        /// <summary>Behind the fade: hides the stage and puts the player back where they stood before.</summary>
+        IEnumerator LeaveStage()
+        {
+            if (fader != null)
+                yield return fader.FadeOut();
+            if (throwCamera != null)
+                throwCamera.Priority = IdleCameraPriority;
+            stage.SetActive(false);
+            player.Teleport(returnPosition);
+            if (fader != null)
+                yield return fader.FadeIn();
         }
 
         void MoveDriftwood()
