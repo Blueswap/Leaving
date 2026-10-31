@@ -78,6 +78,9 @@ namespace Leaving.Dialogue
             while (minigames.IsRunning)
                 await YarnTask.Yield();
 
+            // The scene was unloaded while the minigame ran; there is no conversation left to return to.
+            if (this == null || runner == null)
+                return;
             runner.VariableStorage.SetValue(MinigameWonVariable, minigames.LastWon);
             player.MovementEnabled = false;
         }

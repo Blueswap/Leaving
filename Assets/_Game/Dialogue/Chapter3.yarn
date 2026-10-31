@@ -1,7 +1,7 @@
 // Chapter 3: the neighborhood. Placeholder lines, to be rewritten.
 //
 // Commands
-//   <<skip_minigame>>      stands in for map-tracing until it is built; counts as a win
+//   <<start_minigame map_tracing>>  runs map-tracing and sets $minigame_won
 //   <<start_minigame>>     runs leaf-catching (the Chapter 3 version) and sets $minigame_won
 //   <<dialogue_complete>>  flags the chapter's dialogue as finished
 //   <<sleep>>              ends the chapter; only the bed uses it, once the chapter is finished
@@ -24,6 +24,7 @@ title: Ch3_Variables
 // Never run. Holds the chapter's variable declarations.
 <<declare $ch3_done = false>>
 <<declare $ch3_was_late = false>>
+<<declare $ch3_map_done = false>>
 ===
 
 title: Ch3_Someone
@@ -60,14 +61,25 @@ A sheet of paper, folded in four and soft at the creases.
 A map, drawn in pencil. The bus stop. The street. The park, with the tree drawn bigger than the houses.
 Me: Where did you get this?
 Someone: Does it look right?
-// Placeholder for the map-tracing minigame.
-You follow the dotted line with a finger, from the bus stop to the tree.
-You only leave the line once, near the house with the gate.
-<<skip_minigame>>
-Someone: Close enough.
-Me: I don't remember drawing it.
-Someone: No. You wouldn't.
-<<jump Ch3_LeafCatching_Ask>>
+<<jump Ch3_MapTracing_Play>>
+===
+
+title: Ch3_MapTracing_Play
+---
+<<start_minigame map_tracing>>
+<<if $minigame_won>>
+    <<set $ch3_map_done = true>>
+    Someone: Close enough.
+    Me: I don't remember drawing it.
+    Someone: No. You wouldn't.
+    <<jump Ch3_LeafCatching_Ask>>
+<<else>>
+    Someone: The street hasn't moved. Try again.
+    -> Again.
+        <<jump Ch3_MapTracing_Play>>
+    -> In a minute.
+        Someone: It'll keep.
+<<endif>>
 ===
 
 title: Ch3_Hub
@@ -77,7 +89,9 @@ title: Ch3_Hub
 <<else>>
     Someone: Mm.
 <<endif>>
--> About the leaves. <<if not $ch3_done>>
+-> About the map. <<if not $ch3_map_done>>
+    <<jump Ch3_MapTracing_Play>>
+-> About the leaves. <<if $ch3_map_done and not $ch3_done>>
     <<jump Ch3_LeafCatching_Ask>>
 -> Once more with the leaves? <<if $ch3_done>>
     <<jump Ch3_LeafCatching_Replay>>

@@ -11,11 +11,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Stone-skipping in Chapter 2. Someone shows one throw; the player aims with up/down, holds interact for power and throws five stones along the river. A rock, drifting driftwood and a sunken branch can stop a stone. Win at 12 total skips or 4 in one throw; a loss offers a retry. Chapter 2's stone-skipping conversation uses it in place of the placeholder.
 - A fixed throw camera, framing the player, Someone and the river, that the view cuts to behind the fade (`Data/CameraBlends.asset`). A HUD with stones, skips, a power bar and an angle gauge; an aim line from where the stone leaves.
 - Tests for the skip and path rules, the stone's flight, the minigame, and the minigame in the built Chapter 2.
+- Map-tracing in Chapter 3. The player traces the pencil route from the bus stop to the park's tree on a hand-drawn map, with keys, a stick or the mouse, and needs 70% accuracy before 45 s run out. Chapter 3's map conversation runs it with `<<start_minigame map_tracing>>`; a loss offers a retry, and leaf-catching follows a win. Someone's hub offers the map until it is done.
+- `MinigameController` holds named minigames beside the chapter's default one.
+- Tests for the tracing rules, the minigame, and the minigame in the built Chapter 3.
 
 ### Changed
 
 - A minigame can keep the player still (`MinigameBase.PlayerCanMove`); stone-skipping does, leaf-catching does not.
 - `PlayerMovement.Face` turns the player without moving them.
+
+### Fixed
+
+- `<<start_minigame>>` no longer touches a destroyed dialogue runner when the scene unloads while a minigame runs.
 
 ## 2026-10-22
 
