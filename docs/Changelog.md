@@ -14,8 +14,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Map-tracing in Chapter 3. The player traces the pencil route from the bus stop to the park's tree on a hand-drawn map, with keys, a stick or the mouse, and needs 70% accuracy before 45 s run out. Chapter 3's map conversation runs it with `<<start_minigame map_tracing>>`; a loss offers a retry, and leaf-catching follows a win. Someone's hub offers the map until it is done.
 - `MinigameController` holds named minigames beside the chapter's default one.
 - Tests for the tracing rules, the minigame, and the minigame in the built Chapter 3.
+- Tea-steeping, in its own test scene (**Leaving > Build > Tea Steeping Test Scene**) until Chapter 4 exists. Hold interact to pour until the cup is full, watch the tea darken, press interact to lift the leaves; a cup is right if the leaves come out inside the steep window, and one left too long is judged too strong. Chapter 4's version needs two good cups in a row, a miss starts the pair again, and three misses lose. Chapter 5's version (`tea_alone`) lays out two cups but needs one, with a subtler colour and a shorter window. A HUD with the cups on a table, a swatch of the colour to aim for, the good cups so far and each cup's verdict. Configs `TeaSteeping_Ch4` and `TeaSteeping_Ch5`.
+- Tests for the cup and round rules and the minigame in its test scene.
 
 ### Changed
+
+- Stone-skipping plays on a side-on river shown only during the minigame. Behind the fade, the player and Someone stand on the bank at the left and the water runs to the right, cut open so the rock, the sunken branch under the surface and the floating driftwood all show in profile. The last throw's result holds for a moment, then the fade brings the player back to where they stood on the river bank.
 
 - A minigame can keep the player still (`MinigameBase.PlayerCanMove`); stone-skipping does, leaf-catching does not.
 - `PlayerMovement.Face` turns the player without moving them.
