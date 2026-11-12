@@ -13,14 +13,18 @@ namespace Leaving.Tests
     /// <summary>Structure of the generated chapter scenes.</summary>
     [TestFixture("Assets/_Game/Scenes/Chapter1.unity", "Ch1", "Chapter2", "")]
     [TestFixture("Assets/_Game/Scenes/Chapter2.unity", "Ch2", "Chapter3", "")]
-    [TestFixture("Assets/_Game/Scenes/Chapter3.unity", "Ch3", "Chapter1", "To be continued")]
+    [TestFixture("Assets/_Game/Scenes/Chapter3.unity", "Ch3", "Chapter4", "")]
+    [TestFixture("Assets/_Game/Scenes/Chapter4.unity", "Ch4", "Chapter5", "The next autumn")]
+    [TestFixture("Assets/_Game/Scenes/Chapter5.unity", "Ch5", "Chapter1", "To be continued")]
     public class ChapterSceneTests
     {
         static readonly Dictionary<string, string[]> Keepsakes = new Dictionary<string, string[]>
         {
             ["Ch1"] = new[] { "Photo", "Drawing", "Ticket" },
             ["Ch2"] = new[] { "Photo", "Drawing", "Ticket", "Leaf" },
-            ["Ch3"] = new[] { "Photo", "Drawing", "Ticket", "Leaf", "Stone" }
+            ["Ch3"] = new[] { "Photo", "Drawing", "Ticket", "Leaf", "Stone" },
+            ["Ch4"] = new[] { "Photo", "Drawing", "Ticket", "Leaf", "Stone", "Map" },
+            ["Ch5"] = new[] { "Photo", "Drawing", "Ticket", "Leaf", "Stone", "Map" }
         };
 
         readonly string scenePath, prefix, nextScene, cardText;

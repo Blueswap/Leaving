@@ -44,8 +44,12 @@ Every chapter is made of a few small areas the player walks between. At the edge
 | 1 | The hill, the bedroom | The hill |
 | 2 | The path, the river bank, the old bridge, the bedroom | The river bank |
 | 3 | The bus stop, the street, the park, the bedroom | The park |
+| 4 | Wren's lane, her kitchen, the river, the station, the bedroom | The lane, the kitchen, the river and the station |
+| 5 | The hill, Wren's kitchen, the station, the bedroom | Nowhere |
 
-A chapter ends at home. The player's bedroom is one more area in every chapter, reached by a "Go home" exit. Before the chapter is finished the bed gives a "not tired yet" line; afterwards the player sleeps, the screen fades, and the next chapter opens from black. Until Chapter 4 exists, sleeping in Chapter 3 shows a "To be continued" card and returns to Chapter 1.
+A chapter ends at home. The player's bedroom is one more area in every chapter, reached by a "Go home" exit. Before the chapter is finished the bed gives a "not tired yet" line; afterwards the player sleeps, the screen fades, and the next chapter opens from black. Chapters 4 and 5 can also end on the train: once the chapter is finished, boarding it runs `<<depart>>`, which works like sleeping. Until the epilogue exists, Chapter 5 shows a "To be continued" card and returns to Chapter 1.
+
+The full story, the sub-plot and the memories are in [Story.md](Story.md).
 
 The bedroom changes from night to night. It always has the bed, a window to look out of, a photo of the two children under the maple, a drawing Someone made, and the main character's old bus ticket. The pressed leaf from Chapter 1 joins it in Chapter 2 and the skipping stone from Chapter 2 in Chapter 3.
 

@@ -46,7 +46,7 @@ namespace Leaving.EditorTools
             Interactable someone = BuildPark(park.transform);
 
             ChapterRig rig = BuildChapterRig(input, "Chapter3", new Vector3(-8f, 0f, 0f),
-                new[] { busStop, street, park, bedroom }, busStop, "Chapter1", "To be continued");
+                new[] { busStop, street, park, bedroom }, busStop, "Chapter4", string.Empty);
 
             // Leaf-catching under the park maple. It sits outside the areas so its pool is ready before the park is visited.
             LeafCatchingMinigame minigame = BuildLeafCatching(ParkX + MapleX - 2f, 0f, rig.Player.CatchZone, input);
@@ -80,6 +80,13 @@ namespace Leaving.EditorTools
             AddEstablishingShot(new Vector3(0f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(ParkX + 0.2f, 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
 
+            AudioKit.AddAmbience(busStop.transform, AudioKit.Street(), 0.45f);
+            AudioKit.AddAmbience(street.transform, AudioKit.Street(), 0.45f);
+            AudioKit.AddAmbience(park.transform, AudioKit.Wind(), 0.4f);
+            AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);
+            AudioKit.AddMusic(rig, AudioKit.MusicNeighborhood(), 0.3f);
+
+            CharacterKit.TintCharacters(new Color(0.80f, 0.80f, 0.94f));
             FinishScene(scene, ScenePath);
             AddToBuildSettingsAfter(ScenePath, Chapter2ScenePath);
         }

@@ -25,10 +25,10 @@ namespace Leaving.EditorTools
         const string TestScenePath = Root + "/Scenes/Tests/LeafCatching_Test.unity";
 
         // Hill profile: a flat hilltop around the tree with slopes on both sides.
-        const float PlateauY = 3f;
+        internal const float PlateauY = 3f;
         const float PlateauMinX = -4f;
         const float PlateauMaxX = 10f;
-        const float TreeX = 5.5f;
+        internal const float TreeX = 5.5f;
 
         // Depth of the hilltop behind the walking plane. Past it the ground drops away to the valley.
         const float HillFarZ = 4.5f;
@@ -65,6 +65,11 @@ namespace Leaving.EditorTools
             AddExit(rig.Areas, hill, -13f, HillHeight(-13f), "Go home", bedroom, BedroomArrivalX);
             AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", hill, -11.5f);
 
+            AudioKit.AddAmbience(hill.transform, AudioKit.Wind(), 0.45f);
+            AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);
+            AudioKit.AddMusic(rig, AudioKit.MusicHill(), 0.3f);
+
+            CharacterKit.TintCharacters(new Color(1f, 0.93f, 0.84f));
             FinishScene(scene, Chapter1ScenePath);
             AddToBuildSettings(Chapter1ScenePath, true);
             AssetDatabase.SaveAssets();
@@ -105,7 +110,7 @@ namespace Leaving.EditorTools
         // ---------------------------------------------------------------- scene pieces
 
         // Low sunset light coming from the sun in the backdrop, towards the camera.
-        static void BuildHillLighting() =>
+        internal static void BuildHillLighting() =>
             BuildLighting(EnsureSkyMaterial("Sky", PaintSky), new Color(0.78f, 0.66f, 0.58f),
                 new Color(1f, 0.74f, 0.48f), 1.5f, new Vector3(16f, 188f, 0f));
 
@@ -123,7 +128,7 @@ namespace Leaving.EditorTools
         }
 
         /// <returns>Height of the flat hilltop.</returns>
-        static float BuildEnvironment(Transform parent)
+        internal static float BuildEnvironment(Transform parent)
         {
             var environment = new GameObject("Environment");
             environment.transform.SetParent(parent, false);
@@ -371,7 +376,7 @@ namespace Leaving.EditorTools
             return mesh;
         }
 
-        static float HillHeight(float x)
+        internal static float HillHeight(float x)
         {
             if (x < PlateauMinX)
                 return PlateauY * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-18f, PlateauMinX, x));

@@ -1,0 +1,450 @@
+// Chapter 4: the house with the lights. Tea-steeping; stone-skipping returns. The first departure.
+//
+// Commands
+//   <<start_minigame>>               tea-steeping, brewed together (two good cups in a row)
+//   <<start_minigame stones_fast>>   stone-skipping on a fast river: three stones, no demonstration
+//   <<dialogue_complete>>            set by the goodbye at the station
+//   <<train_arrive>> <<train_leave>> the train at the platform
+//   <<depart>>                       ends the chapter from the train, as <<sleep>> does from the bed
+//
+// How the chapter hangs together
+//   The lane (start)   Someone waits at Wren's gate; the house is dark for the first time
+//   The kitchen        Wren's note on the kettle; tea for two; the narrator says they are going away
+//   The river          one last time, three stones, fast water
+//   The station        the goodbye, then the train
+//   The bedroom        keepsakes and memories; the map from last year joins them
+//
+// Someone stands in every outdoor area and the kitchen; each has its own entry node.
+
+title: Ch4_Variables
+---
+// Never run. Holds the chapter's variable declarations.
+<<declare $ch4_tea_done = false>>
+<<declare $ch4_told = false>>
+<<declare $ch4_stones_done = false>>
+<<declare $ch4_goodbye = false>>
+<<declare $ch4_asked_him = false>>
+===
+// ------------------------------------------------------------------ the lane
+title: Ch4_Someone
+---
+<<if not visited("Ch4_Opening")>>
+    <<jump Ch4_Opening>>
+<<endif>>
+<<if $ch4_goodbye>>
+    Someone: The train won't wait. Trains are like that.
+<<elseif $ch4_told>>
+    Someone: The river, if you want it. Then the station.
+<<else>>
+    Someone: The door's open. She'd want us to use the kettle.
+<<endif>>
+===
+title: Ch4_Opening
+---
+Someone: You noticed, then.
+Me: The lights. I could see it from the bus. The whole valley's dark.
+Someone: First time.
+-> Is she all right?
+    Someone: Who?
+    Me: Wren. Mrs Hollis. It's her house, isn't it. It always was.
+    Someone: You remembered.
+-> Maybe nobody lives here after all.
+    Someone: Somebody does. Somebody always did.
+Someone: The door isn't locked. I checked.
+-> We can't just go in.
+    Someone: We were always just going in. You used to take your shoes off on the mat and she'd tell you not to bother.
+-> You checked?
+    Someone: I said I'd make tea. I couldn't make it on the doorstep.
+Someone: Come on. It's cold, and you look like you've got something to say.
+===
+title: Ch4_DarkHouse
+---
+<<if visited("Ch4_DarkHouse")>>
+    Every window dark. It looks smaller with nothing behind the glass.
+<<else>>
+    The house with the lights. Up close, without them, it's only a house.
+    Peeling paint on the sills. A boot scraper shaped like a hedgehog.
+    You've looked at this house from the hill every year of your life and never once seen the hedgehog.
+<<endif>>
+===
+title: Ch4_HillView
+---
+<<if visited("Ch4_HillView")>>
+    The hill, black against a sky that hasn't quite given up.
+<<else>>
+    From down here the hill is a dark hump. You can just pick out the maple on top.
+    So this is what she saw. Every evening, every autumn. Two shapes under a tree.
+<<endif>>
+===
+title: Ch4_Mailbox
+---
+<<if visited("Ch4_Mailbox")>>
+    W. HOLLIS. The same letters as the gate on your old street.
+<<else>>
+    A mailbox on a post. W. HOLLIS, in white paint gone yellow.
+    -> Look inside.
+        Circulars. A seed catalogue. A postcard of the city with WINTER WITH ME, MUM? on the back and a phone number.
+    -> Leave it.
+        Her post is her business. It always was.
+<<endif>>
+===
+// ------------------------------------------------------------------ the kitchen
+title: Ch4_Someone_Kitchen
+---
+<<if not $ch4_tea_done>>
+    <<jump Ch4_Tea_Ask>>
+<<elseif not $ch4_told>>
+    <<jump Ch4_Telling>>
+<<else>>
+    Someone: The cups can stay in the sink. She'd say leave them.
+<<endif>>
+===
+title: Ch4_Tea_Ask
+---
+<<if visited("Ch4_Tea_Ask")>>
+    Someone: Kettle?
+<<else>>
+    Someone: Two cups. Two good ones, in a row, or she'd make us start again.
+    Me: You remember that?
+    Someone: I remember everything she said in this kitchen. I just don't say it.
+<<endif>>
+-> Put the kettle on.
+    <<jump Ch4_Tea>>
+-> In a minute.
+    Someone: The kettle's not going anywhere. That's the nice thing about kettles.
+===
+title: Ch4_Tea
+---
+<<start_minigame>>
+<<if $minigame_won>>
+    <<set $ch4_tea_done = true>>
+    Someone: There. The colour of the leaves outside.
+    Someone: Not a second after.
+    <<jump Ch4_Telling>>
+<<else>>
+    Someone: Too strong. She'd pour it on the roses.
+    -> Again.
+        <<jump Ch4_Tea>>
+    -> Let it cool a minute.
+        Someone: Fine. I'll guard the kettle.
+<<endif>>
+===
+title: Ch4_Telling
+---
+You hold the cup with both hands. It gives you something to look at.
+Me: I've got a job.
+Someone: That's good.
+Me: It's a long way away. Overseas.
+Someone: Ah.
+Me: It starts in January. It's for three years, and then probably for longer than that.
+-> I won't be able to come back next autumn.
+    Someone: No.
+-> I don't know when I'll be back.
+    Someone: No. You wouldn't.
+Someone drinks his tea. It's the first time you've ever seen him drink anything.
+Someone: Then we should do it properly.
+Me: Do what properly?
+Someone: Leaving. You've only ever done it badly. Once on a bus with your coat buttoned wrong.
+Me: How do you know my coat was buttoned wrong?
+Someone: Everyone knows. It was a famous coat.
+<<set $ch4_told = true>>
+Someone: The river first. Then I'll walk you to the train.
+===
+title: Ch4_Note
+---
+<<if visited("Ch4_Note")>>
+    Kettle's the noisy one. Two good cups make a conversation. — Wren.
+<<else>>
+    A note folded over the handle of the kettle. The handwriting from the jetty, two years ago.
+    "Gone to my daughter's in the city for the winter. Too many stairs here, she says, and she's right, but don't tell her.
+    Kettle's the noisy one. Tea's where it always was. Two good cups make a conversation.
+    Lights are on the timer. If they're off, the timer's broken, and I'm sorry. — Wren."
+    You read it twice. The note isn't addressed to anybody. It doesn't need to be.
+<<endif>>
+===
+title: Ch4_Tin
+---
+<<if visited("Ch4_Tin")>>
+    The tin with the two names on the lid. One of them is yours.
+    -> Remember.
+        <<jump Mem_Tea>>
+    -> Leave it.
+<<else>>
+    A tea tin on the shelf, dented at one corner.
+    On the lid, in her careful capitals, two names. One of them is yours.
+    The other has been rubbed by so many thumbs you can't read it any more.
+    -> Remember.
+        <<jump Mem_Tea>>
+    -> Put it back.
+<<endif>>
+===
+title: Ch4_Fridge
+---
+<<if visited("Ch4_Fridge")>>
+    The photo on the fridge. Same tree. Same squint.
+<<else>>
+    The fridge door is covered in photographs, held on with magnets shaped like fruit.
+    Grandchildren. A dog. A wedding.
+    And in the middle, sun-bleached, two children under a maple. A young hare with ears too long for the frame, and a fawn with no antlers yet.
+    It's the same photo that's on your bedroom wall. Of course it is. She took it.
+<<endif>>
+===
+title: Ch4_KitchenWindow
+---
+<<if visited("Ch4_KitchenWindow")>>
+    The hill. It fills the window like it was put there on purpose.
+<<else>>
+    The window over the sink faces the hill, square on.
+    A chair is pulled up to it. The cushion has the shape of somebody who sat there a long time.
+<<endif>>
+===
+title: Ch4_Clock
+---
+<<if visited("Ch4_Clock")>>
+    Still stopped at ten to six.
+<<else>>
+    A clock on the wall, stopped at ten to six. About the time the sun goes behind the hill in October.
+<<endif>>
+===
+// ------------------------------------------------------------------ the river
+title: Ch4_Someone_River
+---
+<<if not $ch4_told>>
+    Someone: Tea first. It's too cold for the river without tea.
+<<elseif not $ch4_stones_done>>
+    <<jump Ch4_Stones_Ask>>
+<<else>>
+    Someone: That one went all the way to the bend.
+<<endif>>
+===
+title: Ch4_Stones_Ask
+---
+<<if visited("Ch4_Stones_Ask")>>
+    Someone: Three stones. Make them count.
+<<else>>
+    Someone: It's high this year. Fast. Mind the stones under the surface.
+    Me: Aren't you going to show me first?
+    Someone: You know how.
+<<endif>>
+-> Three stones, then.
+    <<jump Ch4_Stones>>
+-> Not yet.
+    Someone: The river will still be here. I mean that as a comfort.
+===
+title: Ch4_Stones
+---
+<<start_minigame stones_fast>>
+<<if $minigame_won>>
+    <<set $ch4_stones_done = true>>
+    Someone: Low, and let it go late.
+    Me: You used to say that.
+    Someone: Did I? Or did you?
+    He doesn't wait for an answer. He never does.
+<<else>>
+    Someone: The river took those. It's greedy this time of year.
+    -> Again.
+        <<jump Ch4_Stones>>
+    -> Leave it.
+        Someone: All right. Some years the river wins.
+        <<set $ch4_stones_done = true>>
+<<endif>>
+===
+title: Ch4_Water
+---
+<<if visited("Ch4_Water")>>
+    Brown and quick, with a sound like a crowd a long way off.
+<<else>>
+    The river is high, almost to the top of the bank. It carries leaves past faster than you can count them.
+    Two years ago you could see the bottom from here.
+<<endif>>
+===
+// ------------------------------------------------------------------ the station
+title: Ch4_Someone_Station
+---
+<<if not $ch4_told>>
+    Someone: Your train's not for hours. Tea first.
+<<elseif $ch4_goodbye>>
+    Someone: Go on. You'll miss it.
+<<else>>
+    <<jump Ch4_Goodbye>>
+<<endif>>
+===
+title: Ch4_Goodbye
+---
+Someone: I've never been this far before.
+Me: To the station?
+Someone: To the end of anything.
+<<if not $ch4_stones_done>>
+    Someone: We didn't go to the river.
+    Me: Next time.
+    Someone: Next time.
+<<endif>>
+-> Will you be here? Next year, or whenever it is.
+    Someone: I'm always here. That's the trouble with me.
+-> Come with me.
+    <<set $ch4_asked_him = true>>
+    Someone: Where would I sit?
+    Me: I'm serious.
+    Someone: I know. That's why I'm making a joke.
+Me: I'm sorry. For not saying it sooner. For the bus.
+Someone: You were twelve. Twelve-year-olds aren't allowed to do anything properly. It's the law.
+Me: You didn't come to the bus stop.
+Someone: I was at the tree.
+Someone: I'm always at the tree.
+<<train_arrive>>
+The train comes in with its lights on, slower than you want it to.
+Someone: Go on.
+-> Hug him.
+    He's warmer than you expected, and lighter. He smells of leaves and kettle steam.
+    Someone: There. Properly.
+-> Shake his hand.
+    Someone: Very formal.
+    Me: I'm practising for my new job.
+    Someone: Practise on someone else. Come here.
+    He hugs you anyway. He's lighter than you expected.
+<<set $ch4_goodbye = true>>
+<<dialogue_complete>>
+===
+title: Ch4_Departures
+---
+<<if visited("Ch4_Departures")>>
+    One train left tonight. Yours.
+<<else>>
+    The departures board flickers. Most of the lines are blank.
+    The last one is yours. ON TIME, it says, as though that were good news.
+<<endif>>
+===
+title: Ch4_StationBench
+---
+<<if visited("Ch4_StationBench")>>
+    Someone has carved two letters into the arm, a long time ago, and painted over them.
+<<else>>
+    A cold bench under the only lamp. You sit for a minute.
+    The platform is so quiet you can hear the lamp humming.
+<<endif>>
+===
+title: Ch4_Train
+---
+<<if not $chapter_finished>>
+    <<if not $ch4_told>>
+        Too early. The train is hours away, and you haven't had tea.
+    <<else>>
+        Not yet. Not without saying goodbye.
+    <<endif>>
+<<else>>
+    You find a seat by the window.
+    Through the glass there is your own face, and behind your face the platform, and on the platform the lamp.
+    Under the lamp, maybe, a shape. You put your hand flat on the glass.
+    <<train_leave>>
+    The lamp gets smaller. Then the station. Then the valley.
+    You don't look away until there's nothing left to look at.
+    <<depart>>
+<<endif>>
+===
+// ------------------------------------------------------------------ the bedroom
+title: Ch4_Bed
+---
+<<if not $chapter_finished>>
+    <<if $ch4_told>>
+        Your bag's packed. There's still the train. There's still him.
+    <<else>>
+        The valley's dark tonight. You won't sleep until you know why.
+    <<endif>>
+<<else>>
+    One more night in the room you grew up in. Then the morning train, and the next one, and the plane.
+    <<sleep>>
+<<endif>>
+===
+title: Ch4_Window
+---
+<<if visited("Ch4_Window")>>
+    The hill, the valley, the dark where the lights used to be.
+<<else>>
+    You look for the lit house out of habit, before you remember.
+    It's the first time the view has had a hole in it.
+<<endif>>
+===
+title: Ch4_Photo
+---
+<<if visited("Ch4_Photo")>>
+    Two children under a tree. She told you to smile like you'd been told a secret.
+    -> Remember.
+        <<jump Mem_Photo>>
+    -> Not tonight.
+<<else>>
+    The photo of the two of you under the maple. Wren took it. You know that now.
+    -> Remember.
+        <<jump Mem_Photo>>
+    -> Leave it.
+<<endif>>
+===
+title: Ch4_Drawing
+---
+<<if visited("Ch4_Drawing")>>
+    OUR TREE. And the house, if you look. Three windows lit.
+    -> Remember.
+        <<jump Mem_Drawing>>
+    -> Leave it.
+<<else>>
+    The drawing. You've looked at it a hundred times and only ever seen the tree.
+    There's a house at the bottom of the page, small, with three yellow windows.
+    -> Remember.
+        <<jump Mem_Drawing>>
+    -> Leave it.
+<<endif>>
+===
+title: Ch4_Ticket
+---
+<<if visited("Ch4_Ticket")>>
+    Three years of the same bus. You'll need a different kind of ticket now.
+<<else>>
+    The old bus ticket. Beside it, today's. And beside that, the one for the train.
+    -> Remember the first bus.
+        <<jump Mem_BusStop>>
+    -> Leave them.
+<<endif>>
+===
+title: Ch4_Leaf
+---
+<<if visited("Ch4_Leaf")>>
+    The leaf in the book. Leaves keep better than people do, she said.
+    -> Remember.
+        <<jump Mem_Leaf>>
+    -> Leave it.
+<<else>>
+    The pressed leaf, three autumns flat. The book it's in is a dictionary. You never wondered whose.
+    -> Remember.
+        <<jump Mem_Leaf>>
+    -> Leave it.
+<<endif>>
+===
+title: Ch4_Stone
+---
+<<if visited("Ch4_Stone")>>
+    The flat stone. It'll fit in a suitcase.
+    -> Remember.
+        <<jump Mem_Stone>>
+    -> Leave it.
+<<else>>
+    The skipping stone on the sill. You'll take it with you. You decide that without deciding it.
+    -> Remember.
+        <<jump Mem_Stone>>
+    -> Leave it.
+<<endif>>
+===
+title: Ch4_Map
+---
+<<if visited("Ch4_Map")>>
+    The map. You draw the roads. I'll draw the tree.
+    -> Remember.
+        <<jump Mem_Map>>
+    -> Leave it.
+<<else>>
+    The map Someone gave you last year, pinned to the wall.
+    On the back, faint, in a child's hand: a poster for a school play you never went to.
+    You know this paper. You've drawn on it before.
+    -> Remember.
+        <<jump Mem_Map>>
+    -> Leave it.
+<<endif>>
+===

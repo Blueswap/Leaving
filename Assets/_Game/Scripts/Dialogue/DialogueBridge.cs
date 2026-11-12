@@ -30,6 +30,8 @@ namespace Leaving.Dialogue
             runner.AddCommandHandler("dialogue_complete", (Action)MarkDialogueComplete);
             runner.AddCommandHandler("skip_minigame", (Action)SkipMinigame);
             runner.AddCommandHandler("sleep", (Action)Sleep);
+            // Chapters 4 and 5 end on the train rather than in bed; leaving works the same way as sleeping.
+            runner.AddCommandHandler("depart", (Action)Sleep);
             runner.onDialogueStart.AddListener(HandleDialogueStart);
             runner.onDialogueComplete.AddListener(HandleDialogueComplete);
         }

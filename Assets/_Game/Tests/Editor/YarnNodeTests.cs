@@ -50,6 +50,8 @@ namespace Leaving.Tests
         [TestCase("Assets/_Game/Scenes/Chapter1.unity")]
         [TestCase("Assets/_Game/Scenes/Chapter2.unity")]
         [TestCase("Assets/_Game/Scenes/Chapter3.unity")]
+        [TestCase("Assets/_Game/Scenes/Chapter4.unity")]
+        [TestCase("Assets/_Game/Scenes/Chapter5.unity")]
         public void Interactables_NameExistingYarnNodes(string scenePath)
         {
             var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath);
@@ -104,7 +106,7 @@ namespace Leaving.Tests
                     Assert.Greater(sleep, otherwise, $"{name} does not sleep in the finished branch.");
                 }
             }
-            Assert.AreEqual(3, beds, "Each of the three chapters has one bed node.");
+            Assert.AreEqual(5, beds, "Each of the five chapters has one bed node.");
         }
     }
 }

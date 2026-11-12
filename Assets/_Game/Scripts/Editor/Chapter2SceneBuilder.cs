@@ -59,6 +59,12 @@ namespace Leaving.EditorTools
             AddEstablishingShot(new Vector3(0f, 6f, -24f), new Vector3(8f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(BankX + 5f, BankHeight(6f) + 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
 
+            AudioKit.AddAmbience(path.transform, AudioKit.Wind(), 0.4f);
+            AudioKit.AddAmbience(bank.transform, AudioKit.River(), 0.5f);
+            AudioKit.AddAmbience(bridge.transform, AudioKit.River(), 0.4f);
+            AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);
+            AudioKit.AddMusic(rig, AudioKit.MusicRiver(), 0.3f);
+
             // Stone-skipping on its own side-on stretch of river, shown only while it runs.
             const float throwLocalX = 4.6f;
             StoneSkippingConfig stoneConfig = EnsureStoneConfig();
@@ -69,6 +75,7 @@ namespace Leaving.EditorTools
             // The fader was added before the HUD; it must stay on top of it.
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
 
+            CharacterKit.TintCharacters(new Color(1f, 0.95f, 0.88f));
             FinishScene(scene, ScenePath);
             AddToBuildSettingsAfter(ScenePath, Chapter1ScenePath);
         }

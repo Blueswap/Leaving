@@ -15,6 +15,12 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Chapter3.unity
     guid: 16ae43cfe71510449b0a06d91a1af4f9
   - enabled: 1
+    path: Assets/_Game/Scenes/Chapter4.unity
+    guid: 04824090fe8542344ac621a14a81aca4
+  - enabled: 1
+    path: Assets/_Game/Scenes/Chapter5.unity
+    guid: 1d91ab1744bcf9c49800afadb2c5e483
+  - enabled: 1
     path: Assets/Scenes/GetStarted_Scene.unity
     guid: 6888813f2bd9e4521b9b1343abf0c60f
   - enabled: 1

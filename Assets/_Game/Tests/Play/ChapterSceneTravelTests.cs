@@ -24,7 +24,9 @@ namespace Leaving.Tests
         {
             "Assets/_Game/Scenes/Chapter1.unity",
             "Assets/_Game/Scenes/Chapter2.unity",
-            Chapter3
+            Chapter3,
+            "Assets/_Game/Scenes/Chapter4.unity",
+            "Assets/_Game/Scenes/Chapter5.unity"
         };
 
         AreaManager manager;

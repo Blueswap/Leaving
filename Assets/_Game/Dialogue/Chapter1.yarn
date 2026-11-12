@@ -327,6 +327,10 @@ title: Ch1_Photo
 ---
 <<if visited("Ch1_Photo")>>
     Two children under a tree. Squinting into the sun.
+    Someone was behind the camera. A woman's voice, telling you to stand closer.
+    -> Try to remember.
+        <<jump Mem_Photo>>
+    -> Leave it.
 <<else>>
     A photo of two children under the maple.
     You don't remember who took it. You remember the day.
@@ -337,6 +341,10 @@ title: Ch1_Drawing
 ---
 <<if visited("Ch1_Drawing")>>
     A red blob on a stick. It's a tree. You were told so at the time.
+    At the bottom, a little house with three yellow windows. You'd forgotten the house.
+    -> Remember.
+        <<jump Mem_Drawing>>
+    -> Leave it.
 <<else>>
     A drawing Someone gave you years ago. A red blob on a stick.
     Underneath, in careful letters, it says OUR TREE.

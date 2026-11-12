@@ -44,6 +44,7 @@ namespace Leaving.EditorTools
         public DialogueBridge Bridge;
         public AreaManager Areas;
         public ChapterTransition Transition;
+        public SetPieceCommands SetPieces;
     }
 
     /// <summary>
@@ -110,8 +111,7 @@ namespace Leaving.EditorTools
         {
             var player = new GameObject("Player");
             player.transform.position = position;
-            SpriteRenderer playerSprite = AddSprite(player.transform, "Sprite",
-                EnsureSprite("Characters/Player", 128, 256, 146f, (u, v) => PaintCharacter(u, v, PlayerPalette)));
+            CharacterKit.Rig hare = CharacterKit.BuildHare(player.transform);
             var catchZoneObject = new GameObject("CatchZone");
             catchZoneObject.transform.SetParent(player.transform, false);
             catchZoneObject.transform.localPosition = new Vector3(0.35f, 0f, 0f);
@@ -125,14 +125,12 @@ namespace Leaving.EditorTools
 
             var movement = player.AddComponent<PlayerMovement>();
             Set(movement, "actions", input);
-            Set(movement, "sprite", playerSprite);
+            Set(movement, "rig", hare.Root);
             Set(movement, "forwardAnchor", catchZoneObject.transform);
 
-            var animator = playerSprite.gameObject.AddComponent<Animator>();
-            animator.runtimeAnimatorController = EnsurePlayerAnimator();
             var animation = player.AddComponent<PlayerAnimation>();
             Set(animation, "movement", movement);
-            Set(animation, "animator", animator);
+            Set(animation, "animator", hare.Animator);
 
             return new PlayerRig { Root = player, Movement = movement, CatchZone = catchZone, CameraTarget = cameraTarget.transform };
         }
@@ -437,10 +435,11 @@ namespace Leaving.EditorTools
                 EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f)));
 
             // Someone stands beside the player for the throw, facing the river.
-            SpriteRenderer someone = AddSprite(set, "Someone",
-                EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette)));
+            var someone = new GameObject("Someone");
+            someone.transform.SetParent(set, false);
             someone.transform.localPosition = new Vector3(demoOffset, 0f, 0f);
-            someone.gameObject.AddComponent<Animator>().runtimeAnimatorController = EnsureCompanionAnimator();
+            // Sorted behind the player, who stands just in front of him.
+            CharacterKit.BuildDeer(someone.transform, 0);
 
             var throwSpot = new GameObject("ThrowSpot").transform;
             throwSpot.SetParent(set, false);
@@ -662,11 +661,10 @@ namespace Leaving.EditorTools
             var companion = new GameObject("Companion");
             companion.transform.SetParent(parent, false);
             companion.transform.localPosition = localPosition;
-            SpriteRenderer companionSprite = AddSprite(companion.transform, "Sprite",
-                EnsureSprite("Characters/Companion", 128, 256, 146f, (u, v) => PaintCharacter(u, v, CompanionPalette)));
-            companionSprite.flipX = true;
-            companionSprite.gameObject.AddComponent<Animator>().runtimeAnimatorController = EnsureCompanionAnimator();
-            return AddInteractable(companion, "Talk", node, 1f, 2f);
+            CharacterKit.Rig deer = CharacterKit.BuildDeer(companion.transform);
+            // Facing left, towards whoever comes up the path.
+            deer.Root.localScale = new Vector3(-1f, 1f, 1f);
+            return AddInteractable(companion, "Talk", node, 1f, 2.3f);
         }
 
         /// <summary>A maple of primitives, its trunk base at the given position.</summary>
@@ -745,12 +743,48 @@ namespace Leaving.EditorTools
             Set(transition, "fader", fader);
             Set(transition, "actions", input);
             Set(bridge, "transition", transition);
+            SetPieceCommands setPieces = BuildSetPieces(bridge);
 
             return new ChapterRig
             {
                 Player = player, Follow = follow, Chapter = chapter, Controller = controller,
-                Canvas = canvas, Bridge = bridge, Areas = manager, Transition = transition
+                Canvas = canvas, Bridge = bridge, Areas = manager, Transition = transition, SetPieces = setPieces
             };
+        }
+
+        /// <summary>
+        /// The Yarn set-piece commands, with the memory tint: a warm vignette on its own canvas, drawn under the
+        /// dialogue and HUD so lines stay readable while a memory plays.
+        /// </summary>
+        internal static SetPieceCommands BuildSetPieces(DialogueBridge bridge)
+        {
+            var canvasObject = new GameObject("Memory Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -10;
+            var group = canvasObject.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            Sprite vignette = EnsureSprite("UI/MemoryVignette", 320, 180, 100f, PaintMemoryVignette);
+            Image tint = AddImage(canvasObject.transform, "Tint", vignette, Color.white, Vector2.zero, Vector2.zero);
+            tint.raycastTarget = false;
+            Stretch(tint.rectTransform);
+
+            var commands = bridge.gameObject.AddComponent<SetPieceCommands>();
+            Set(commands, "runner", bridge.GetComponentInChildren<DialogueRunner>(true));
+            Set(commands, "memoryTint", group);
+            return commands;
+        }
+
+        /// <summary>Sepia wash, light in the middle and deeper at the edges, like an old photograph.</summary>
+        internal static Color PaintMemoryVignette(float u, float v)
+        {
+            float dx = (u - 0.5f) * 1.6f, dy = (v - 0.5f) * 1.2f;
+            float edge = Ramp(0.35f, 0.95f, Mathf.Sqrt(dx * dx + dy * dy));
+            float grain = (Noise(u, v, 160, 90, 7) - 0.5f) * 0.05f;
+            float dim = 1f - edge * 0.6f;
+            return new Color((0.55f + grain) * dim, (0.38f + grain) * dim, (0.22f + grain) * dim, 0.22f + edge * 0.55f);
         }
 
         /// <summary>A black image over the whole screen with a card line in the middle, invisible until a fade.</summary>
@@ -820,7 +854,7 @@ namespace Leaving.EditorTools
         internal const float BedroomArrivalX = 4f;
 
         /// <summary>Keepsakes that join the bedroom as the story goes on. The photo, drawing and ticket are always there.</summary>
-        internal enum Keepsake { Leaf, Stone }
+        internal enum Keepsake { Leaf, Stone, Map }
 
         /// <summary>
         /// The player's bedroom as an area: bed, window, keepsakes, desk lamp and door. Yarn nodes are named from the
@@ -830,7 +864,9 @@ namespace Leaving.EditorTools
         internal static Area AddBedroom(Transform parent, float originX, string prefix, Color night, params Keepsake[] keepsakes)
         {
             const float wallZ = 3.3f;
-            Area room = AddArea(parent, "Bedroom", "Home", originX, -6f, 6f);
+            bool hasMap = Array.IndexOf(keepsakes, Keepsake.Map) >= 0;
+            // The map hangs left of the bed, so the room reaches a little further that way when it is there.
+            Area room = AddArea(parent, "Bedroom", "Home", originX, hasMap ? -7.4f : -6f, 6f);
             Transform area = room.transform;
 
             Material floor = EnsureMaterial("FloorWood", new Color(0.52f, 0.38f, 0.27f));
@@ -915,6 +951,16 @@ namespace Leaving.EditorTools
                 AddPrimitive(leaf.transform, "Book", PrimitiveType.Cube, new Vector3(0.1f, 1.7f, wallZ - 0.2f), new Vector3(0.5f, 0.12f, 0.35f),
                     EnsureMaterial("BookCover", new Color(0.36f, 0.30f, 0.42f)));
                 AddPrimitive(leaf.transform, "PressedLeaf", PrimitiveType.Sphere, new Vector3(0.3f, 1.7f, wallZ - 0.38f), new Vector3(0.2f, 0.02f, 0.15f), orange);
+            }
+
+            if (hasMap)
+            {
+                GameObject map = AddSpot(area, "Map", -6.7f, 0f, "Look", prefix + "_Map", 0.5f, 2.8f);
+                // The children's map, pinned to the wall: a pale sheet with a pencil route and a red tree.
+                AddPrimitive(map.transform, "Sheet", PrimitiveType.Cube, new Vector3(0f, 2.2f, wallZ - 0.02f), new Vector3(0.9f, 0.65f, 0.02f), paper);
+                AddPrimitive(map.transform, "Route", PrimitiveType.Cube, new Vector3(-0.05f, 2.12f, wallZ - 0.04f), new Vector3(0.6f, 0.02f, 0.01f),
+                    EnsureMaterial("DarkMetal", new Color(0.20f, 0.21f, 0.24f)));
+                AddPrimitive(map.transform, "Tree", PrimitiveType.Sphere, new Vector3(0.28f, 2.3f, wallZ - 0.04f), new Vector3(0.22f, 0.2f, 0.01f), red);
             }
 
             return room;

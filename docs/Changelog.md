@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Added
 
+- `docs/Story.md`: the full story of the game, chapter by chapter, with the sub-plot of Wren Hollis (the woman who kept the lights on), the memories told out of order, and what each keepsake and minigame means.
+- Chapter 4, the house with the lights (**Leaving > Build > Chapter 4 Scene**): Wren's lane, her kitchen, the river, the station and the bedroom. Tea-steeping for two is the chapter's minigame; stone-skipping returns on a high, fast river with three stones and no demonstration (`StoneSkipping_Ch4`, started as `stones_fast`). The chapter ends on the train after the goodbye on the platform, with the card "The next autumn".
+- Chapter 5, the second cup (**Leaving > Build > Chapter 5 Scene**): the hill with nobody under the maple and a fallen limb, Wren's dark kitchen with her daughter's card and Wren's letter, tea alone (`tea_alone` numbers as the default), the light switches, the station and the bedroom. Ends on the train with "To be continued" until the epilogue exists.
+- `Chapter4.yarn`, `Chapter5.yarn` and `Memories.yarn`: seven memories of childhood (`Mem_Photo`, `Mem_Drawing`, `Mem_Leaf`, `Mem_Stone`, `Mem_BusStop`, `Mem_Tea`, `Mem_Map`), opened from keepsakes in any order.
+- Yarn commands: `<<depart>>` (ends the chapter from the train, like `<<sleep>>`), `<<memory on|off>>` (warm vignette and music box while a memory plays), `<<train_arrive>>`, `<<train_leave>>`, `<<lights_on>>`, `<<wait_seconds n>>`. `SetPieceCommands`, `StationTrain` and `HouseLights` run them.
+- The map keepsake on the bedroom wall from Chapter 4.
+- Ambient sound and music in every chapter, synthesised by `AudioKit` into `Audio/Ambient`, `Audio/Music` and `Audio/SFX`: wind, river, street, room, kitchen and station loops, a train rumble, a piece of music per chapter and a music box for memories. **Leaving > Build > Audio** makes any missing clip; replace a WAV with a recorded one of the same name to swap it.
+- The characters are animals, as cut-out rigs (`CharacterKit`): the narrator is a hare in a navy coat and mustard scarf, Someone a young deer in a rust sweater with a band of leaves. Painted parts on a joint hierarchy; the hare has Idle, Walk, Jump and Fall clips, the deer a still Idle with an ear flick, tail twitch and blink. Each chapter tints them to its light. **Leaving > Build > Repaint Characters** and **Leaving > Character Preview**.
+- `docs/ArtDirection.md`: the art direction, the techniques taken from the reference and what stays our own, the characters and the chapter palettes.
+- Tests: the scene structure, Yarn nodes and bed flow cover Chapters 4 and 5; `DepartureTests` checks the train refuses before the chapter is finished and leaves for the next chapter after.
+
 - Stone-skipping in Chapter 2. Someone shows one throw; the player aims with up/down, holds interact for power and throws five stones along the river. A rock, drifting driftwood and a sunken branch can stop a stone. Win at 12 total skips or 4 in one throw; a loss offers a retry. Chapter 2's stone-skipping conversation uses it in place of the placeholder.
 - A fixed throw camera, framing the player, Someone and the river, that the view cuts to behind the fade (`Data/CameraBlends.asset`). A HUD with stones, skips, a power bar and an angle gauge; an aim line from where the stone leaves.
 - Tests for the skip and path rules, the stone's flight, the minigame, and the minigame in the built Chapter 2.
@@ -19,6 +30,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Changed
 
+- Chapter 3's bed now leads to Chapter 4 with no card.
+- `PlayerMovement` turns a character rig by mirroring its scale (`rig`), instead of flipping a single sprite. The old placeholder sprites and clips in `Art/Sprites/Characters/` and `Art/Animations/Player|Companion/` are no longer used.
+- Chapters 1 to 3 carry the sub-plot: the photo and drawing hint at the woman behind the camera; a flask and two cups "For the two on the hill. — W." wait on the Chapter 2 jetty, with a new topic for Someone; in Chapter 3 the mailbox on the old street gives back the name W. HOLLIS, the gate and Someone's house topic follow it, and later looks at keepsakes offer their memories.
 - Stone-skipping plays on a side-on river shown only during the minigame. Behind the fade, the player and Someone stand on the bank at the left and the water runs to the right, cut open so the rock, the sunken branch under the surface and the floating driftwood all show in profile. The last throw's result holds for a moment, then the fade brings the player back to where they stood on the river bank.
 
 - A minigame can keep the player still (`MinigameBase.PlayerCanMove`); stone-skipping does, leaf-catching does not.

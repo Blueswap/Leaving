@@ -1,0 +1,662 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using static Leaving.EditorTools.SceneKit;
+
+namespace Leaving.EditorTools
+{
+    /// <summary>
+    /// Cut-out characters: each one is a set of painted parts (legs, body, arms, head, ears, scarf, tail) on a
+    /// hierarchy of joints, animated by rotating and lifting the joints. Because every frame uses the same parts,
+    /// the character never changes shape between frames.
+    ///
+    /// The narrator is a hare in a navy coat and mustard scarf; Someone is a young deer, no antlers, in a rust
+    /// sweater with a band of leaves. Art direction: flat colour, two tones per shape (a darker crescent on the
+    /// lower back edge), small dark accents, no outlines. See docs/ArtDirection.md.
+    ///
+    /// Parts and clips are generated once and kept, like every other generated asset. To repaint, use
+    /// Leaving > Build > Repaint Characters, which deletes them and rebuilds every chapter.
+    /// </summary>
+    internal static class CharacterKit
+    {
+        const float PixelsPerUnit = 400f;
+        const string SpriteFolder = "Characters/Rig";
+        const string AnimationFolder = Root + "/Art/Animations";
+
+        // ---------------------------------------------------------------- palettes
+
+        struct Palette
+        {
+            public Color Fur, FurShade, Cream, Inner, Cloth, ClothShade, Accent, AccentShade, Dark, Nose;
+        }
+
+        static readonly Palette Hare = new Palette
+        {
+            Fur = new Color(0.80f, 0.64f, 0.47f), FurShade = new Color(0.64f, 0.48f, 0.34f),
+            Cream = new Color(0.96f, 0.90f, 0.79f), Inner = new Color(0.93f, 0.68f, 0.64f),
+            Cloth = new Color(0.25f, 0.34f, 0.50f), ClothShade = new Color(0.18f, 0.25f, 0.39f),
+            Accent = new Color(0.92f, 0.70f, 0.24f), AccentShade = new Color(0.76f, 0.54f, 0.16f),
+            Dark = new Color(0.13f, 0.10f, 0.10f), Nose = new Color(0.82f, 0.47f, 0.47f)
+        };
+
+        static readonly Palette Deer = new Palette
+        {
+            Fur = new Color(0.68f, 0.44f, 0.27f), FurShade = new Color(0.53f, 0.32f, 0.19f),
+            Cream = new Color(0.95f, 0.87f, 0.73f), Inner = new Color(0.86f, 0.62f, 0.52f),
+            Cloth = new Color(0.72f, 0.31f, 0.21f), ClothShade = new Color(0.57f, 0.23f, 0.16f),
+            Accent = new Color(0.95f, 0.86f, 0.66f), AccentShade = new Color(0.86f, 0.74f, 0.52f),
+            Dark = new Color(0.14f, 0.10f, 0.09f), Nose = new Color(0.12f, 0.09f, 0.09f)
+        };
+
+        // ---------------------------------------------------------------- shapes (all in part units)
+
+        static bool Ellipse(Vector2 p, float cx, float cy, float rx, float ry)
+        {
+            float dx = (p.x - cx) / rx, dy = (p.y - cy) / ry;
+            return dx * dx + dy * dy <= 1f;
+        }
+
+        static bool Capsule(Vector2 p, float ax, float ay, float bx, float by, float r)
+        {
+            var a = new Vector2(ax, ay);
+            Vector2 ab = new Vector2(bx, by) - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return (p - (a + ab * t)).sqrMagnitude <= r * r;
+        }
+
+        /// <summary>A capsule whose radius goes from ra at a to rb at b.</summary>
+        static bool Taper(Vector2 p, float ax, float ay, float bx, float by, float ra, float rb)
+        {
+            var a = new Vector2(ax, ay);
+            Vector2 ab = new Vector2(bx, by) - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            float r = Mathf.Lerp(ra, rb, t);
+            return (p - (a + ab * t)).sqrMagnitude <= r * r;
+        }
+
+        static bool RoundBox(Vector2 p, float cx, float cy, float hw, float hh, float r)
+        {
+            float qx = Mathf.Abs(p.x - cx) - hw + r, qy = Mathf.Abs(p.y - cy) - hh + r;
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            return outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - r <= 0f;
+        }
+
+        /// <summary>
+        /// Two-tone fill: the base colour, with a darker crescent where the shape's lower back edge is, as if lit
+        /// from the upper front.
+        /// </summary>
+        static Color Tone(Vector2 p, Func<Vector2, bool> shape, Color fill, Color shade, Color under, float depth = 0.028f)
+        {
+            if (!shape(p))
+                return under;
+            return shape(p + new Vector2(-depth, -depth * 1.2f)) ? fill : shade;
+        }
+
+        static Color Over(Color under, bool inside, Color colour) => inside ? colour : under;
+
+        // ---------------------------------------------------------------- parts
+
+        /// <summary>A painted part: its size in units, its pivot (the joint) and how to paint it.</summary>
+        sealed class Part
+        {
+            public string Name;
+            public float Width, Height;
+            public Vector2 Pivot;
+            public Func<Vector2, Color> Paint;
+            public Vector2 PivotUnits => new Vector2(Pivot.x * Width, Pivot.y * Height);
+        }
+
+        static Sprite EnsurePart(string character, Part part)
+        {
+            string path = $"{Root}/Art/Sprites/{SpriteFolder}/{character}_{part.Name}.png";
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                int width = Mathf.CeilToInt(part.Width * PixelsPerUnit), height = Mathf.CeilToInt(part.Height * PixelsPerUnit);
+                WritePng(path, width, height, (u, v) => part.Paint(new Vector2(u * part.Width, v * part.Height)));
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = PixelsPerUnit;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = part.Pivot;
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        // ---------------------------------------------------------------- the hare
+
+        static List<Part> HareParts(Palette c)
+        {
+            var parts = new List<Part>();
+            Color clear = Color.clear;
+
+            Color Leg(Vector2 p)
+            {
+                // Long hind leg: thigh into shin, and the big hare foot pointing forward.
+                Color col = Tone(p, q => Taper(q, 0.15f, 0.56f, 0.14f, 0.12f, 0.085f, 0.055f), c.Fur, c.FurShade, clear);
+                col = Tone(p, q => Ellipse(q, 0.21f, 0.055f, 0.15f, 0.055f), c.Fur, c.FurShade, col, 0.02f);
+                col = Over(col, Ellipse(p, 0.32f, 0.05f, 0.04f, 0.03f), c.Cream);
+                return col;
+            }
+            parts.Add(new Part { Name = "Leg", Width = 0.38f, Height = 0.64f, Pivot = new Vector2(0.15f / 0.38f, 0.56f / 0.64f), Paint = Leg });
+
+            Color Torso(Vector2 p)
+            {
+                // A short duffel coat: rounded, wider at the hem, with toggles and a hem line.
+                bool Coat(Vector2 q) => RoundBox(q, 0.28f, 0.30f, 0.20f, 0.27f, 0.14f) || Ellipse(q, 0.28f, 0.12f, 0.24f, 0.12f);
+                Color col = Tone(p, Coat, c.Cloth, c.ClothShade, clear, 0.04f);
+                if (Coat(p))
+                {
+                    col = Over(col, Mathf.Abs(p.y - 0.06f) < 0.012f, c.ClothShade);
+                    col = Over(col, RoundBox(p, 0.38f, 0.36f, 0.028f, 0.012f, 0.01f) || RoundBox(p, 0.38f, 0.24f, 0.028f, 0.012f, 0.01f), c.Accent);
+                }
+                return col;
+            }
+            parts.Add(new Part { Name = "Torso", Width = 0.56f, Height = 0.62f, Pivot = new Vector2(0.5f, 0.08f), Paint = Torso });
+
+            Color Arm(Vector2 p)
+            {
+                Color col = Tone(p, q => Taper(q, 0.11f, 0.40f, 0.12f, 0.13f, 0.07f, 0.06f), c.Cloth, c.ClothShade, clear, 0.03f);
+                col = Over(col, Mathf.Abs(p.y - 0.135f) < 0.012f && Capsule(p, 0.11f, 0.4f, 0.12f, 0.13f, 0.06f), c.ClothShade);
+                col = Tone(p, q => Ellipse(q, 0.125f, 0.075f, 0.055f, 0.06f), c.Fur, c.FurShade, col, 0.018f);
+                return col;
+            }
+            parts.Add(new Part { Name = "Arm", Width = 0.24f, Height = 0.46f, Pivot = new Vector2(0.11f / 0.24f, 0.40f / 0.46f), Paint = Arm });
+
+            Color Head(Vector2 p)
+            {
+                // Round skull, a soft muzzle forward, a cheek ruff behind.
+                bool Skull(Vector2 q) => Ellipse(q, 0.24f, 0.22f, 0.19f, 0.17f) || Ellipse(q, 0.37f, 0.16f, 0.12f, 0.1f);
+                Color col = Tone(p, Skull, c.Fur, c.FurShade, clear, 0.035f);
+                col = Over(col, Ellipse(p, 0.40f, 0.14f, 0.09f, 0.065f), c.Cream);
+                col = Over(col, Ellipse(p, 0.16f, 0.12f, 0.08f, 0.06f) && Skull(p), c.Cream);
+                col = Over(col, Ellipse(p, 0.49f, 0.175f, 0.024f, 0.02f), c.Nose);
+                // Eye: dark, with a glint. The lid covers it on a blink.
+                col = Over(col, Ellipse(p, 0.33f, 0.255f, 0.034f, 0.04f), c.Dark);
+                col = Over(col, Ellipse(p, 0.342f, 0.27f, 0.011f, 0.012f), Color.white);
+                // A small mouth line under the nose.
+                col = Over(col, Capsule(p, 0.47f, 0.13f, 0.44f, 0.115f, 0.006f), c.FurShade);
+                return col;
+            }
+            parts.Add(new Part { Name = "Head", Width = 0.56f, Height = 0.44f, Pivot = new Vector2(0.22f / 0.56f, 0.06f / 0.44f), Paint = Head });
+
+            Color Ear(Vector2 p)
+            {
+                Color col = Tone(p, q => Ellipse(q, 0.08f, 0.30f, 0.068f, 0.29f), c.Fur, c.FurShade, clear, 0.025f);
+                col = Over(col, Ellipse(p, 0.088f, 0.32f, 0.032f, 0.22f), c.Inner);
+                // Dark tips, like a real hare's.
+                col = Over(col, Ellipse(p, 0.08f, 0.30f, 0.068f, 0.29f) && p.y > 0.53f, c.Dark);
+                return col;
+            }
+            parts.Add(new Part { Name = "Ear", Width = 0.16f, Height = 0.60f, Pivot = new Vector2(0.5f, 0.03f), Paint = Ear });
+
+            parts.Add(new Part
+            {
+                Name = "Lid", Width = 0.1f, Height = 0.1f, Pivot = new Vector2(0.5f, 0.5f),
+                Paint = p => Over(Over(Color.clear, Ellipse(p, 0.05f, 0.05f, 0.042f, 0.046f), c.FurShade),
+                    Capsule(p, 0.015f, 0.035f, 0.085f, 0.035f, 0.007f), c.Dark)
+            });
+
+            Color Scarf(Vector2 p)
+            {
+                bool Wrap(Vector2 q) => RoundBox(q, 0.17f, 0.10f, 0.16f, 0.06f, 0.05f);
+                Color col = Tone(p, Wrap, c.Accent, c.AccentShade, clear, 0.02f);
+                // Knitted ribs.
+                if (Wrap(p) && Mathf.Repeat(p.x * 28f, 1f) < 0.22f)
+                    col = c.AccentShade;
+                return col;
+            }
+            parts.Add(new Part { Name = "Scarf", Width = 0.34f, Height = 0.2f, Pivot = new Vector2(0.5f, 0.5f), Paint = Scarf });
+
+            Color ScarfTail(Vector2 p)
+            {
+                bool Tail(Vector2 q) => RoundBox(q, 0.06f, 0.17f, 0.045f, 0.16f, 0.03f);
+                Color col = Tone(p, Tail, c.Accent, c.AccentShade, clear, 0.015f);
+                if (Tail(p) && (Mathf.Abs(p.y - 0.09f) < 0.015f || Mathf.Abs(p.y - 0.16f) < 0.015f))
+                    col = c.Cloth;
+                if (Tail(p) && p.y < 0.03f && Mathf.Repeat(p.x * 40f, 1f) < 0.5f)
+                    col = c.AccentShade;
+                return col;
+            }
+            parts.Add(new Part { Name = "ScarfTail", Width = 0.12f, Height = 0.34f, Pivot = new Vector2(0.5f, 0.95f), Paint = ScarfTail });
+
+            parts.Add(new Part
+            {
+                Name = "Tail", Width = 0.18f, Height = 0.18f, Pivot = new Vector2(0.5f, 0.5f),
+                Paint = p => Tone(p, q => Ellipse(q, 0.09f, 0.09f, 0.075f, 0.07f), c.Cream, new Color(0.84f, 0.78f, 0.68f), Color.clear, 0.02f)
+            });
+            return parts;
+        }
+
+        // ---------------------------------------------------------------- the deer
+
+        static List<Part> DeerParts(Palette c)
+        {
+            var parts = new List<Part>();
+            Color clear = Color.clear;
+
+            Color Leg(Vector2 p)
+            {
+                Color col = Tone(p, q => Taper(q, 0.09f, 0.74f, 0.09f, 0.08f, 0.06f, 0.035f), c.Fur, c.FurShade, clear, 0.02f);
+                col = Over(col, RoundBox(p, 0.1f, 0.04f, 0.045f, 0.04f, 0.015f), c.Dark);
+                return col;
+            }
+            parts.Add(new Part { Name = "Leg", Width = 0.2f, Height = 0.8f, Pivot = new Vector2(0.45f, 0.74f / 0.8f), Paint = Leg });
+
+            Color Torso(Vector2 p)
+            {
+                // A loose sweater, ribbed at the hem, with a band of small leaves across the chest.
+                bool Knit(Vector2 q) => RoundBox(q, 0.25f, 0.30f, 0.19f, 0.28f, 0.12f);
+                Color col = Tone(p, Knit, c.Cloth, c.ClothShade, clear, 0.04f);
+                if (!Knit(p))
+                    return col;
+                if (p.y < 0.07f && Mathf.Repeat(p.x * 30f, 1f) < 0.3f)
+                    col = c.ClothShade;
+                if (Mathf.Abs(p.y - 0.36f) < 0.055f)
+                {
+                    float cell = Mathf.Repeat(p.x, 0.08f) - 0.04f, dy = p.y - 0.36f;
+                    bool leaf = Mathf.Abs(cell) / 0.028f + Mathf.Abs(dy) / 0.04f <= 1f;
+                    col = leaf ? c.Accent : col;
+                }
+                if (Mathf.Abs(p.y - 0.29f) < 0.008f || Mathf.Abs(p.y - 0.43f) < 0.008f)
+                    col = c.AccentShade;
+                return col;
+            }
+            parts.Add(new Part { Name = "Torso", Width = 0.5f, Height = 0.62f, Pivot = new Vector2(0.5f, 0.06f), Paint = Torso });
+
+            Color Arm(Vector2 p)
+            {
+                Color col = Tone(p, q => Taper(q, 0.1f, 0.44f, 0.11f, 0.1f, 0.065f, 0.055f), c.Cloth, c.ClothShade, clear, 0.03f);
+                col = Over(col, Mathf.Abs(p.y - 0.11f) < 0.014f && Capsule(p, 0.1f, 0.44f, 0.11f, 0.1f, 0.06f), c.ClothShade);
+                col = Over(col, Ellipse(p, 0.11f, 0.055f, 0.042f, 0.045f), c.Dark);
+                return col;
+            }
+            parts.Add(new Part { Name = "Arm", Width = 0.22f, Height = 0.5f, Pivot = new Vector2(0.1f / 0.22f, 0.44f / 0.5f), Paint = Arm });
+
+            Color Head(Vector2 p)
+            {
+                // A long neck rising from the collar, a narrow head and a long muzzle.
+                bool Neck(Vector2 q) => Taper(q, 0.17f, 0.04f, 0.23f, 0.26f, 0.1f, 0.08f);
+                bool Skull(Vector2 q) => Ellipse(q, 0.27f, 0.35f, 0.16f, 0.13f) || Taper(q, 0.31f, 0.35f, 0.52f, 0.28f, 0.1f, 0.06f);
+                Color col = Tone(p, Neck, c.Fur, c.FurShade, clear, 0.03f);
+                col = Over(col, Taper(p, 0.21f, 0.05f, 0.29f, 0.24f, 0.045f, 0.035f) && Neck(p), c.Cream);
+                col = Tone(p, Skull, c.Fur, c.FurShade, col, 0.03f);
+                col = Over(col, Taper(p, 0.39f, 0.29f, 0.52f, 0.26f, 0.05f, 0.04f) && Skull(p) && p.y < 0.30f, c.Cream);
+                col = Over(col, Ellipse(p, 0.555f, 0.285f, 0.032f, 0.03f), c.Nose);
+                col = Over(col, Ellipse(p, 0.32f, 0.38f, 0.044f, 0.052f), c.Dark);
+                col = Over(col, Ellipse(p, 0.335f, 0.40f, 0.014f, 0.015f), Color.white);
+                // Light dapples on the forehead: a fawn's spots, nearly gone.
+                col = Over(col, Ellipse(p, 0.21f, 0.41f, 0.016f, 0.014f) || Ellipse(p, 0.18f, 0.35f, 0.013f, 0.012f), c.Cream);
+                return col;
+            }
+            parts.Add(new Part { Name = "Head", Width = 0.62f, Height = 0.58f, Pivot = new Vector2(0.17f / 0.62f, 0.04f / 0.58f), Paint = Head });
+
+            Color Ear(Vector2 p)
+            {
+                // Broad, leaf-shaped, held out to the side.
+                Color col = Tone(p, q => Ellipse(q, 0.08f, 0.17f, 0.075f, 0.16f), c.Fur, c.FurShade, clear, 0.02f);
+                col = Over(col, Ellipse(p, 0.085f, 0.18f, 0.04f, 0.11f), c.Inner);
+                return col;
+            }
+            parts.Add(new Part { Name = "Ear", Width = 0.16f, Height = 0.34f, Pivot = new Vector2(0.5f, 0.04f), Paint = Ear });
+
+            parts.Add(new Part
+            {
+                Name = "Lid", Width = 0.12f, Height = 0.12f, Pivot = new Vector2(0.5f, 0.5f),
+                Paint = p => Over(Over(Color.clear, Ellipse(p, 0.06f, 0.06f, 0.05f, 0.056f), c.FurShade),
+                    Capsule(p, 0.02f, 0.045f, 0.1f, 0.045f, 0.008f), c.Dark)
+            });
+
+            parts.Add(new Part
+            {
+                Name = "Tail", Width = 0.14f, Height = 0.2f, Pivot = new Vector2(0.5f, 0.2f),
+                Paint = p => Over(Tone(p, q => Ellipse(q, 0.07f, 0.1f, 0.05f, 0.085f), c.Fur, c.FurShade, Color.clear, 0.015f),
+                    Ellipse(p, 0.065f, 0.075f, 0.03f, 0.055f), c.Cream)
+            });
+            return parts;
+        }
+
+        // ---------------------------------------------------------------- assembly
+
+        /// <summary>What a built rig exposes: its root, its animator and each joint's rest position, by path.</summary>
+        internal sealed class Rig
+        {
+            public Transform Root;
+            public Animator Animator;
+            public readonly Dictionary<string, Vector3> Rest = new Dictionary<string, Vector3>();
+            public readonly Dictionary<string, float> RestAngle = new Dictionary<string, float>();
+        }
+
+        sealed class Joint
+        {
+            public string Path;
+            public Transform Transform;
+            public Part Part;
+        }
+
+        /// <summary>Places a part with its pivot at a point given in the parent part's own units.</summary>
+        static Joint Attach(Rig rig, string character, Dictionary<string, Part> parts, Joint parent, string name, string part,
+            Vector2 atParentUnits, float angle, int order, bool tinted = false)
+        {
+            Part spec = parts[part];
+            var go = new GameObject(name);
+            go.transform.SetParent(parent != null ? parent.Transform : rig.Root, false);
+            Vector2 local = parent != null ? atParentUnits - parent.Part.PivotUnits : atParentUnits;
+            go.transform.localPosition = new Vector3(local.x, local.y, 0f);
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = EnsurePart(character, spec);
+            renderer.sortingOrder = order;
+            // The back limbs sit a shade darker, which reads as depth without any outline.
+            if (tinted)
+                renderer.color = new Color(0.82f, 0.80f, 0.84f);
+
+            string path = parent != null ? parent.Path + "/" + name : name;
+            rig.Rest[path] = go.transform.localPosition;
+            rig.RestAngle[path] = angle;
+            return new Joint { Path = path, Transform = go.transform, Part = spec };
+        }
+
+        static Dictionary<string, Part> Index(List<Part> parts)
+        {
+            var index = new Dictionary<string, Part>();
+            foreach (Part part in parts)
+                index[part.Name] = part;
+            return index;
+        }
+
+        /// <summary>The narrator: a hare. Feet at the parent's origin, facing right.</summary>
+        internal static Rig BuildHare(Transform parent, int sortingBase = 10)
+        {
+            var rig = new Rig { Root = new GameObject("Rig").transform };
+            rig.Root.SetParent(parent, false);
+            Dictionary<string, Part> p = Index(HareParts(Hare));
+            const string who = "Hare";
+            int o = sortingBase;
+
+            Attach(rig, who, p, null, "LegBack", "Leg", new Vector2(-0.05f, 0.56f), 0f, o + 1, true);
+            var hips = Attach(rig, who, p, null, "Torso", "Torso", new Vector2(0f, 0.52f), 0f, o + 5);
+            Attach(rig, who, p, hips, "ArmBack", "Arm", new Vector2(0.24f, 0.47f), 0f, o + 2, true);
+            Attach(rig, who, p, hips, "Tail", "Tail", new Vector2(0.07f, 0.14f), 0f, o + 3);
+            Attach(rig, who, p, null, "LegFront", "Leg", new Vector2(0.06f, 0.56f), 0f, o + 4);
+            var head = Attach(rig, who, p, hips, "Head", "Head", new Vector2(0.30f, 0.56f), 0f, o + 8);
+            Attach(rig, who, p, head, "EarBack", "Ear", new Vector2(0.17f, 0.34f), 16f, o + 6, true);
+            Attach(rig, who, p, head, "EarFront", "Ear", new Vector2(0.24f, 0.36f), 8f, o + 10);
+            var lid = Attach(rig, who, p, head, "Lid", "Lid", new Vector2(0.33f, 0.257f), 0f, o + 9);
+            lid.Transform.GetComponent<SpriteRenderer>().enabled = false;
+            var scarf = Attach(rig, who, p, hips, "Scarf", "Scarf", new Vector2(0.30f, 0.55f), -4f, o + 11);
+            Attach(rig, who, p, scarf, "ScarfTail", "ScarfTail", new Vector2(0.09f, 0.07f), 8f, o + 12);
+            Attach(rig, who, p, hips, "ArmFront", "Arm", new Vector2(0.30f, 0.46f), 0f, o + 13);
+
+            rig.Animator = rig.Root.gameObject.AddComponent<Animator>();
+            rig.Animator.runtimeAnimatorController = EnsureHareController(rig);
+            return rig;
+        }
+
+        /// <summary>Someone: a young deer. Feet at the parent's origin, facing right.</summary>
+        internal static Rig BuildDeer(Transform parent, int sortingBase = 10)
+        {
+            var rig = new Rig { Root = new GameObject("Rig").transform };
+            rig.Root.SetParent(parent, false);
+            Dictionary<string, Part> p = Index(DeerParts(Deer));
+            const string who = "Deer";
+            int o = sortingBase;
+
+            Attach(rig, who, p, null, "LegBack", "Leg", new Vector2(-0.06f, 0.76f), 0f, o + 1, true);
+            var hips = Attach(rig, who, p, null, "Torso", "Torso", new Vector2(0f, 0.72f), 0f, o + 5);
+            Attach(rig, who, p, hips, "ArmBack", "Arm", new Vector2(0.14f, 0.50f), 0f, o + 2, true);
+            Attach(rig, who, p, hips, "Tail", "Tail", new Vector2(0.06f, 0.16f), 30f, o + 3);
+            Attach(rig, who, p, null, "LegFront", "Leg", new Vector2(0.06f, 0.76f), 0f, o + 4);
+            var head = Attach(rig, who, p, hips, "Head", "Head", new Vector2(0.28f, 0.55f), 0f, o + 8);
+            Attach(rig, who, p, head, "EarBack", "Ear", new Vector2(0.18f, 0.42f), 62f, o + 6, true);
+            Attach(rig, who, p, head, "EarFront", "Ear", new Vector2(0.22f, 0.43f), 48f, o + 10);
+            var lid = Attach(rig, who, p, head, "Lid", "Lid", new Vector2(0.32f, 0.382f), 0f, o + 9);
+            lid.Transform.GetComponent<SpriteRenderer>().enabled = false;
+            Attach(rig, who, p, hips, "ArmFront", "Arm", new Vector2(0.34f, 0.49f), 6f, o + 13);
+
+            rig.Animator = rig.Root.gameObject.AddComponent<Animator>();
+            rig.Animator.runtimeAnimatorController = EnsureDeerController(rig);
+            return rig;
+        }
+
+        // ---------------------------------------------------------------- animation
+
+        /// <summary>Builds a looping clip of joint rotations, lifts and the blink, from rest poses.</summary>
+        sealed class ClipBuilder
+        {
+            readonly Rig rig;
+            public readonly AnimationClip Clip;
+            public readonly float Length;
+
+            public ClipBuilder(Rig rig, float length, bool loop)
+            {
+                this.rig = rig;
+                Length = length;
+                Clip = new AnimationClip { frameRate = 30f };
+                AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(Clip);
+                settings.loopTime = loop;
+                AnimationUtility.SetAnimationClipSettings(Clip, settings);
+            }
+
+            /// <summary>Rotation offsets from rest, in degrees, at times given as fractions of the clip.</summary>
+            public ClipBuilder Turn(string path, params float[] fractionThenDegrees)
+            {
+                float rest = rig.RestAngle[path];
+                var curve = new AnimationCurve();
+                for (int i = 0; i < fractionThenDegrees.Length; i += 2)
+                    curve.AddKey(fractionThenDegrees[i] * Length, rest + fractionThenDegrees[i + 1]);
+                Smooth(curve);
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw.z"), curve);
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw.x"), AnimationCurve.Constant(0f, Length, 0f));
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw.y"), AnimationCurve.Constant(0f, Length, 0f));
+                return this;
+            }
+
+            /// <summary>Vertical offsets from rest, in units.</summary>
+            public ClipBuilder Lift(string path, params float[] fractionThenUnits)
+            {
+                Vector3 rest = rig.Rest[path];
+                var curve = new AnimationCurve();
+                for (int i = 0; i < fractionThenUnits.Length; i += 2)
+                    curve.AddKey(fractionThenUnits[i] * Length, rest.y + fractionThenUnits[i + 1]);
+                Smooth(curve);
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.y"), curve);
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.x"), AnimationCurve.Constant(0f, Length, rest.x));
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.z"), AnimationCurve.Constant(0f, Length, rest.z));
+                return this;
+            }
+
+            /// <summary>Closes the eyes for a moment at each given fraction.</summary>
+            public ClipBuilder Blink(string path, params float[] fractions)
+            {
+                var curve = new AnimationCurve(new Keyframe(0f, 0f));
+                foreach (float at in fractions)
+                {
+                    curve.AddKey(at * Length, 1f);
+                    curve.AddKey(at * Length + 0.12f, 0f);
+                }
+                curve.AddKey(Length, 0f);
+                for (int i = 0; i < curve.length; i++)
+                {
+                    AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+                    AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+                }
+                AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(SpriteRenderer), "m_Enabled"), curve);
+                return this;
+            }
+
+            /// <summary>Holds every listed joint at rest, so a state that does not move it still resets it.</summary>
+            public ClipBuilder Still(params string[] paths)
+            {
+                foreach (string path in paths)
+                {
+                    Turn(path, 0f, 0f, 1f, 0f);
+                    Lift(path, 0f, 0f, 1f, 0f);
+                }
+                return this;
+            }
+
+            static void Smooth(AnimationCurve curve)
+            {
+                for (int i = 0; i < curve.length; i++)
+                    curve.SmoothTangents(i, 0f);
+            }
+        }
+
+        static AnimationClip SaveClip(string character, string name, AnimationClip clip)
+        {
+            string folder = $"{AnimationFolder}/{character}";
+            Directory.CreateDirectory(folder);
+            string path = $"{folder}/{name}.anim";
+            var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (existing != null)
+                return existing;
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
+        static readonly string[] HareJoints =
+        {
+            "LegBack", "LegFront", "Torso", "Torso/ArmBack", "Torso/ArmFront", "Torso/Tail", "Torso/Head",
+            "Torso/Head/EarBack", "Torso/Head/EarFront", "Torso/Scarf", "Torso/Scarf/ScarfTail"
+        };
+
+        static RuntimeAnimatorController EnsureHareController(Rig rig)
+        {
+            string path = $"{AnimationFolder}/Hare/Hare.controller";
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (existing != null)
+                return existing;
+
+            const string head = "Torso/Head";
+            // Idle: a slow breath through the body, the head settling, the ears drifting out of step, a blink.
+            AnimationClip idle = SaveClip("Hare", "Hare_Idle", new ClipBuilder(rig, 3.2f, true).Still(HareJoints)
+                .Lift("Torso", 0f, 0f, 0.5f, 0.012f, 1f, 0f)
+                .Turn(head, 0f, 0f, 0.5f, -2f, 1f, 0f)
+                .Turn(head + "/EarBack", 0f, 0f, 0.35f, 4f, 0.7f, -1f, 1f, 0f)
+                .Turn(head + "/EarFront", 0f, 0f, 0.45f, 3f, 0.8f, -2f, 1f, 0f)
+                .Turn("Torso/ArmFront", 0f, 0f, 0.5f, 2f, 1f, 0f)
+                .Turn("Torso/ArmBack", 0f, 0f, 0.5f, -2f, 1f, 0f)
+                .Turn("Torso/Scarf/ScarfTail", 0f, 0f, 0.5f, 4f, 1f, 0f)
+                .Blink(head + "/Lid", 0.62f).Clip);
+
+            // Walk: an easy stride. Legs and arms swing in opposition, the body rises at each passing step,
+            // and the ears and scarf trail a little behind the bob.
+            AnimationClip walk = SaveClip("Hare", "Hare_Walk", new ClipBuilder(rig, 0.64f, true).Still(HareJoints)
+                .Turn("LegFront", 0f, 26f, 0.5f, -26f, 1f, 26f)
+                .Turn("LegBack", 0f, -26f, 0.5f, 26f, 1f, -26f)
+                .Lift("LegFront", 0f, 0f, 0.25f, 0.02f, 0.5f, 0f, 0.75f, 0f, 1f, 0f)
+                .Lift("LegBack", 0f, 0f, 0.25f, 0f, 0.5f, 0f, 0.75f, 0.02f, 1f, 0f)
+                .Turn("Torso/ArmFront", 0f, -22f, 0.5f, 20f, 1f, -22f)
+                .Turn("Torso/ArmBack", 0f, 20f, 0.5f, -22f, 1f, 20f)
+                .Lift("Torso", 0f, -0.015f, 0.25f, 0.025f, 0.5f, -0.015f, 0.75f, 0.025f, 1f, -0.015f)
+                .Turn("Torso", 0f, -3f, 0.25f, -2f, 0.5f, -3f, 0.75f, -2f, 1f, -3f)
+                .Turn(head, 0f, 2f, 0.25f, 0f, 0.5f, 2f, 0.75f, 0f, 1f, 2f)
+                .Turn(head + "/EarBack", 0f, 6f, 0.35f, 12f, 0.5f, 6f, 0.85f, 12f, 1f, 6f)
+                .Turn(head + "/EarFront", 0f, 4f, 0.35f, 10f, 0.5f, 4f, 0.85f, 10f, 1f, 4f)
+                .Turn("Torso/Scarf/ScarfTail", 0f, 10f, 0.4f, 22f, 0.5f, 12f, 0.9f, 22f, 1f, 10f).Clip);
+
+            // Jump: legs tucked, arms up, ears swept back.
+            AnimationClip jump = SaveClip("Hare", "Hare_Jump", new ClipBuilder(rig, 0.3f, false).Still(HareJoints)
+                .Turn("LegFront", 0f, 30f, 1f, 40f).Turn("LegBack", 0f, -10f, 1f, -24f)
+                .Lift("LegFront", 0f, 0.04f, 1f, 0.08f).Lift("LegBack", 0f, 0.04f, 1f, 0.06f)
+                .Turn("Torso/ArmFront", 0f, 60f, 1f, 110f).Turn("Torso/ArmBack", 0f, 40f, 1f, 80f)
+                .Turn(head + "/EarBack", 0f, 25f, 1f, 35f).Turn(head + "/EarFront", 0f, 22f, 1f, 30f)
+                .Turn("Torso/Scarf/ScarfTail", 0f, -10f, 1f, -25f).Clip);
+
+            // Fall: legs reaching down, arms out for balance, ears up.
+            AnimationClip fall = SaveClip("Hare", "Hare_Fall", new ClipBuilder(rig, 0.3f, false).Still(HareJoints)
+                .Turn("LegFront", 0f, 10f, 1f, 6f).Turn("LegBack", 0f, -8f, 1f, -4f)
+                .Turn("Torso/ArmFront", 0f, 50f, 1f, 70f).Turn("Torso/ArmBack", 0f, -40f, 1f, -60f)
+                .Turn(head + "/EarBack", 0f, -6f, 1f, -10f).Turn(head + "/EarFront", 0f, -8f, 1f, -12f)
+                .Turn("Torso/Scarf/ScarfTail", 0f, 30f, 1f, 40f).Clip);
+
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorStateMachine states = controller.layers[0].stateMachine;
+            states.defaultState = AddState(states, "Idle", idle);
+            AddState(states, "Walk", walk);
+            AddState(states, "Jump", jump);
+            AddState(states, "Fall", fall);
+            return controller;
+        }
+
+        static RuntimeAnimatorController EnsureDeerController(Rig rig)
+        {
+            string path = $"{AnimationFolder}/Deer/Deer.controller";
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (existing != null)
+                return existing;
+
+            const string head = "Torso/Head";
+            // Idle: very still, the way deer are. A long breath, one ear flicking toward a sound, the tail
+            // twitching, a slow blink, and the head lifting to look up the hill now and then.
+            AnimationClip idle = SaveClip("Deer", "Deer_Idle", new ClipBuilder(rig, 5f, true)
+                .Still("LegBack", "LegFront", "Torso/ArmBack", "Torso/ArmFront")
+                .Lift("Torso", 0f, 0f, 0.25f, 0.01f, 0.5f, 0f, 0.75f, 0.01f, 1f, 0f)
+                .Turn("Torso", 0f, 0f, 1f, 0f)
+                .Turn(head, 0f, 0f, 0.3f, 0f, 0.4f, 5f, 0.6f, 5f, 0.7f, 0f, 1f, 0f)
+                .Lift(head, 0f, 0f, 1f, 0f)
+                .Turn(head + "/EarFront", 0f, 0f, 0.15f, 0f, 0.17f, -18f, 0.22f, 0f, 0.8f, 0f, 0.82f, 12f, 0.86f, 0f, 1f, 0f)
+                .Turn(head + "/EarBack", 0f, 0f, 0.5f, 6f, 1f, 0f)
+                .Turn("Torso/Tail", 0f, 0f, 0.55f, 0f, 0.57f, 22f, 0.6f, 0f, 0.62f, 18f, 0.66f, 0f, 1f, 0f)
+                .Blink(head + "/Lid", 0.25f, 0.9f).Clip);
+
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.layers[0].stateMachine.defaultState = AddState(controller.layers[0].stateMachine, "Idle", idle);
+            return controller;
+        }
+
+        /// <summary>
+        /// Sprites are unlit, so each chapter tints its characters to its light: warm at sunset, blue at dusk.
+        /// Back limbs keep their extra shade on top of the tint.
+        /// </summary>
+        internal static void TintCharacters(Color light)
+        {
+            foreach (SpriteRenderer renderer in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (renderer.sprite == null || !AssetDatabase.GetAssetPath(renderer.sprite).Contains("/" + SpriteFolder + "/"))
+                    continue;
+                renderer.color = renderer.color * light;
+            }
+        }
+
+        // ---------------------------------------------------------------- repaint
+
+        [MenuItem("Leaving/Build/Repaint Characters (rebuilds every chapter)")]
+        static void Repaint()
+        {
+            if (!EditorUtility.DisplayDialog("Repaint characters",
+                    "Delete the generated hare and deer parts and animations, paint them again and rebuild every chapter?", "Repaint", "Cancel"))
+                return;
+            DeleteGenerated();
+            BuildAllChapters();
+        }
+
+        internal static void DeleteGenerated()
+        {
+            AssetDatabase.DeleteAsset($"{Root}/Art/Sprites/{SpriteFolder}");
+            AssetDatabase.DeleteAsset($"{AnimationFolder}/Hare");
+            AssetDatabase.DeleteAsset($"{AnimationFolder}/Deer");
+        }
+
+        internal static void BuildAllChapters()
+        {
+            Chapter1SceneBuilder.BuildChapter1();
+            Chapter2SceneBuilder.BuildChapter2();
+            Chapter3SceneBuilder.BuildChapter3();
+            Chapter4SceneBuilder.BuildChapter4();
+            Chapter5SceneBuilder.BuildChapter5();
+        }
+    }
+}

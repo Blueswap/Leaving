@@ -1,0 +1,112 @@
+// Memories: short scenes from childhood, opened from keepsakes and a few places in the world.
+// Any chapter can open any memory it has a way into, in any order, as often as the player likes.
+// Read together they tell the story of Wren Hollis and of the day the narrator left. See docs/Story.md.
+//
+// Every memory starts with <<memory on>> and ends with <<memory off>>, which tint the screen while it plays.
+// In memories, "Me" and "Someone" are the two children.
+
+title: Mem_Photo
+---
+<<memory on>>
+Nine years old. The maple, and the sun right in your eyes.
+Wren: Stand closer, you two. You're not strangers.
+Someone: She means you. You're the one who keeps edging off.
+Me: I'm not edging. I'm getting the light right.
+Wren: The light is fine. Your faces are the problem. Smile like you've been told a secret.
+Someone: What secret?
+Wren: That's the trick. Nobody tells you. Ready?
+The click. Someone's hand on your sleeve, holding on in case you moved again.
+Wren: There. Now you'll always have been here.
+<<memory off>>
+<<if visited("Mem_Photo") == false>>
+    Wren. That was her voice behind the camera.
+<<endif>>
+===
+title: Mem_Drawing
+---
+<<memory on>>
+Ten. Rain on the kitchen window and a box of crayons with the red worn down to a stub.
+Someone: That's the house in the valley. Those are the windows.
+Me: Why are three of them lit?
+Someone: One for you, one for me, and one for her.
+Me: Who's her?
+Someone: The lady who keeps them on. So we can find the way down when it's dark.
+Me: Nobody keeps lights on for us.
+Someone: Somebody does. You just never look.
+He wrote OUR TREE underneath, very carefully, and gave it to you because it was your turn to keep something.
+<<memory off>>
+===
+title: Mem_Leaf
+---
+<<memory on>>
+Ten. A kitchen table with a cloth that smelt of ironing.
+Wren: Heavy books are good for something. Open it in the middle.
+Old hands, freckled, smoothing a maple leaf flat between two thin pages.
+Wren: Now shut it and sit on it. Both of you.
+Someone: For how long?
+Wren: A year, if you can manage it. Leaves keep better than people do. They don't mind waiting.
+Me: People don't mind waiting.
+Wren: Some don't. Some get very good at it.
+She was looking out of the window when she said it. At the hill.
+<<memory off>>
+===
+title: Mem_Stone
+---
+<<memory on>>
+Eleven. The river, low and brown at the end of summer.
+Me: No, low. Lower. Like you're throwing it under a door.
+Someone throws. The stone goes in with a sound like a mouth closing.
+Someone: It doesn't want to skip.
+Me: Everything wants to skip. You let go too early. Low, and let it go late.
+Someone: Low, and let it go late.
+He tried until it was dark. He never got more than one.
+<<if visited("Ch2_StoneSkipping")>>
+    That isn't how it went. He was the one who taught you. Wasn't he?
+    You were so sure of it this afternoon.
+<<endif>>
+<<memory off>>
+===
+title: Mem_BusStop
+---
+<<memory on>>
+Twelve. The morning the van came.
+The bus stop on the corner, your coat buttoned wrong, your mother checking her watch.
+Wren: I brought you something for the journey.
+A tin, cold from her kitchen. Tea. Her handwriting on the lid.
+Wren: For when you come back. You'll come back.
+Me: How do you know?
+Wren: Because I'll leave the lights on, and you're too nosy not to come and see why.
+You looked down the street for Someone the whole time. He didn't come.
+The bus came instead.
+You told yourself he'd be at the tree. You never went to check.
+<<memory off>>
+===
+title: Mem_Tea
+---
+<<memory on>>
+Eleven. The noisy kettle, and steam on the window.
+Wren: Leaves in, then the water. Not boiling. Just past singing.
+Someone: How do you know when it's ready?
+Wren: When it's the colour of the leaves outside. Not a second after. A good cup doesn't wait for you.
+Me: Why two cups? You don't drink it.
+Wren: One cup is a drink. Two good cups make a conversation.
+Wren: When I'm gone, you'll have to make them for each other.
+Someone: Where are you going?
+Wren: Nowhere yet, love. Drink up.
+<<memory off>>
+===
+title: Mem_Map
+---
+<<memory on>>
+Twelve. The night before the bus. A poster turned over on the bedroom floor.
+Someone: You draw the roads. I'll draw the tree.
+Me: Why do you get the tree?
+Someone: Because I'll be at it.
+You drew the bus stop, the street, the mailbox, the gate. He drew a maple that took up half the page.
+Me: It's not to scale.
+Someone: It is to me.
+Me: What if I forget the way?
+Someone: Then you'll have this. And if you lose this, you'll still have your feet. Feet remember.
+He signed it with a leaf instead of a name. He said the leaf was his name.
+<<memory off>>
+===

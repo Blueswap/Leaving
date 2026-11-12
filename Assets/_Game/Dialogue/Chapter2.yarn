@@ -71,6 +71,8 @@ title: Ch2_Hub
     <<jump Ch2_Topic_House>>
 -> Where does the bridge go? <<if visited("Ch2_Bridge") and not visited("Ch2_Topic_Bridge")>>
     <<jump Ch2_Topic_Bridge>>
+-> Somebody left a flask on the jetty. <<if visited("Ch2_Jetty") and not visited("Ch2_Topic_Flask")>>
+    <<jump Ch2_Topic_Flask>>
 -> It's been a year. <<if not visited("Ch2_Topic_Year")>>
     <<jump Ch2_Topic_Year>>
 -> Nothing. Just listening to it.
@@ -136,6 +138,20 @@ Someone: A road. A town, eventually. You'd know it better than I would.
 <<jump Ch2_Hub>>
 ===
 
+title: Ch2_Topic_Flask
+---
+Me: Somebody left a flask on the jetty. Two cups. "For the two on the hill."
+Someone: Was it warm?
+Me: I didn't touch it. It wasn't for us.
+Someone: Two is the right number of cups.
+-> Who's W?
+    Someone: Somebody who signs things W, I'd guess.
+    Me: That's no help.
+    Someone: It wasn't meant to be. It was meant to be tea.
+-> You think it was for us.
+    Someone: I think somebody's been watching that hill a long time.
+<<jump Ch2_Hub>>
+===
 title: Ch2_Topic_Year
 ---
 Me: It's been a year.
@@ -281,6 +297,9 @@ title: Ch2_Jetty
     The boards give a little. They've given a little for years.
 <<else>>
     A short jetty. Two of the boards are newer than the rest.
+    At the end, a flask and two clean cups on a folded tea towel. A note is tucked under the flask.
+    "For the two on the hill. — W."
+    It must be for somebody else. There are lots of hills.
     -> Walk to the end.
         The water is clearer out here. You can see the bottom, and nothing on it.
     -> Stay on the bank.
@@ -334,6 +353,9 @@ title: Ch2_Photo
 ---
 <<if visited("Ch2_Photo")>>
     Two children under a tree. Neither of them looking at the camera.
+    -> Remember.
+        <<jump Mem_Photo>>
+    -> Leave it.
 <<else>>
     The photo from the hill, the year it started.
     You've stopped noticing it most days. Tonight you notice it.
@@ -367,5 +389,9 @@ title: Ch2_Leaf
 <<else>>
     The book on the shelf has a leaf in it, from the hill last year.
     It's gone the colour of tea. You put it back between the same two pages.
+    The book is an old dictionary. Somebody pressed leaves in a dictionary once, at a kitchen table.
+    -> Remember.
+        <<jump Mem_Leaf>>
+    -> Leave it.
 <<endif>>
 ===

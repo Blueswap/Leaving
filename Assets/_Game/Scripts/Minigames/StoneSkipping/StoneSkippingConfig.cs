@@ -53,5 +53,29 @@ namespace Leaving.Minigames.StoneSkipping
             };
             return config;
         }
+
+        /// <summary>
+        /// A new config with Chapter 4's numbers: the river high and fast, three stones, a narrower good angle, more
+        /// in the water, and no demonstration. The targets come down with the stones so the round stays winnable.
+        /// </summary>
+        public static StoneSkippingConfig CreateChapter4()
+        {
+            var config = CreateInstance<StoneSkippingConfig>();
+            config.stoneCount = 3;
+            config.targetTotal = 8;
+            config.singleThrowWin = 4;
+            config.companionDemo = false;
+            config.angleTolerance = 16f;
+            config.waterSpeed = 1.6f;
+            config.obstacles = new List<Obstacle>
+            {
+                Obstacle.Rock(3.4f, 0.5f),
+                Obstacle.Branch(6.2f, 0.2f, 0.1f),
+                Obstacle.Driftwood(9f, 1.2f),
+                Obstacle.Rock(11.5f, 0.7f),
+                Obstacle.Driftwood(15f, 1f)
+            };
+            return config;
+        }
     }
 }

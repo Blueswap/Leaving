@@ -11,6 +11,8 @@ namespace Leaving.Player
     {
         [SerializeField] InputActionAsset actions;
         [SerializeField] SpriteRenderer sprite;
+        [Tooltip("A cut-out character rig, turned by mirroring its scale. Used instead of the sprite when set.")]
+        [SerializeField] Transform rig;
         [Tooltip("Optional. Kept on the side the player is facing.")]
         [SerializeField] Transform forwardAnchor;
 
@@ -160,7 +162,13 @@ namespace Leaving.Player
                 return;
 
             Facing = facing;
-            if (sprite != null)
+            if (rig != null)
+            {
+                Vector3 scale = rig.localScale;
+                scale.x = Mathf.Abs(scale.x) * facing;
+                rig.localScale = scale;
+            }
+            else if (sprite != null)
                 sprite.flipX = facing < 0;
 
             if (forwardAnchor != null)
