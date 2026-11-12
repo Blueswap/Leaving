@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Added
 
+- Window views in depth (`WindowParallax`): the view through the bedroom and kitchen windows is four painted layers clipped to the glass by a sprite mask (night sky with stars and the moon, a far ridge, the hill with its maple and the valley house, and a roof, bare branch and fence just outside), and each slides with the camera by its own amount, so the view shifts like a real one as the narrator walks past.
 - Foliage repainted from illustrators' tree-painting guides (Clip Studio Paint tips): every canopy is a crown of leaf clumps, each lit from the upper left in three or four solid values with a ragged, leafy line between light and shadow, leaf-tipped edges, stray leaves, sky gaps with a branch across them, contact shadows between clumps and a little cool light in the deepest shadow. Six shapes instead of three.
 - The maple has a painted trunk (lean, root flare, bark strokes, knots, forking limbs) and painted side limbs instead of cylinders, two more clumps and leaves heaped round its foot.
 - Leaf heaps (`PaintKit.LeafPile`) built from a few hundred overlapping maple leaves of six autumn colours, deeper ones in shadow, a shadow beneath and loose leaves round the foot. They replace the flattened spheres on the hill, the blobs along the street and the faded heap in Chapter 5.

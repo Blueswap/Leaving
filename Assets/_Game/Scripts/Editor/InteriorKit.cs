@@ -1,3 +1,4 @@
+using Leaving.World;
 using UnityEngine;
 using static Leaving.EditorTools.SceneKit;
 
@@ -88,32 +89,120 @@ namespace Leaving.EditorTools
             }
         }
 
-        /// <summary>A painted view through a window: night sky, stars, the hill with its maple, and the valley house.</summary>
+        /// <summary>
+        /// The view through a window, painted in four layers clipped to the glass and moved by WindowParallax as the
+        /// camera moves, so it looks deep: the night sky with stars and the moon; a far ridge; the hill with its maple
+        /// (and the valley house below it, lit or dark); and, just outside, a neighbour's roof, a bare branch and the
+        /// top of a fence in silhouette.
+        /// </summary>
         internal static void AddWindowView(Transform parent, string name, Vector3 centre, Vector2 size, Color sky, bool valleyLit, bool snow, bool showHouse = true)
         {
-            Sprite view = EnsureSprite($"Background/WindowView_{name}", 256, 208, 128f, (u, v) =>
+            const float slackX = 0.65f, slackY = 0.25f;
+            float width = size.x + slackX * 2f, height = size.y + slackY * 2f;
+            const int pixelsWide = 448;
+            int pixelsHigh = Mathf.RoundToInt(pixelsWide * height / width);
+            float ppu = pixelsWide / width;
+
+            var root = new GameObject("WindowView");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = centre;
+
+            // The glass: only what falls inside it shows.
+            var mask = new GameObject("Glass").AddComponent<SpriteMask>();
+            mask.transform.SetParent(root.transform, false);
+            mask.sprite = EnsureSprite("Background/WindowMask", 8, 8, 8f, (u, v) => Color.white);
+            mask.transform.localPosition = new Vector3(0f, -size.y * 0.5f, 0f);
+            mask.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+            Color night = snow ? Color.Lerp(sky, new Color(0.7f, 0.72f, 0.82f), 0.3f) : sky;
+            Color ridge = snow ? new Color(0.62f, 0.64f, 0.74f) : Color.Lerp(night * 0.6f, new Color(0.12f, 0.11f, 0.16f), 0.5f);
+            Color land = snow ? new Color(0.80f, 0.82f, 0.90f) : new Color(0.13f, 0.11f, 0.15f);
+            Color near = snow ? new Color(0.20f, 0.20f, 0.26f) : new Color(0.05f, 0.05f, 0.08f);
+            string key = $"{name}_{(snow ? "s" : "")}{(showHouse ? "h" : "")}{(valleyLit ? "l" : "")}";
+
+            Sprite Layer(string layer, System.Func<float, float, Color> paint) =>
+                EnsureSprite($"Background/Window_{key}_{layer}", pixelsWide, pixelsHigh, ppu, paint);
+
+            // u, v over the whole layer; the glass covers the middle part.
+            Sprite skyLayer = Layer("Sky", (u, v) =>
             {
-                Color top = sky * 0.55f, bottom = Color.Lerp(sky, new Color(1f, 0.8f, 0.6f), 0.35f);
+                Color top = night * 0.5f, bottom = Color.Lerp(night, new Color(1f, 0.8f, 0.6f), 0.3f);
                 Color colour = Color.Lerp(bottom, top, v);
-                if (Noise(u, v, 90, 70, 3) > 0.93f && v > 0.45f)
-                    colour = Color.Lerp(colour, Color.white, 0.6f);
-                float hill = 0.32f + 0.18f * Mathf.Exp(-Mathf.Pow((u - 0.62f) * 3.2f, 2f));
-                if (v < hill)
-                    colour = snow ? new Color(0.78f, 0.80f, 0.88f) : new Color(0.13f, 0.11f, 0.15f);
-                // The maple on top of the hill.
-                if (InCircle(u * 256f, v * 208f, 0.62f * 256f, (hill + 0.05f) * 208f, 9f) || (Mathf.Abs(u - 0.62f) < 0.006f && v > hill - 0.01f && v < hill + 0.05f))
-                    colour = snow ? new Color(0.16f, 0.13f, 0.14f) : new Color(0.42f, 0.16f, 0.12f);
-                // The valley house: a dark shape with two small lit windows, lower left.
-                if (showHouse && u > 0.18f && u < 0.3f && v > 0.12f && v < 0.2f)
-                    colour = new Color(0.08f, 0.07f, 0.09f);
-                if (showHouse && valleyLit && v > 0.14f && v < 0.17f && (Mathf.Abs(u - 0.21f) < 0.012f || Mathf.Abs(u - 0.27f) < 0.012f))
-                    colour = new Color(1f, 0.84f, 0.45f);
+                if (Hash(Mathf.FloorToInt(u * 260f), Mathf.FloorToInt(v * 180f), 260, 180, 5) > 0.992f && v > 0.35f)
+                    colour = Color.Lerp(colour, Color.white, 0.8f);
+                float mx = (u - 0.74f) * width, my = (v - 0.76f) * height;
+                float moon = Mathf.Sqrt(mx * mx + my * my);
+                if (moon < 0.13f)
+                    colour = new Color(0.98f, 0.95f, 0.84f);
+                else
+                    colour = Color.Lerp(colour, new Color(0.9f, 0.88f, 0.8f), Mathf.Exp(-moon * 9f) * 0.35f);
                 return colour;
             });
-            SpriteRenderer renderer = AddSprite(parent, "WindowView", view);
-            renderer.transform.localPosition = centre - Vector3.up * size.y * 0.5f;
-            renderer.transform.localScale = new Vector3(size.x / 2f, size.y / 1.625f, 1f);
-            renderer.sortingOrder = -20;
+            Sprite farLayer = Layer("Far", (u, v) =>
+            {
+                float top = 0.36f + 0.05f * Mathf.Sin(u * 7f + 1f) + 0.03f * Mathf.Sin(u * 17f);
+                return v < top ? ridge : Color.clear;
+            });
+            Sprite hillLayer = Layer("Hill", (u, v) =>
+            {
+                float top = 0.2f + 0.17f * Mathf.Exp(-Mathf.Pow((u - 0.58f) * 3f, 2f));
+                // The maple: a trunk and a crown of a few clumps on the hilltop.
+                float mx = (u - 0.58f) * width, my = (v - top) * height;
+                if (Mathf.Abs(mx) < 0.018f && my > -0.02f && my < 0.16f)
+                    return snow ? new Color(0.16f, 0.13f, 0.14f) : new Color(0.18f, 0.12f, 0.12f);
+                foreach (Vector3 clump in new[] { new Vector3(0f, 0.22f, 0.09f), new Vector3(-0.09f, 0.18f, 0.065f), new Vector3(0.09f, 0.19f, 0.07f), new Vector3(0.02f, 0.29f, 0.06f) })
+                {
+                    float dx = mx - clump.x, dy = my - clump.y;
+                    if (dx * dx + dy * dy < clump.z * clump.z)
+                        return snow ? new Color(0.2f, 0.16f, 0.17f) : new Color(0.44f, 0.16f, 0.12f) * (dy > 0f ? 1.15f : 1f);
+                }
+                if (v < top)
+                {
+                    // The valley house, lower left, with its two windows.
+                    if (showHouse && u > 0.3f && u < 0.4f && v > 0.08f && v < 0.15f)
+                    {
+                        bool window = valleyLit && v > 0.1f && v < 0.125f && (Mathf.Abs(u - 0.325f) < 0.008f || Mathf.Abs(u - 0.375f) < 0.008f);
+                        return window ? new Color(1f, 0.84f, 0.45f) : new Color(0.07f, 0.06f, 0.08f);
+                    }
+                    return land;
+                }
+                return Color.clear;
+            });
+            Sprite nearLayer = Layer("Near", (u, v) =>
+            {
+                // A neighbour's roof rising into the lower left, the top of a fence along the bottom, and a bare
+                // branch reaching in from the top right with a few last leaves.
+                if (v < 0.24f - (u - 0.05f) * 0.55f && u < 0.42f)
+                    return near;
+                if (v < 0.07f)
+                    return near;
+                if (v < 0.12f && Mathf.Repeat(u * 26f, 1f) < 0.32f)
+                    return near;
+                float branch = 0.86f - (1f - u) * 0.5f + Mathf.Sin(u * 20f) * 0.01f;
+                if (u > 0.55f && Mathf.Abs(v - branch) < 0.01f + (u - 0.55f) * 0.02f)
+                    return near;
+                float twig = 0.92f - (u - 0.75f) * 0.9f;
+                if (u > 0.7f && u < 0.8f && Mathf.Abs(v - twig) < 0.006f)
+                    return near;
+                return Color.clear;
+            });
+
+            var layers = new[] { skyLayer, farLayer, hillLayer, nearLayer };
+            string[] names = { "Sky", "Far", "Hill", "Near" };
+            var transforms = new Transform[layers.Length];
+            for (int i = 0; i < layers.Length; i++)
+            {
+                SpriteRenderer renderer = AddSprite(root.transform, names[i], layers[i]);
+                renderer.transform.localPosition = new Vector3(0f, -size.y * 0.5f - slackY, 0f);
+                renderer.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+                renderer.sortingOrder = -24 + i;
+                transforms[i] = renderer.transform;
+            }
+
+            var parallax = root.AddComponent<WindowParallax>();
+            SetArray(parallax, "layers", transforms);
+            Set(parallax, "depths", new[] { 0.11f, 0.08f, 0.055f, 0.015f });
+            Set(parallax, "maxShift", new Vector2(slackX - 0.05f, slackY - 0.03f));
         }
 
         // ---------------------------------------------------------------- the room above the shop

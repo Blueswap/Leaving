@@ -2218,6 +2218,11 @@ namespace Leaving.EditorTools
                 case Vector2 flat: property.vector2Value = flat; break;
                 case Color colour: property.colorValue = colour; break;
                 case int whole: property.intValue = whole; break;
+                case float[] numbers:
+                    property.arraySize = numbers.Length;
+                    for (int i = 0; i < numbers.Length; i++)
+                        property.GetArrayElementAtIndex(i).floatValue = numbers[i];
+                    break;
                 default: throw new ArgumentException($"Unsupported value type for '{field}'.");
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
