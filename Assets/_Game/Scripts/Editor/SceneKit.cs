@@ -296,6 +296,109 @@ namespace Leaving.EditorTools
         /// the bank on the left, the water running to the right with every obstacle in profile, a stand-in Someone,
         /// the stone, splash, aim line and throw camera. Obstacle X values in the config are measured from throwX.
         /// </summary>
+        /// <summary>
+        /// The stone-skipping river, cut open in section: the grassy bank (turf lip, soil, sinking into shadow), the
+        /// bank shelving steeply down to a gravel bed scattered with pebbles and weed, the deep water behind lit in
+        /// shafts from the surface, a see-through front so what lies under the water shows, and the moving surface.
+        /// Positions are relative to the stage; x = 0 is the throw spot.
+        /// </summary>
+        static void BuildRiverSection(Transform set, float bankEdge, float waterLevel, float riverDepth)
+        {
+            Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
+            Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
+            // The same soil under the water, without a turf lip.
+            Material riverSoil = EnsureMaterial("RiverSection", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
+            Material gravel = EnsureMaterial("RiverGravel", new Color(0.33f, 0.31f, 0.27f));
+            float bedY = waterLevel - riverDepth;
+            const float farZ = 14f, riverRight = 40f;
+
+            // The bank, flat to its edge; then the bed, shelving down from the edge to the bottom and undulating.
+            AddGround(set, "StoneStage_Bank", bankEdge - 30f, bankEdge, farZ, _ => 0f, grass, earth);
+            float Bed(float x) => x < bankEdge + 1.2f
+                ? Mathf.Lerp(0f, bedY, Mathf.SmoothStep(0f, 1f, (x - bankEdge) / 1.2f))
+                : bedY + Mathf.Sin(x * 0.7f) * 0.12f + Mathf.Sin(x * 1.9f + 1f) * 0.06f;
+            AddGround(set, "StoneStage_Bed", bankEdge, riverRight + bankEdge, farZ, Bed, gravel, riverSoil);
+
+            // Water. Behind the flight line: the deep water seen from the side. In front: a see-through face over the
+            // section, so the bed shows tinted. On top: the surface, seen almost edge-on.
+            Color near = new Color(0.38f, 0.56f, 0.56f), far = new Color(0.96f, 0.80f, 0.64f), reflect = new Color(0.50f, 0.36f, 0.26f);
+            Color deepest = new Color(0.10f, 0.20f, 0.22f);
+            // The deep water starts inside the bank, so its end is never seen.
+            float left = bankEdge - 0.6f, width = riverRight - left, middle = left + width * 0.5f;
+            AddPrimitive(set, "DeepWater", PrimitiveType.Cube, new Vector3(middle, (waterLevel + bedY - 0.3f) * 0.5f, 1.5f + (farZ - 1.5f) * 0.5f),
+                new Vector3(width, waterLevel - bedY + 0.3f, farZ - 1.5f), EnsureWaterMaterial("StageDeep", near, far, reflect, deepest));
+            // The see-through front stops just under the lowest dip of the bed.
+            float frontBottom = bedY - 0.2f, frontLeft = bankEdge;
+            AddPrimitive(set, "WaterFront", PrimitiveType.Quad, new Vector3((frontLeft + riverRight) * 0.5f, (waterLevel + frontBottom) * 0.5f, -1.56f),
+                new Vector3(riverRight - frontLeft, waterLevel - frontBottom, 1f), EnsureWaterMaterial("StageFront", near, far, reflect, deepest, 0.42f));
+            AddPrimitive(set, "Surface", PrimitiveType.Cube, new Vector3(middle - 0.2f, waterLevel - 0.01f, (farZ - 1.56f) * 0.5f),
+                new Vector3(width + 0.4f, 0.02f, farZ + 1.56f), EnsureWaterMaterial("StageSurface", near, far, reflect, deepest, 1f, 6f, 30f, 0.1f));
+
+            // Pebbles on the bed, in front of and behind the flight line, and weed growing up from it.
+            var random = new System.Random(71);
+            float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+            Material[] pebbles =
+            {
+                EnsureMaterial("Pebble", new Color(0.52f, 0.46f, 0.40f)), EnsureMaterial("RiverRock", new Color(0.42f, 0.41f, 0.40f)),
+                EnsureMaterial("PebblePale", new Color(0.66f, 0.60f, 0.52f))
+            };
+            for (int i = 0; i < 46; i++)
+            {
+                float x = Next(bankEdge + 1.4f, riverRight - 2f), size = Next(0.12f, 0.42f);
+                AddPrimitive(set, "Pebble", PrimitiveType.Sphere, new Vector3(x, Bed(x) + size * 0.15f, Next(-1.3f, 1.8f)),
+                    new Vector3(size, size * Next(0.4f, 0.6f), size * Next(0.7f, 1f)), pebbles[random.Next(pebbles.Length)])
+                    .transform.localRotation = Quaternion.Euler(0f, Next(0f, 180f), Next(-12f, 12f));
+            }
+            Material weed = EnsureMaterial("Waterweed", new Color(0.26f, 0.38f, 0.20f));
+            Material weedPale = EnsureMaterial("WaterweedPale", new Color(0.40f, 0.48f, 0.26f));
+            for (int clump = 0; clump < 9; clump++)
+            {
+                float x = Next(bankEdge + 2f, riverRight - 3f), z = Next(-1f, 2.4f);
+                for (int blade = 0; blade < 4; blade++)
+                {
+                    float height = Next(0.5f, 1.5f), bx = x + Next(-0.25f, 0.25f);
+                    AddPrimitive(set, "Weed", PrimitiveType.Cube, new Vector3(bx, Bed(bx) + height * 0.5f, z + Next(-0.1f, 0.1f)),
+                        new Vector3(0.05f, height, 0.03f), blade % 2 == 0 ? weed : weedPale).transform.localRotation = Quaternion.Euler(0f, 0f, Next(-14f, 14f));
+                }
+            }
+
+            // Reeds and tall grass along the top of the bank, and a few stones in the turf.
+            Material reed = EnsureMaterial("Reed", new Color(0.58f, 0.54f, 0.28f));
+            Material reedDark = EnsureMaterial("ReedDark", new Color(0.38f, 0.42f, 0.20f));
+            for (int i = 0; i < 26; i++)
+            {
+                float x = Next(bankEdge - 2.6f, bankEdge + 0.1f), z = i % 3 == 0 ? Next(-1.3f, -0.6f) : Next(1.2f, 3f), height = Next(0.5f, 1.4f);
+                AddPrimitive(set, "Reed", PrimitiveType.Cube, new Vector3(x, height * 0.5f, z), new Vector3(0.035f, height, 0.035f), i % 2 == 0 ? reed : reedDark)
+                    .transform.localRotation = Quaternion.Euler(0f, 0f, Next(-10f, 16f));
+                if (i % 4 == 0)
+                    AddPrimitive(set, "ReedHead", PrimitiveType.Capsule, new Vector3(x, height + 0.08f, z), new Vector3(0.07f, 0.12f, 0.07f),
+                        EnsureMaterial("ReedHead", new Color(0.40f, 0.26f, 0.16f)));
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                float size = Next(0.2f, 0.45f);
+                AddPrimitive(set, "BankStone", PrimitiveType.Sphere, new Vector3(Next(-12f, bankEdge - 0.3f), size * 0.12f, Next(1.4f, 4f)),
+                    new Vector3(size, size * 0.45f, size * 0.8f), pebbles[random.Next(pebbles.Length)]);
+            }
+            PaintKit.AddCanopy(set, "BankBush", new Vector3(-6.5f, 0.45f, 3.4f), 1.6f, 0.9f, new Color(0.50f, 0.48f, 0.22f), 3);
+            PaintKit.AddCanopy(set, "BankBush", new Vector3(-3.4f, 0.35f, 4.2f), 1.1f, 0.7f, new Color(0.78f, 0.42f, 0.16f), 4);
+        }
+
+        /// <summary>Moves a group's pivot to a world point without moving any of its children.</summary>
+        static void MovePivot(Transform group, Vector3 pivot)
+        {
+            var children = new Transform[group.childCount];
+            var positions = new Vector3[group.childCount];
+            for (int i = 0; i < children.Length; i++)
+            {
+                children[i] = group.GetChild(i);
+                positions[i] = children[i].position;
+            }
+            group.position = pivot;
+            for (int i = 0; i < children.Length; i++)
+                children[i].position = positions[i];
+        }
+
         internal static StoneSkippingMinigame BuildStoneSkipping(Transform area, float throwX, StoneSkippingConfig config,
             ChapterRig rig, InputActionAsset input)
         {
@@ -318,32 +421,7 @@ namespace Leaving.EditorTools
             stage.transform.position = new Vector3(throwX, stageY, 0f);
             Transform set = stage.transform;
 
-            Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
-            Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
-            Material bed = EnsureMaterial("RiverBed", new Color(0.30f, 0.25f, 0.20f));
-            Material deep = EnsureUnlitMaterial("RiverDeep", new Color(0.36f, 0.48f, 0.50f));
-            Material surface = EnsureUnlitMaterial("RiverSurface", new Color(1f, 0.86f, 0.66f));
-            Material glass = EnsureTransparentMaterial("RiverFront", new Color(0.40f, 0.62f, 0.66f, 0.35f));
-
-            // The bank: earth with a grass top, ending at the water.
-            const float bankLeft = -30f;
-            AddPrimitive(set, "Bank", PrimitiveType.Cube, new Vector3((bankLeft + bankEdge) * 0.5f, -5f, 6f),
-                new Vector3(bankEdge - bankLeft, 10f, 14f), earth);
-            AddPrimitive(set, "BankGrass", PrimitiveType.Cube, new Vector3((bankLeft + bankEdge) * 0.5f, -0.05f, 6f),
-                new Vector3(bankEdge - bankLeft, 0.1f, 14f), grass);
-
-            // The river, cut open along the flight line: the bed, the deep water behind, a clear front so what lies
-            // under the surface shows, and a bright line along the surface.
-            const float riverRight = 40f;
-            float riverMiddle = (bankEdge + riverRight) * 0.5f, riverWidth = riverRight - bankEdge;
-            AddPrimitive(set, "RiverBed", PrimitiveType.Cube, new Vector3(riverMiddle, waterLevel - riverDepth - 4f, 6f),
-                new Vector3(riverWidth, 8f, 14f), bed);
-            AddPrimitive(set, "DeepWater", PrimitiveType.Cube, new Vector3(riverMiddle, waterLevel - riverDepth * 0.5f, flightZ + 7.5f),
-                new Vector3(riverWidth, riverDepth, 13f), deep);
-            AddPrimitive(set, "WaterFront", PrimitiveType.Quad, new Vector3(riverMiddle, waterLevel - riverDepth * 0.5f, flightZ - 0.6f),
-                new Vector3(riverWidth, riverDepth, 1f), glass);
-            AddPrimitive(set, "Surface", PrimitiveType.Cube, new Vector3(riverMiddle, waterLevel, flightZ - 0.6f),
-                new Vector3(riverWidth, 0.04f, 0.04f), surface);
+            BuildRiverSection(set, bankEdge, waterLevel, riverDepth);
 
             // The far bank and its trees, and hills behind.
             AddPrimitive(set, "FarBank", PrimitiveType.Cube, new Vector3(0f, -0.5f, 36f), new Vector3(200f, 2f, 30f),
@@ -410,16 +488,34 @@ namespace Leaving.EditorTools
                 switch (obstacle.kind)
                 {
                     case ObstacleKind.Rock:
-                        // A boulder on the bed whose top breaks the surface, as wide there as the obstacle.
-                        GameObject boulder = AddPrimitive(obstacles.transform, "Rock", PrimitiveType.Sphere,
+                        // A boulder whose top breaks the surface, as wide there as the obstacle, resting on a heap of
+                        // smaller stones on the bed, with a pale line of broken water where it meets the surface.
+                        // One child of Obstacles per obstacle, holding all its pieces.
+                        Transform rockGroup = new GameObject("Rock").transform;
+                        rockGroup.SetParent(obstacles.transform, false);
+                        GameObject boulder = AddPrimitive(rockGroup, "Boulder", PrimitiveType.Sphere,
                             new Vector3(throwX + obstacle.x, waterY - 0.25f, flightZ), new Vector3(obstacle.width * 1.4f, 1.1f, 0.8f), rock);
-                        AddPrimitive(boulder.transform, "Base", PrimitiveType.Sphere, new Vector3(0.1f, -1.1f, 0f), new Vector3(2.8f, 1.5f, 1.2f), rock);
+                        boulder.transform.rotation = Quaternion.Euler(0f, 0f, -8f);
+                        AddPrimitive(boulder.transform, "Base", PrimitiveType.Sphere, new Vector3(0.15f, -1.15f, 0.1f), new Vector3(2.4f, 1.3f, 1.3f), rock)
+                            .transform.localRotation = Quaternion.Euler(0f, 0f, 14f);
+                        AddPrimitive(boulder.transform, "Stone", PrimitiveType.Sphere, new Vector3(-0.9f, -1.6f, -0.2f), new Vector3(0.9f, 0.6f, 0.7f), rock);
+                        AddPrimitive(boulder.transform, "Stone", PrimitiveType.Sphere, new Vector3(1.05f, -1.7f, -0.25f), new Vector3(0.7f, 0.45f, 0.6f),
+                            EnsureMaterial("Pebble", new Color(0.52f, 0.46f, 0.40f)));
+                        AddPrimitive(boulder.transform, "Moss", PrimitiveType.Sphere, new Vector3(-0.08f, 0.42f, -0.12f), new Vector3(0.8f, 0.22f, 0.8f),
+                            EnsureMaterial("Moss", new Color(0.36f, 0.42f, 0.22f)));
+                        AddPrimitive(rockGroup, "BrokenWater", PrimitiveType.Cube, new Vector3(throwX + obstacle.x, waterY + 0.01f, flightZ - 0.42f),
+                            new Vector3(obstacle.width * 1.4f + 0.35f, 0.035f, 0.02f), EnsureUnlitMaterial("Foam", new Color(1f, 0.95f, 0.86f)));
+                        MovePivot(rockGroup, boulder.transform.position);
                         break;
                     case ObstacleKind.Driftwood:
                         GameObject log = AddPrimitive(obstacles.transform, "Driftwood", PrimitiveType.Capsule,
                             new Vector3(throwX + obstacle.startX, waterY + 0.05f, flightZ), new Vector3(0.24f, obstacle.width * 0.5f, 0.24f), wood);
                         log.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
                         log.isStatic = false;
+                        // A broken-off stub and a knot, so it reads as a branch and not a pill.
+                        AddPrimitive(log.transform, "Stub", PrimitiveType.Cylinder, new Vector3(0.35f, 0.3f, 0f), new Vector3(0.35f, 0.18f, 0.35f), wood)
+                            .transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
+                        AddPrimitive(log.transform, "Knot", PrimitiveType.Sphere, new Vector3(-0.3f, -0.25f, -0.4f), new Vector3(0.5f, 0.08f, 0.3f), branch);
                         driftwood.Add(log.transform);
                         break;
                     default:
@@ -427,9 +523,22 @@ namespace Leaving.EditorTools
                         const float length = 2.4f, lean = 35f;
                         Vector3 tip = new Vector3(throwX + obstacle.x, waterY + obstacle.top - obstacle.width * 0.5f, flightZ);
                         Vector3 up = Quaternion.Euler(0f, 0f, lean) * Vector3.up;
-                        GameObject limb = AddPrimitive(obstacles.transform, "Branch", PrimitiveType.Cylinder,
+                        Transform branchGroup = new GameObject("Branch").transform;
+                        branchGroup.SetParent(obstacles.transform, false);
+                        GameObject limb = AddPrimitive(branchGroup, "Limb", PrimitiveType.Cylinder,
                             tip - up * length * 0.5f, new Vector3(obstacle.width, length * 0.5f, obstacle.width), branch);
                         limb.transform.rotation = Quaternion.Euler(0f, 0f, lean);
+                        // Twigs forking off it, and weed caught on them.
+                        Vector3 twigBase = tip - up * length * 0.55f;
+                        AddPrimitive(branchGroup, "Twig", PrimitiveType.Cylinder, twigBase + Quaternion.Euler(0f, 0f, -20f) * Vector3.up * 0.35f,
+                            new Vector3(obstacle.width * 0.5f, 0.38f, obstacle.width * 0.5f), branch).transform.rotation = Quaternion.Euler(0f, 0f, -20f);
+                        Vector3 twigBase2 = tip - up * length * 0.25f;
+                        AddPrimitive(branchGroup, "Twig", PrimitiveType.Cylinder, twigBase2 + Quaternion.Euler(0f, 0f, 70f) * Vector3.up * 0.25f,
+                            new Vector3(obstacle.width * 0.45f, 0.26f, obstacle.width * 0.45f), branch).transform.rotation = Quaternion.Euler(0f, 0f, 70f);
+                        AddPrimitive(branchGroup, "Weed", PrimitiveType.Cube, twigBase + new Vector3(0.1f, -0.15f, -0.05f),
+                            new Vector3(0.05f, 0.5f, 0.03f), EnsureMaterial("Waterweed", new Color(0.26f, 0.38f, 0.20f)))
+                            .transform.rotation = Quaternion.Euler(0f, 0f, -10f);
+                        MovePivot(branchGroup, tip);
                         break;
                 }
             }
@@ -924,6 +1033,26 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
+        /// Gives a ground strip (four vertices per column: top near, top far, face top, face bottom) each vertex's depth
+        /// below the surface plus one in uv2, so the Leaving/World shader can hang a turf lip over the face's top edge
+        /// and fade it into shadow with depth. The top keeps zero (no section). Done in place, once, on older meshes.
+        /// </summary>
+        internal static void AddSectionDepth(Mesh mesh)
+        {
+            if (mesh.uv2 != null && mesh.uv2.Length == mesh.vertexCount)
+                return;
+            Vector3[] vertices = mesh.vertices;
+            var depth = new Vector2[vertices.Length];
+            for (int i = 0; i + 3 < vertices.Length; i += 4)
+            {
+                depth[i + 2] = new Vector2(1f, 0f);
+                depth[i + 3] = new Vector2(vertices[i + 2].y - vertices[i + 3].y + 1f, 0f);
+            }
+            mesh.uv2 = depth;
+            EditorUtility.SetDirty(mesh);
+        }
+
+        /// <summary>
         /// Ground for an area: a strip following a height profile, with a face along its near edge
         /// so it reads as a solid band. The mesh is kept once created; delete the asset to change its shape.
         /// </summary>
@@ -970,6 +1099,7 @@ namespace Leaving.EditorTools
                 mesh.RecalculateBounds();
                 AssetDatabase.CreateAsset(mesh, path);
             }
+            AddSectionDepth(mesh);
 
             var ground = new GameObject("Ground");
             ground.transform.SetParent(area, false);
@@ -1440,6 +1570,37 @@ namespace Leaving.EditorTools
             return material;
         }
 
+        /// <summary>
+        /// Painted, moving water (Leaving/Water): near colour, the sky's colour reflected toward the far shore, the far
+        /// bank's trees reflected along the far edge, and the depths seen from the side. The colours are set on every
+        /// build, so this code is the one place they live. Alpha below one makes a see-through front.
+        /// </summary>
+        internal static Material EnsureWaterMaterial(string name, Color near, Color far, Color reflect, Color deep,
+            float alpha = 1f, float farStart = 10f, float farEnd = 80f, float reflectBand = 0.12f)
+        {
+            string path = $"{Root}/Art/Materials/Water_{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Leaving/Water"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_Near", near);
+            material.SetColor("_Far", far);
+            material.SetColor("_Ripple", Color.Lerp(far, Color.white, 0.45f));
+            material.SetColor("_Dark", Shade(near, 0.62f));
+            material.SetColor("_Reflect", reflect);
+            material.SetColor("_Deep", deep);
+            material.SetFloat("_Alpha", alpha);
+            material.SetFloat("_FarStart", farStart);
+            material.SetFloat("_FarEnd", farEnd);
+            material.SetFloat("_ReflectBand", reflectBand);
+            material.SetFloat("_ZWrite", alpha < 1f ? 0f : 1f);
+            material.renderQueue = alpha < 1f ? (int)RenderQueue.Transparent : (int)RenderQueue.Geometry;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         internal static Material EnsureUnlitMaterial(string name, Color color)
         {
             string path = $"{Root}/Art/Materials/{name}.mat";
@@ -1831,13 +1992,56 @@ namespace Leaving.EditorTools
             return Color.Lerp(grass, new Color(0.80f, 0.42f, 0.16f), leaf * 0.7f);
         }
 
+        /// <summary>
+        /// Soil seen in section: wavy layers of slightly different browns with darker seams between them, and stones
+        /// lodged in it, each lit from above with a shadow under it. Tileable.
+        /// </summary>
         internal static Color PaintEarth(float u, float v)
         {
-            // More cells vertically than horizontally gives flat, layered strata.
-            float n = 0.6f * Noise(u, v, 6, 24, 5) + 0.4f * Noise(u, v, 48, 96, 6);
-            Color earth = Color.Lerp(new Color(0.29f, 0.20f, 0.14f), new Color(0.47f, 0.35f, 0.25f), n);
-            float pebble = Mathf.InverseLerp(0.86f, 0.92f, Noise(u, v, 40, 40, 7));
-            return Color.Lerp(earth, new Color(0.60f, 0.52f, 0.44f), pebble * 0.6f);
+            Color[] layers =
+            {
+                new Color(0.42f, 0.31f, 0.22f), new Color(0.36f, 0.26f, 0.19f), new Color(0.47f, 0.36f, 0.26f),
+                new Color(0.33f, 0.24f, 0.18f), new Color(0.44f, 0.34f, 0.25f), new Color(0.38f, 0.29f, 0.22f)
+            };
+            float wave = (Noise(u, v, 4, 2, 21) - 0.5f) * 0.9f + (Noise(u, v, 16, 4, 22) - 0.5f) * 0.25f;
+            float strata = v * 6f + wave;
+            int layer = ((int)Mathf.Floor(strata) % 6 + 6) % 6;
+            float within = strata - Mathf.Floor(strata);
+            Color earth = layers[layer];
+            // Seams between layers, and a little grain within each.
+            if (within < 0.06f)
+                earth = Shade(earth, 0.72f);
+            earth = Shade(earth, 0.9f + 0.2f * Noise(u, v, 64, 24, 23));
+
+            // Stones: one chance per cell, an ellipse lit from the upper left.
+            const int cells = 13;
+            float cx = u * cells, cy = v * cells;
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                int ix = Mathf.FloorToInt(cx) + dx, iy = Mathf.FloorToInt(cy) + dy;
+                int wx = ((ix % cells) + cells) % cells, wy = ((iy % cells) + cells) % cells;
+                if (Hash(wx, wy, cells, cells, 24) > 0.22f)
+                    continue;
+                float px = ix + 0.2f + 0.6f * Hash(wx, wy, cells, cells, 25);
+                float py = iy + 0.2f + 0.6f * Hash(wx, wy, cells, cells, 26);
+                // Mostly small grit, now and then a bigger stone.
+                float size = Hash(wx, wy, cells, cells, 27);
+                float rx = 0.08f + 0.34f * size * size * size, ry = rx * (0.55f + 0.3f * Hash(wx, wy, cells, cells, 28));
+                float ex = (cx - px) / rx, ey = (cy - py) / ry;
+                float r = ex * ex + ey * ey;
+                if (r < 1f)
+                {
+                    Color stone = Color.Lerp(new Color(0.52f, 0.48f, 0.44f), new Color(0.66f, 0.58f, 0.48f), Hash(wx, wy, cells, cells, 29));
+                    float light = Mathf.Clamp01(0.75f - ex * 0.25f + ey * 0.35f);
+                    return Shade(stone, 0.7f + 0.45f * light);
+                }
+                // A soft shadow just under each stone.
+                float sy = (cy - (py - ry * 0.35f)) / (ry * 1.1f);
+                if (ex * ex + sy * sy < 1.15f)
+                    earth = Shade(earth, 0.82f);
+            }
+            return earth;
         }
 
         internal static Color PaintBark(float u, float v)

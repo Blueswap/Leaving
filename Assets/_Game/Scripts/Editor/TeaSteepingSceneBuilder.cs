@@ -22,10 +22,6 @@ namespace Leaving.EditorTools
         const string TestScenePath = Root + "/Scenes/Tests/TeaSteeping_Test.unity";
         internal const string AloneId = "tea_alone";
 
-        static readonly Color Porcelain = new Color(0.95f, 0.93f, 0.89f);
-        static readonly Color Leaf = new Color(0.30f, 0.38f, 0.18f);
-        static readonly Color Wood = new Color(0.42f, 0.28f, 0.18f);
-
         [MenuItem("Leaving/Build/Tea Steeping Test Scene")]
         public static void BuildTest()
         {
@@ -103,16 +99,29 @@ namespace Leaving.EditorTools
             root.transform.SetParent(canvas, false);
             Stretch((RectTransform)root.transform);
 
-            Sprite white = EnsureSprite("UI/White", 8, 8, 8f, (u, v) => Color.white);
-            Sprite disc = EnsureSprite("UI/Disc", 128, 128, 128f, (u, v) => InCircle(u * 128f, v * 128f, 64f, 64f, 63f) ? Color.white : Color.clear);
-            Image backdrop = AddImage(root.transform, "Backdrop", white, new Color(0.12f, 0.07f, 0.05f, 0.7f), Vector2.zero, Vector2.zero);
+            // Wren's kitchen table, close up, under the lamp: the whole screen is the painting.
+            Image backdrop = AddImage(root.transform, "Backdrop", TeaArt.Backdrop(), Color.white, Vector2.zero, Vector2.zero);
             Stretch(backdrop.rectTransform);
+            backdrop.preserveAspect = false;
 
-            // The table: a band of the same wooden desk the map lies on, warm under the lamp.
+            // The pot to the left with steam curling from its spout, the tin to the right.
+            AddImage(root.transform, "PotShadow", TeaArt.Shadow(), Color.white, new Vector2(170f, 168f), new Vector2(380f, 70f));
+            AddImage(root.transform, "Teapot", TeaArt.Teapot(), Color.white, new Vector2(170f, 180f), new Vector2(380f, 309f));
+            for (int i = 0; i < 3; i++)
+            {
+                Image steam = AddImage(root.transform, "Steam", TeaArt.Steam(), new Color(1f, 1f, 1f, 0f), new Vector2(510f + i * 6f, 384f), new Vector2(56f, 140f));
+                var wisp = steam.gameObject.AddComponent<Leaving.UI.SteamWisp>();
+                Set(wisp, "offset", i / 3f);
+                Set(wisp, "period", 3.4f + i * 0.5f);
+            }
+            AddImage(root.transform, "TinShadow", TeaArt.Shadow(), Color.white, new Vector2(1580f, 196f), new Vector2(200f, 50f));
+            AddImage(root.transform, "Tin", TeaArt.Tin(), Color.white, new Vector2(1600f, 206f), new Vector2(160f, 224f));
+
+            // The cups stand on the cloth between them.
             Vector2 centre = new Vector2(0.5f, 0.5f);
             RectTransform table = AddPanel(root.transform, "Table", centre, centre, new Vector2(0f, -120f), new Vector2(1100f, 360f), Color.white);
-            table.GetComponent<Image>().sprite = MapArt.Desk();
-            table.GetComponent<Image>().type = Image.Type.Simple;
+            table.GetComponent<Image>().enabled = false;
+            Sprite leafSprite = TeaArt.Leaf();
 
             var cups = new GameObject[slots];
             var teas = new Image[slots];
@@ -127,9 +136,11 @@ namespace Leaving.EditorTools
                 cupRect.anchoredPosition = new Vector2(250f + i * 400f, 60f);
                 cupRect.sizeDelta = new Vector2(200f, 240f);
 
-                // A tea glass on a saucer: the tea fills it from the bottom and shows its colour through the glass.
-                AddImage(cup.transform, "Saucer", HudStyle.Saucer(), Color.white, new Vector2(-40f, -22f), new Vector2(280f, 60f));
-                Image tea = AddImage(cup.transform, "Tea", white, Color.clear, new Vector2(18f, 10f), new Vector2(164f, 216f));
+                // A tulip tea glass on a saucer: the tea fills its inside from the bottom and shows its colour
+                // through the glass.
+                AddImage(cup.transform, "Shadow", TeaArt.Shadow(), Color.white, new Vector2(-60f, -40f), new Vector2(320f, 70f));
+                AddImage(cup.transform, "Saucer", TeaArt.Saucer(), Color.white, new Vector2(-40f, -22f), new Vector2(280f, 60f));
+                Image tea = AddImage(cup.transform, "Tea", TeaArt.TeaFill(), Color.clear, Vector2.zero, new Vector2(200f, 240f));
                 tea.type = Image.Type.Filled;
                 tea.fillMethod = Image.FillMethod.Vertical;
                 tea.fillOrigin = (int)Image.OriginVertical.Bottom;
@@ -138,35 +149,45 @@ namespace Leaving.EditorTools
                 var leafGroup = new GameObject("Leaves", typeof(RectTransform));
                 leafGroup.transform.SetParent(cup.transform, false);
                 Stretch((RectTransform)leafGroup.transform);
-                AddImage(leafGroup.transform, "Leaf1", disc, Leaf, new Vector2(50f, 40f), new Vector2(46f, 24f));
-                AddImage(leafGroup.transform, "Leaf2", disc, Leaf, new Vector2(100f, 64f), new Vector2(40f, 20f));
-                AddImage(leafGroup.transform, "Leaf3", disc, Leaf, new Vector2(76f, 96f), new Vector2(44f, 22f));
+                AddImage(leafGroup.transform, "Leaf1", leafSprite, Color.white, new Vector2(56f, 30f), new Vector2(46f, 23f)).transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
+                AddImage(leafGroup.transform, "Leaf2", leafSprite, Color.white, new Vector2(104f, 50f), new Vector2(40f, 20f)).transform.localRotation = Quaternion.Euler(0f, 0f, -35f);
+                AddImage(leafGroup.transform, "Leaf3", leafSprite, Color.white, new Vector2(78f, 82f), new Vector2(44f, 22f)).transform.localRotation = Quaternion.Euler(0f, 0f, 70f);
+                AddImage(leafGroup.transform, "Leaf4", leafSprite, Color.white, new Vector2(120f, 110f), new Vector2(36f, 18f)).transform.localRotation = Quaternion.Euler(0f, 0f, 5f);
                 leafGroup.SetActive(false);
                 // The glass goes over the tea and the leaves, so they are seen through it.
-                AddImage(cup.transform, "Body", HudStyle.TeaGlass(), Color.white, Vector2.zero, new Vector2(200f, 240f));
+                AddImage(cup.transform, "Body", TeaArt.Glass(), Color.white, Vector2.zero, new Vector2(200f, 240f));
 
                 cups[i] = cup;
                 teas[i] = tea;
                 leaves[i] = leafGroup;
             }
 
-            // The colour to aim for, on a card above the table.
-            RectTransform card = AddPanel(root.transform, "SwatchCard", centre, centre, new Vector2(0f, 200f), new Vector2(420f, 110f), PanelColor);
-            Image swatch = AddImage(card, "Swatch", disc, Color.white, new Vector2(24f, 15f), new Vector2(80f, 80f));
-            TMP_Text swatchLabel = AddText(card, "SwatchLabel", 30f, TextAlignmentOptions.Left, Vector2.zero, Vector2.zero,
-                new Vector2(124f, 30f), new Vector2(280f, 50f), Cream);
-            swatchLabel.text = "Steep to this";
+            // The colour to aim for: Wren's note, pinned to the wall, with the little cup drawn and coloured in.
+            RectTransform card = AddPanel(root.transform, "SwatchCard", centre, centre, new Vector2(60f, 250f), new Vector2(420f, 130f), PanelColor);
+            card.localRotation = Quaternion.Euler(0f, 0f, 2.5f);
+            Image swatch = AddImage(card, "Swatch", TeaArt.SwatchFill(), Color.white, new Vector2(30f, 18f), new Vector2(124f, 96f));
+            AddImage(card, "SwatchLine", TeaArt.SwatchLine(), Color.white, new Vector2(30f, 18f), new Vector2(124f, 96f));
+            TMP_Text swatchLabel = AddText(card, "SwatchLabel", 34f, TextAlignmentOptions.Left, Vector2.zero, Vector2.zero,
+                new Vector2(170f, 40f), new Vector2(240f, 50f), Cream);
+            swatchLabel.text = "this colour";
+            Image pin = AddImage(card, "Pin", MenuArt.Pin(), Color.white, new Vector2(196f, 104f), new Vector2(30f, 30f));
 
             RectTransform counterBox = AddPanel(root.transform, "CounterBox", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(40f, -36f), new Vector2(400f, 76f), PanelColor);
+            counterBox.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
             TMP_Text counter = AddText(counterBox, "Counter", 40f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(380f, 60f), Cream);
-            TMP_Text hint = AddText(root.transform, "Hint", 32f, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 60f), new Vector2(900f, 50f), Cream);
-            TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center, centre, centre,
-                new Vector2(0f, 360f), new Vector2(1000f, 120f), Cream);
+            // The hint on a slip along the front of the table; the verdict written large on the wall above the cups.
+            RectTransform hintSlip = AddPanel(root.transform, "HintSlip", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 30f), new Vector2(620f, 74f), PanelColor);
+            hintSlip.localRotation = Quaternion.Euler(0f, 0f, 0.8f);
+            TMP_Text hint = AddText(hintSlip, "Hint", 34f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(600f, 60f), Cream);
+            TMP_Text result = AddText(root.transform, "Result", 80f, TextAlignmentOptions.Center, centre, centre,
+                new Vector2(0f, 110f), new Vector2(1000f, 120f), Cream);
 
             // The HUD script lives on the canvas so it stays enabled while its root is hidden.
             HudStyle.Paperize(root.transform);
+            result.color = MenuArt.InkColour;
+            pin.transform.SetAsLastSibling();
             var hud = canvas.gameObject.AddComponent<TeaSteepingHud>();
             Set(hud, "minigame", minigame);
             Set(hud, "root", root);

@@ -245,7 +245,8 @@ namespace Leaving.EditorTools
         {
             float waterDepth = farBankZ - ShoreZ;
             AddPrimitive(scenery, "Water", PrimitiveType.Cube, new Vector3(0f, WaterY - 0.05f, ShoreZ + waterDepth * 0.5f), new Vector3(700f, 0.1f, waterDepth),
-                EnsureUnlitMaterial("River", new Color(1f, 0.82f, 0.58f)));
+                EnsureWaterMaterial("RiverSunset", new Color(0.50f, 0.50f, 0.48f), new Color(0.98f, 0.78f, 0.60f),
+                    new Color(0.52f, 0.34f, 0.22f), new Color(0.14f, 0.20f, 0.20f)));
             AddPrimitive(scenery, "FarBank", PrimitiveType.Cube, new Vector3(0f, 0f, farBankZ + 150f), new Vector3(700f, 4f, 300f),
                 EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
             ScatterTrees(scenery, 33, treeCount, new Rect(-150f, farBankZ + 6f, 300f, 60f), _ => 2f, AutumnFoliage());

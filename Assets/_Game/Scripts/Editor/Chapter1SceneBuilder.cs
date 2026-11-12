@@ -137,6 +137,7 @@ namespace Leaving.EditorTools
             var hill = new GameObject("Hill");
             hill.transform.SetParent(environment.transform);
             Mesh hillMesh = EnsureHillMesh();
+            AddSectionDepth(hillMesh);
             hill.AddComponent<MeshFilter>().sharedMesh = hillMesh;
             hill.AddComponent<MeshRenderer>().sharedMaterials = new[]
             {
@@ -170,7 +171,8 @@ namespace Leaving.EditorTools
             AddMesh(backdrop.transform, "Valley", EnsureValleyMesh(), Vector3.zero, Vector3.one,
                 EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
             AddMesh(backdrop.transform, "River", EnsureRiverMesh(), Vector3.zero, Vector3.one,
-                EnsureUnlitMaterial("River", new Color(1f, 0.82f, 0.58f)));
+                EnsureWaterMaterial("RiverValley", new Color(0.92f, 0.70f, 0.52f), new Color(1f, 0.84f, 0.62f),
+                    new Color(0.80f, 0.60f, 0.44f), new Color(0.3f, 0.3f, 0.3f), 1f, 150f, 450f, 0f));
 
             // Distant hills. The sun sits behind them.
             Material hillFar = EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f));

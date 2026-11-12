@@ -150,7 +150,8 @@ namespace Leaving.EditorTools
             Transform s = scenery.transform;
             // High water, darker and closer to the top of the bank than in Chapter 2.
             AddPrimitive(s, "Water", PrimitiveType.Cube, new Vector3(0f, 0.05f, 3.5f + 50f), new Vector3(700f, 0.1f, 100f),
-                EnsureUnlitMaterial("RiverHigh", new Color(0.36f, 0.40f, 0.52f)));
+                EnsureWaterMaterial("RiverNight", new Color(0.20f, 0.23f, 0.33f), new Color(0.46f, 0.44f, 0.62f),
+                    new Color(0.11f, 0.12f, 0.19f), new Color(0.06f, 0.08f, 0.14f)));
             AddPrimitive(s, "FarBank", PrimitiveType.Cube, new Vector3(0f, 0f, 103.5f + 150f), new Vector3(700f, 4f, 300f),
                 EnsureMaterial("DuskGrass", new Color(0.30f, 0.36f, 0.26f)));
             ScatterTrees(s, 81, 26, new Rect(-150f, 110f, 300f, 60f), _ => 2f, AutumnFoliage());

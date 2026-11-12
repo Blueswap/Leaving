@@ -93,7 +93,8 @@ namespace Leaving.EditorTools
                 AddFallenLeaves(scenery, chapter);
             if (chapter == 2)
                 AddPrimitive(scenery, "Puddle", PrimitiveType.Cylinder, new Vector3(PipX + 1.6f, 0.01f, 0.9f), new Vector3(1.6f, 0.005f, 0.7f),
-                    EnsureUnlitMaterial("Puddle", new Color(0.58f, 0.62f, 0.74f)));
+                    EnsureWaterMaterial("Puddle", new Color(0.50f, 0.54f, 0.66f), new Color(0.74f, 0.70f, 0.80f),
+                        new Color(0.40f, 0.40f, 0.48f), Color.black, 1f, 6f, 14f, 0f));
 
             // The neighbours. Pip grows a little each autumn.
             AddNeighbour(area, CharacterKit.Brock, new Vector3(BrockX, 0f, 0.7f), false, prefix + "_Brock", 1f);

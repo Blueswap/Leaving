@@ -31,14 +31,14 @@ namespace Leaving.EditorTools
             // Ground
             ["KitchenTiles"] = ("Tiles", 0.7f), ["Pavement"] = ("Paving", 0.35f), ["Kerb"] = ("Concrete", 0.6f),
             ["Platform"] = ("Paving", 0.28f), ["Asphalt"] = ("Asphalt", 0.3f), ["Ballast"] = ("Gravel", 0.9f),
-            ["Gravel"] = ("Gravel", 0.9f), ["DuskGrass"] = ("Turf", 0.35f), ["ValleyField"] = ("Turf", 0.12f),
+            ["Gravel"] = ("Gravel", 0.9f), ["RiverGravel"] = ("Gravel", 1.1f), ["DuskGrass"] = ("Turf", 0.35f), ["ValleyField"] = ("Turf", 0.12f),
 ["Rug"] = ("Weave", 2f), ["RugBorder"] = ("Weave", 2f),
             // Roofs, fabric, metal, stone
             ["HouseRoof"] = ("RoofTiles", 0.7f), ["Blanket"] = ("Check", 1.2f), ["Linen"] = ("Weave", 2.4f),
             ["Cushion"] = ("Weave", 2.4f), ["Tablecloth"] = ("Check", 1.6f), ["Curtain"] = ("Weave", 2f),
             ["Quilt"] = ("Check", 1.2f), ["Cardboard"] = ("Weave", 1f), ["DarkMetal"] = ("Metal", 1f), ["Rail"] = ("Metal", 1f),
             ["Carriage"] = ("Metal", 0.6f), ["Fridge"] = ("Metal", 0.6f), ["Stone"] = ("Stone", 0.8f),
-            ["RiverRock"] = ("Stone", 0.8f), ["RiverBed"] = ("Stone", 0.5f), ["Shutter"] = ("Shutter", 0.9f),
+            ["RiverRock"] = ("Stone", 0.8f), ["Pebble"] = ("Stone", 1.4f), ["PebblePale"] = ("Stone", 1.4f), ["Moss"] = ("Turf", 1.2f), ["RiverBed"] = ("Stone", 0.5f), ["Shutter"] = ("Shutter", 0.9f),
             ["MailboxRed"] = ("Metal", 1f), ["MailboxGreen"] = ("Metal", 1f), ["Radiator"] = ("Shutter", 2.5f),
             ["BookSpines"] = ("Spines", 1.6f)
         };
@@ -73,9 +73,32 @@ namespace Leaving.EditorTools
                 material.SetFloat("_WorldScale", surface.Scale);
                 changed = true;
             }
+            if (Sections.TryGetValue(name, out (float Fade, float Lip, Color LipColour, Color FadeColour) section)
+                && (material.GetFloat("_FadeDepth") != section.Fade || material.GetFloat("_LipWidth") != section.Lip
+                    || material.GetColor("_LipColor") != section.LipColour || material.GetColor("_FadeColor") != section.FadeColour))
+            {
+                material.SetFloat("_FadeDepth", section.Fade);
+                material.SetFloat("_LipWidth", section.Lip);
+                material.SetColor("_LipColor", section.LipColour);
+                material.SetColor("_FadeColor", section.FadeColour);
+                changed = true;
+            }
             if (changed)
                 EditorUtility.SetDirty(material);
         }
+
+        /// <summary>
+        /// The faces cut through the ground (the near edge of every area's strip): how fast they sink into shadow, and
+        /// the turf lip hanging over the top, by material name.
+        /// </summary>
+        static readonly Dictionary<string, (float, float, Color, Color)> Sections = new Dictionary<string, (float, float, Color, Color)>
+        {
+            ["Earth"] = (1.5f, 0.09f, new Color(0.42f, 0.46f, 0.21f), new Color(0.10f, 0.07f, 0.06f)),
+            ["Kerb"] = (1.2f, 0f, Color.black, new Color(0.08f, 0.08f, 0.10f)),
+            ["FloorSection"] = (1.5f, 0f, Color.black, new Color(0.07f, 0.05f, 0.05f)),
+            ["PlatformFace"] = (1.5f, 0f, Color.black, new Color(0.07f, 0.07f, 0.09f)),
+            ["RiverSection"] = (1.8f, 0f, Color.black, new Color(0.06f, 0.09f, 0.10f))
+        };
 
         // ---------------------------------------------------------------- textures
 
