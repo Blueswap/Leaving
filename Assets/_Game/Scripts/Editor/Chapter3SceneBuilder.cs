@@ -258,6 +258,7 @@ namespace Leaving.EditorTools
             AddPrimitive(lamp.transform, "Arm", PrimitiveType.Cube, new Vector3(0f, 3.8f, -0.4f), new Vector3(0.08f, 0.08f, 0.9f), Metal());
             AddPrimitive(lamp.transform, "Light", PrimitiveType.Sphere, new Vector3(0f, 3.66f, -0.8f), new Vector3(0.36f, 0.26f, 0.36f),
                 EnsureUnlitMaterial("LampGlow", new Color(1f, 0.90f, 0.66f)));
+            PaintKit.AddLightCone(lamp.transform, new Vector3(0f, 3.6f, -0.85f), 3.6f, 2.6f, new Color(1f, 0.86f, 0.52f));
         }
 
         static void AddDuskHills(Transform parent)

@@ -165,11 +165,12 @@ namespace Leaving.EditorTools
             Material willowLeaves = EnsureMaterial("WillowGreen", new Color(0.58f, 0.60f, 0.30f));
             AddPrimitive(willow.transform, "Trunk", PrimitiveType.Cylinder, new Vector3(0f, 1.8f, 2.2f), new Vector3(0.6f, 1.8f, 0.6f),
                 EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f));
-            AddPrimitive(willow.transform, "Crown", PrimitiveType.Sphere, new Vector3(0f, 4.6f, 2.2f), new Vector3(5.5f, 3f, 4.5f), willowLeaves);
-            // Long, hanging branches.
-            AddPrimitive(willow.transform, "DroopLeft", PrimitiveType.Sphere, new Vector3(-2f, 3f, 2.4f), new Vector3(1.6f, 4.4f, 1.8f), willowLeaves);
-            AddPrimitive(willow.transform, "DroopRight", PrimitiveType.Sphere, new Vector3(2.1f, 2.9f, 2.6f), new Vector3(1.6f, 4.6f, 1.8f), willowLeaves);
-            AddPrimitive(willow.transform, "DroopBack", PrimitiveType.Sphere, new Vector3(0.3f, 3.1f, 3.4f), new Vector3(2.2f, 4.2f, 1.6f), willowLeaves);
+            // Painted like the maple: a crown, and long hanging curtains of leaves, darker behind.
+            Color green = PaintKit.BaseColour(willowLeaves);
+            PaintKit.AddCanopy(willow.transform, "DroopBack", new Vector3(0.3f, 3.2f, 2.6f), 2.6f, 4.4f, green * 0.8f, 2);
+            PaintKit.AddCanopy(willow.transform, "Crown", new Vector3(0f, 4.7f, 1.9f), 6.2f, 3.6f, green, 1);
+            PaintKit.AddCanopy(willow.transform, "DroopLeft", new Vector3(-2f, 3.1f, 1.8f), 2f, 4.6f, green * 0.92f, 0);
+            PaintKit.AddCanopy(willow.transform, "DroopRight", new Vector3(2.1f, 3f, 1.8f), 2f, 4.8f, green * 0.92f, 2);
 
             GameObject boat = AddSpot(area, "Boat", -3f, BankHeight(-3f), "Look", "Ch2_Boat", 1.2f, 1.6f);
             Material boatWood = EnsureMaterial("BoatWood", new Color(0.36f, 0.42f, 0.44f));

@@ -242,9 +242,7 @@ namespace Leaving.EditorTools
                     continue;
 
                 float width = Next(5f, 9f), height = Next(7f, 12f);
-                AddPrimitive(forest.transform, "Tree", PrimitiveType.Sphere,
-                    new Vector3(x, ValleyHeight(z) + height * 0.42f, z), new Vector3(width, height, width),
-                    foliage[random.Next(foliage.Length)]);
+                AddTree(forest.transform, new Vector3(x, ValleyHeight(z), z), width, height, foliage[random.Next(foliage.Length)]);
                 placed++;
             }
         }

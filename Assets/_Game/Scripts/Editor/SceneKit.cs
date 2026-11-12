@@ -97,6 +97,7 @@ namespace Leaving.EditorTools
             RenderSettings.ambientLight = ambient;
             // No fog: the backdrop is hundreds of units away and would wash out.
             RenderSettings.fog = false;
+            PaintKit.SetSceneLight(ambient, sunColor, sunIntensity);
 
             var lightObject = new GameObject("Sun Light");
             var light = lightObject.AddComponent<Light>();
@@ -677,10 +678,17 @@ namespace Leaving.EditorTools
             Material leavesA = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
             Material leavesB = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
             AddPrimitive(tree.transform, "Trunk", PrimitiveType.Cylinder, new Vector3(0f, 2.2f, 0f), new Vector3(0.7f, 2.2f, 0.7f), bark);
-            AddPrimitive(tree.transform, "Canopy1", PrimitiveType.Sphere, new Vector3(0f, 6f, 0f), new Vector3(6f, 4f, 5f), leavesA);
-            AddPrimitive(tree.transform, "Canopy2", PrimitiveType.Sphere, new Vector3(-2.6f, 5.2f, -0.4f), new Vector3(4.2f, 3f, 4f), leavesB);
-            AddPrimitive(tree.transform, "Canopy3", PrimitiveType.Sphere, new Vector3(2.4f, 5.4f, 0.3f), new Vector3(4f, 3.2f, 4f), leavesB);
-            AddPrimitive(tree.transform, "Canopy4", PrimitiveType.Sphere, new Vector3(-0.6f, 7.2f, 0.4f), new Vector3(3.6f, 2.6f, 3.4f), leavesA);
+            // Two branches carry the side clumps, so a clump that falls (Chapter 5) leaves its branch behind.
+            AddPrimitive(tree.transform, "BranchLeft", PrimitiveType.Cylinder, new Vector3(-1.3f, 4.6f, 0f), new Vector3(0.28f, 1.4f, 0.28f), bark)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, 55f);
+            AddPrimitive(tree.transform, "BranchRight", PrimitiveType.Cylinder, new Vector3(1.2f, 4.7f, 0f), new Vector3(0.26f, 1.3f, 0.26f), bark)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
+            // Painted clumps, back to front: the darker ones behind, the brighter ones in front.
+            Color red = PaintKit.BaseColour(leavesA), orange = PaintKit.BaseColour(leavesB);
+            PaintKit.AddCanopy(tree.transform, "Canopy4", new Vector3(-0.6f, 7.2f, 0.4f), 4.6f, 3.6f, red * 0.85f, 1);
+            PaintKit.AddCanopy(tree.transform, "Canopy2", new Vector3(-2.6f, 5.4f, -0.4f), 4.8f, 3.8f, orange, 2);
+            PaintKit.AddCanopy(tree.transform, "Canopy3", new Vector3(2.5f, 5.6f, -0.45f), 4.6f, 3.8f, orange, 0);
+            PaintKit.AddCanopy(tree.transform, "Canopy1", new Vector3(0f, 6.3f, -0.5f), 6.8f, 4.8f, red, 1);
         }
 
         /// <summary>Bench parts under an interactable spot, set back from the walking plane.</summary>
@@ -1025,8 +1033,12 @@ namespace Leaving.EditorTools
         // ---------------------------------------------------------------- scenery
 
         /// <summary>A round tree with no trunk showing, the kind that fills a background.</summary>
-        internal static void AddTree(Transform parent, Vector3 localPosition, float width, float height, Material foliage) =>
-            AddPrimitive(parent, "Tree", PrimitiveType.Sphere, localPosition + Vector3.up * height * 0.42f, new Vector3(width, height, width), foliage);
+        internal static void AddTree(Transform parent, Vector3 localPosition, float width, float height, Material foliage)
+        {
+            // A painted canopy in the material's colour; which of the shapes it uses follows from where it stands.
+            int variant = Mathf.Abs(Mathf.RoundToInt(localPosition.x * 3.1f + localPosition.z * 1.7f));
+            PaintKit.AddCanopy(parent, "Tree", localPosition + Vector3.up * height * 0.5f, width * 1.15f, height, PaintKit.BaseColour(foliage), variant);
+        }
 
         /// <summary>Trees scattered over a rectangle on the ground (x and z relative to the parent). Same seed, same trees.</summary>
         internal static void ScatterTrees(Transform parent, int seed, int count, Rect xz, Func<float, float> groundY, Material[] foliage)
@@ -1068,12 +1080,27 @@ namespace Leaving.EditorTools
             house.transform.localPosition = localPosition;
             Material dark = EnsureMaterial("HouseDark", new Color(0.30f, 0.21f, 0.17f));
             float front = -size.z * 0.5f - 0.05f;
+            PaintKit.Plank(wall);
 
             AddPrimitive(house.transform, "Walls", PrimitiveType.Cube, new Vector3(0f, size.y * 0.5f, 0f), size, wall);
             AddMesh(house.transform, "Roof", EnsureRoofMesh(), new Vector3(0f, size.y, 0f), new Vector3(size.x * 1.12f, size.y * 0.6f, size.z * 1.12f), roof);
+            // A thick dark line along the eave and the ridge, the way a drawn house has one.
+            float span = size.x * 1.14f, rise = size.y * 0.6f, thickness = Mathf.Max(0.12f, size.y * 0.035f);
+            Material line = EnsureMaterial("Roofline", new Color(0.18f, 0.12f, 0.11f));
+            AddPrimitive(house.transform, "Eave", PrimitiveType.Cube, new Vector3(0f, size.y, -size.z * 0.56f - 0.04f),
+                new Vector3(span, thickness, thickness), line);
+            AddPrimitive(house.transform, "Ridge", PrimitiveType.Cube, new Vector3(0f, size.y + rise, 0f),
+                new Vector3(span, thickness, thickness), line);
             AddPrimitive(house.transform, "Door", PrimitiveType.Cube, new Vector3(0f, size.y * 0.25f, front), new Vector3(size.x * 0.13f, size.y * 0.5f, 0.1f), dark);
             AddPrimitive(house.transform, "WindowLeft", PrimitiveType.Cube, new Vector3(-size.x * 0.29f, size.y * 0.58f, front), new Vector3(size.x * 0.16f, size.y * 0.3f, 0.1f), windows);
             AddPrimitive(house.transform, "WindowRight", PrimitiveType.Cube, new Vector3(size.x * 0.29f, size.y * 0.58f, front), new Vector3(size.x * 0.16f, size.y * 0.3f, 0.1f), windows);
+            // Window bars, so a lit window reads as panes rather than a block of colour.
+            foreach (float x in new[] { -size.x * 0.29f, size.x * 0.29f })
+            {
+                AddPrimitive(house.transform, "WindowBar", PrimitiveType.Cube, new Vector3(x, size.y * 0.58f, front - 0.06f), new Vector3(size.x * 0.012f, size.y * 0.3f, 0.02f), dark);
+                AddPrimitive(house.transform, "WindowBar", PrimitiveType.Cube, new Vector3(x, size.y * 0.58f, front - 0.06f), new Vector3(size.x * 0.16f, size.y * 0.012f, 0.02f), dark);
+                AddPrimitive(house.transform, "Sill", PrimitiveType.Cube, new Vector3(x, size.y * 0.42f, front - 0.06f), new Vector3(size.x * 0.19f, size.y * 0.025f, 0.12f), dark);
+            }
         }
 
         // ---------------------------------------------------------------- cameras

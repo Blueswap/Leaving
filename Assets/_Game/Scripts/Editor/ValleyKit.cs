@@ -30,6 +30,7 @@ namespace Leaving.EditorTools
         {
             public readonly List<Renderer> Windows = new List<Renderer>();
             public readonly List<Light> Lamps = new List<Light>();
+            public readonly List<GameObject> Glows = new List<GameObject>();
         }
 
         /// <summary>
@@ -123,6 +124,9 @@ namespace Leaving.EditorTools
             AddPrimitive(r, "Flex", PrimitiveType.Cylinder, new Vector3(0f, 4.4f, 1.7f), new Vector3(0.02f, 1f, 0.02f), Metal());
             GameObject shade = AddPrimitive(r, "Shade", PrimitiveType.Sphere, new Vector3(0f, 3.4f, 1.7f), new Vector3(0.6f, 0.3f, 0.6f), lit ? Glow() : DarkWindow());
             parts.Windows.Add(shade.GetComponent<Renderer>());
+            GameObject pool = PaintKit.AddLightCone(r, new Vector3(0f, 3.3f, 1.2f), 3.3f, 3.4f, new Color(1f, 0.84f, 0.5f));
+            pool.SetActive(lit);
+            parts.Glows.Add(pool);
             var lampObject = new GameObject("PendantLight");
             lampObject.transform.SetParent(r, false);
             lampObject.transform.localPosition = new Vector3(0f, 3.1f, 1f);
@@ -199,6 +203,7 @@ namespace Leaving.EditorTools
             AddPrimitive(s, "LampPole", PrimitiveType.Cylinder, new Vector3(-2f, 1.9f, 2.4f), new Vector3(0.1f, 1.9f, 0.1f), Metal());
             AddPrimitive(s, "LampHead", PrimitiveType.Sphere, new Vector3(-2f, 3.8f, 2.2f), new Vector3(0.4f, 0.3f, 0.4f),
                 EnsureUnlitMaterial("LampGlow", new Color(1f, 0.90f, 0.66f)));
+            PaintKit.AddLightCone(s, new Vector3(-2f, 3.7f, 2.1f), 3.7f, 3f, new Color(1f, 0.86f, 0.52f));
             var lampObject = new GameObject("PlatformLight");
             lampObject.transform.SetParent(s, false);
             lampObject.transform.localPosition = new Vector3(-2f, 3.5f, 1.4f);
@@ -302,11 +307,12 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>House lights the Yarn command <c>&lt;&lt;lights_on&gt;&gt;</c> switches on.</summary>
-        internal static HouseLights AddHouseLights(ChapterRig rig, IEnumerable<Renderer> windows, IEnumerable<Light> lamps)
+        internal static HouseLights AddHouseLights(ChapterRig rig, IEnumerable<Renderer> windows, IEnumerable<Light> lamps, IEnumerable<GameObject> glows)
         {
             var lights = rig.Chapter.gameObject.AddComponent<HouseLights>();
             SetArray(lights, "windows", new List<Renderer>(windows).ToArray());
             SetArray(lights, "lamps", new List<Light>(lamps).ToArray());
+            SetArray(lights, "glows", new List<GameObject>(glows).ToArray());
             Set(lights, "dark", DarkWindow());
             Set(lights, "lit", Glow());
             Set(rig.SetPieces, "lights", lights);

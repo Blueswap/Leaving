@@ -10,6 +10,8 @@ namespace Leaving.World
     {
         [SerializeField] Renderer[] windows;
         [SerializeField] Light[] lamps;
+        [Tooltip("Painted light, such as a cone under a lamp, shown only while lit.")]
+        [SerializeField] GameObject[] glows;
         [SerializeField] Material dark;
         [SerializeField] Material lit;
         [SerializeField] bool startLit;
@@ -27,6 +29,10 @@ namespace Leaving.World
             foreach (Light lamp in lamps)
                 if (lamp != null)
                     lamp.enabled = on;
+            if (glows != null)
+                foreach (GameObject glow in glows)
+                    if (glow != null)
+                        glow.SetActive(on);
         }
     }
 }

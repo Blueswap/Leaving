@@ -49,7 +49,7 @@ namespace Leaving.EditorTools
 
             AddTeaSteeping(rig, input, true);
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
-            AddHouseLights(rig, lightWindows, kitchenParts.Lamps);
+            AddHouseLights(rig, lightWindows, kitchenParts.Lamps, kitchenParts.Glows);
 
             float H(float x) => Chapter1SceneBuilder.HillHeight(x);
             AddExit(rig.Areas, hill, -13f, H(-13f), "Go home", bedroom, BedroomArrivalX);
@@ -83,12 +83,13 @@ namespace Leaving.EditorTools
             Transform maple = area.Find("Environment/MapleTree");
             Transform limb = maple.Find("Canopy2");
             Object.DestroyImmediate(limb.gameObject);
+            Object.DestroyImmediate(maple.Find("BranchLeft").gameObject);
             Material bark = EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f);
             GameObject branch = AddPrimitive(area, "FallenLimb", PrimitiveType.Cylinder, new Vector3(1.4f, H(1.4f) + 0.25f, 2.4f), new Vector3(0.35f, 2.2f, 0.35f), bark);
             branch.transform.localRotation = Quaternion.Euler(0f, 18f, 84f);
             AddPrimitive(area, "FallenLeaves", PrimitiveType.Sphere, new Vector3(-0.4f, H(-0.4f) + 0.2f, 2.6f), new Vector3(2.2f, 0.7f, 1.4f),
                 EnsureMaterial("MapleFaded", new Color(0.62f, 0.34f, 0.18f)));
-            AddPrimitive(area, "Wound", PrimitiveType.Sphere, new Vector3(-0.42f, 4.2f, 0f) + maple.localPosition, new Vector3(0.36f, 0.3f, 0.3f),
+            AddPrimitive(area, "Wound", PrimitiveType.Sphere, new Vector3(-0.22f, 4.1f, -0.36f) + maple.localPosition, new Vector3(0.26f, 0.2f, 0.04f),
                 EnsureMaterial("Heartwood", new Color(0.86f, 0.76f, 0.56f)));
 
             // The house in the valley starts dark; <<lights_on>> lights it.
