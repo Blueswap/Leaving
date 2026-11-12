@@ -770,6 +770,10 @@ namespace Leaving.EditorTools
             var canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = -10;
+            var scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
             var group = canvasObject.GetComponent<CanvasGroup>();
             group.alpha = 0f;
             group.blocksRaycasts = false;
@@ -779,9 +783,24 @@ namespace Leaving.EditorTools
             tint.raycastTarget = false;
             Stretch(tint.rectTransform);
 
+            // The memory's picture, as a print with a cream border, above where the dialogue box sits.
+            var centre = new Vector2(0.5f, 0.5f);
+            Sprite white = EnsureSprite("UI/White", 8, 8, 8f, (u, v) => Color.white);
+            RectTransform print = AddPanel(canvasObject.transform, "Print", centre, centre, new Vector2(0f, 150f), new Vector2(1000f, 586f),
+                new Color(0.96f, 0.92f, 0.84f));
+            print.GetComponent<Image>().sprite = white;
+            ((RectTransform)AddImage(print, "Shadow", white, new Color(0f, 0f, 0f, 0.25f), new Vector2(14f, -16f), new Vector2(1000f, 586f)).transform)
+                .SetAsFirstSibling();
+            Image picture = AddImage(print, "Picture", null, Color.white, new Vector2(24f, 24f), new Vector2(952f, 538f));
+            picture.preserveAspect = true;
+            print.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            print.gameObject.SetActive(false);
+
             var commands = bridge.gameObject.AddComponent<SetPieceCommands>();
             Set(commands, "runner", bridge.GetComponentInChildren<DialogueRunner>(true));
             Set(commands, "memoryTint", group);
+            Set(commands, "memoryPicture", picture);
+            SetArray(commands, "memoryPictures", MemoryKit.EnsureAll());
             return commands;
         }
 

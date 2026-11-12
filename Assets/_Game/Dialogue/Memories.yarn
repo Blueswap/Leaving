@@ -2,12 +2,13 @@
 // Any chapter can open any memory it has a way into, in any order, as often as the player likes.
 // Read together they tell the story of Wren Hollis and of the day the narrator left. See docs/Story.md.
 //
-// Every memory starts with <<memory on>> and ends with <<memory off>>, which tint the screen while it plays.
+// Every memory starts with <<memory on Name>> and ends with <<memory off>>: the screen takes a warm tint and the
+// memory's picture (Art/Sprites/Memories/Name.png, staged by MemoryKit) shows above the dialogue.
 // In memories, "Me" and "Someone" are the two children.
 
 title: Mem_Photo
 ---
-<<memory on>>
+<<memory on Photo>>
 Nine years old. The maple, and the sun right in your eyes.
 Wren: Stand closer, you two. You're not strangers.
 Someone: She means you. You're the one who keeps edging off.
@@ -24,7 +25,7 @@ Wren: There. Now you'll always have been here.
 ===
 title: Mem_Drawing
 ---
-<<memory on>>
+<<memory on Drawing>>
 Ten. Rain on the kitchen window and a box of crayons with the red worn down to a stub.
 Someone: That's the house in the valley. Those are the windows.
 Me: Why are three of them lit?
@@ -38,7 +39,7 @@ He wrote OUR TREE underneath, very carefully, and gave it to you because it was 
 ===
 title: Mem_Leaf
 ---
-<<memory on>>
+<<memory on Leaf>>
 Ten. A kitchen table with a cloth that smelt of ironing.
 Wren: Heavy books are good for something. Open it in the middle.
 Old hands, freckled, smoothing a maple leaf flat between two thin pages.
@@ -52,7 +53,7 @@ She was looking out of the window when she said it. At the hill.
 ===
 title: Mem_Stone
 ---
-<<memory on>>
+<<memory on Stone>>
 Eleven. The river, low and brown at the end of summer.
 Me: No, low. Lower. Like you're throwing it under a door.
 Someone throws. The stone goes in with a sound like a mouth closing.
@@ -68,7 +69,7 @@ He tried until it was dark. He never got more than one.
 ===
 title: Mem_BusStop
 ---
-<<memory on>>
+<<memory on BusStop>>
 Twelve. The morning the van came.
 The bus stop on the corner, your coat buttoned wrong, your mother checking her watch.
 Wren: I brought you something for the journey.
@@ -83,7 +84,7 @@ You told yourself he'd be at the tree. You never went to check.
 ===
 title: Mem_Tea
 ---
-<<memory on>>
+<<memory on Tea>>
 Eleven. The noisy kettle, and steam on the window.
 Wren: Leaves in, then the water. Not boiling. Just past singing.
 Someone: How do you know when it's ready?
@@ -97,7 +98,7 @@ Wren: Nowhere yet, love. Drink up.
 ===
 title: Mem_Map
 ---
-<<memory on>>
+<<memory on Map>>
 Twelve. The night before the bus. A poster turned over on the bedroom floor.
 Someone: You draw the roads. I'll draw the tree.
 Me: Why do you get the tree?

@@ -22,6 +22,10 @@ namespace Leaving.Dialogue
         [Tooltip("A full-screen warm tint, shown while a memory plays.")]
         [SerializeField] CanvasGroup memoryTint;
         [SerializeField] float memoryFade = 0.8f;
+        [Tooltip("Where a memory's picture is shown, inside the memory tint.")]
+        [SerializeField] UnityEngine.UI.Image memoryPicture;
+        [Tooltip("The memory pictures, found by name: <<memory on Photo>> shows the one named Photo.")]
+        [SerializeField] Sprite[] memoryPictures;
         [SerializeField] StationTrain train;
         [SerializeField] HouseLights lights;
         [Tooltip("Optional. A soft music layer that rises while a memory plays.")]
@@ -31,7 +35,7 @@ namespace Leaving.Dialogue
 
         void Awake()
         {
-            runner.AddCommandHandler("memory", (Func<string, YarnTask>)Memory);
+            runner.AddCommandHandler("memory", (Func<string, string, YarnTask>)Memory);
             runner.AddCommandHandler("train_arrive", (Func<YarnTask>)TrainArrive);
             runner.AddCommandHandler("train_leave", (Func<YarnTask>)TrainLeave);
             runner.AddCommandHandler("lights_on", (Action)LightsOn);
@@ -40,10 +44,16 @@ namespace Leaving.Dialogue
                 memoryTint.alpha = 0f;
         }
 
-        async YarnTask Memory(string state)
+        async YarnTask Memory(string state, string picture = "")
         {
             bool on = state != "off";
             MemoryShowing = on;
+            if (on && memoryPicture != null)
+            {
+                Sprite shown = Array.Find(memoryPictures ?? new Sprite[0], sprite => sprite != null && sprite.name == picture);
+                memoryPicture.sprite = shown;
+                memoryPicture.transform.parent.gameObject.SetActive(shown != null);
+            }
             if (memoryMusic != null && on && !memoryMusic.isPlaying)
                 memoryMusic.Play();
             if (memoryTint == null)

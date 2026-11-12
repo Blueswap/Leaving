@@ -327,6 +327,138 @@ namespace Leaving.EditorTools
             return parts;
         }
 
+        // ---------------------------------------------------------------- Wren
+
+        static readonly Palette Wren = new Palette
+        {
+            Fur = new Color(0.58f, 0.42f, 0.29f), FurShade = new Color(0.45f, 0.31f, 0.21f),
+            Cream = new Color(0.93f, 0.86f, 0.72f), Inner = new Color(0.80f, 0.66f, 0.46f),
+            Cloth = new Color(0.52f, 0.60f, 0.47f), ClothShade = new Color(0.41f, 0.48f, 0.37f),
+            Accent = new Color(0.88f, 0.84f, 0.74f), AccentShade = new Color(0.74f, 0.70f, 0.60f),
+            Dark = new Color(0.16f, 0.12f, 0.10f), Nose = new Color(0.36f, 0.27f, 0.18f)
+        };
+
+        static List<Part> WrenParts(Palette c)
+        {
+            var parts = new List<Part>();
+            Color clear = Color.clear;
+
+            parts.Add(new Part
+            {
+                Name = "Leg", Width = 0.14f, Height = 0.26f, Pivot = new Vector2(0.5f, 0.92f),
+                Paint = p => Over(Over(clear, Capsule(p, 0.07f, 0.24f, 0.07f, 0.04f, 0.016f), c.Nose),
+                    Capsule(p, 0.06f, 0.025f, 0.12f, 0.02f, 0.014f), c.Nose)
+            });
+
+            Color Body(Vector2 p)
+            {
+                // A round bird in a cardigan: speckled brown feathers, the cardigan open over a pale front.
+                bool Egg(Vector2 q) => Ellipse(q, 0.25f, 0.3f, 0.23f, 0.28f);
+                Color col = Tone(p, Egg, c.Fur, c.FurShade, clear, 0.035f);
+                if (!Egg(p))
+                    return col;
+                if (Noise(p.x * 2f, p.y * 2f, 9, 9, 3) > 0.8f)
+                    col = c.FurShade;
+                bool cardigan = p.y < 0.48f && p.y > 0.04f;
+                if (cardigan)
+                    col = Tone(p, q => Egg(q) && q.y < 0.48f && q.y > 0.04f, c.Cloth, c.ClothShade, col, 0.03f);
+                if (cardigan && p.x > 0.36f)
+                    col = c.Cream;
+                if (cardigan && Mathf.Abs(p.x - 0.355f) < 0.012f)
+                    col = c.ClothShade;
+                if (cardigan && (Ellipse(p, 0.34f, 0.37f, 0.014f, 0.014f) || Ellipse(p, 0.34f, 0.26f, 0.014f, 0.014f) || Ellipse(p, 0.34f, 0.15f, 0.014f, 0.014f)))
+                    col = c.Accent;
+                // Knitted ribbing at the hem.
+                if (cardigan && p.y < 0.08f && Mathf.Repeat(p.x * 40f, 1f) < 0.3f)
+                    col = c.ClothShade;
+                return col;
+            }
+            parts.Add(new Part { Name = "Body", Width = 0.5f, Height = 0.6f, Pivot = new Vector2(0.5f, 0.06f), Paint = Body });
+
+            Color Head(Vector2 p)
+            {
+                bool Skull(Vector2 q) => Ellipse(q, 0.17f, 0.16f, 0.15f, 0.14f);
+                Color col = Tone(p, Skull, c.Fur, c.FurShade, clear, 0.03f);
+                // The pale stripe over the eye every wren has.
+                bool stripe = Ellipse(p, 0.21f, 0.2f, 0.11f, 0.05f) && !Ellipse(p, 0.21f, 0.18f, 0.1f, 0.04f);
+                col = Over(col, stripe && Skull(p), c.Cream);
+                col = Over(col, Ellipse(p, 0.22f, 0.11f, 0.09f, 0.045f) && Skull(p), c.Cream);
+                // A thin, slightly down-curved beak.
+                col = Over(col, Taper(p, 0.30f, 0.15f, 0.42f, 0.13f, 0.026f, 0.006f), c.Nose);
+                col = Over(col, Ellipse(p, 0.23f, 0.165f, 0.022f, 0.026f), c.Dark);
+                col = Over(col, Ellipse(p, 0.236f, 0.175f, 0.007f, 0.008f), Color.white);
+                // Round spectacles.
+                float ring = (p - new Vector2(0.23f, 0.165f)).magnitude;
+                col = Over(col, ring > 0.048f && ring < 0.058f, c.Dark);
+                return col;
+            }
+            parts.Add(new Part { Name = "Head", Width = 0.44f, Height = 0.32f, Pivot = new Vector2(0.15f / 0.44f, 0.04f / 0.32f), Paint = Head });
+
+            Color Tail(Vector2 p)
+            {
+                bool Feather(Vector2 q) => Taper(q, 0.05f, 0.03f, 0.06f, 0.32f, 0.04f, 0.03f);
+                Color col = Tone(p, Feather, c.Fur, c.FurShade, clear, 0.02f);
+                // Barred, like a real wren's tail.
+                if (Feather(p) && Mathf.Repeat(p.y * 18f, 1f) < 0.25f)
+                    col = c.FurShade;
+                return col;
+            }
+            parts.Add(new Part { Name = "Tail", Width = 0.11f, Height = 0.36f, Pivot = new Vector2(0.45f, 0.08f), Paint = Tail });
+
+            Color Wing(Vector2 p)
+            {
+                Color col = Tone(p, q => Taper(q, 0.07f, 0.26f, 0.08f, 0.08f, 0.05f, 0.045f), c.Cloth, c.ClothShade, clear, 0.02f);
+                col = Tone(p, q => Ellipse(q, 0.085f, 0.05f, 0.04f, 0.045f), c.Fur, c.FurShade, col, 0.012f);
+                return col;
+            }
+            parts.Add(new Part { Name = "Wing", Width = 0.16f, Height = 0.3f, Pivot = new Vector2(0.07f / 0.16f, 0.26f / 0.3f), Paint = Wing });
+
+            parts.Add(new Part
+            {
+                Name = "Lid", Width = 0.06f, Height = 0.06f, Pivot = new Vector2(0.5f, 0.5f),
+                Paint = p => Over(Over(Color.clear, Ellipse(p, 0.03f, 0.03f, 0.025f, 0.028f), c.FurShade),
+                    Capsule(p, 0.01f, 0.022f, 0.05f, 0.022f, 0.005f), c.Dark)
+            });
+            return parts;
+        }
+
+        /// <summary>Wren Hollis: a small round wren in a sage cardigan and spectacles. Feet at the parent's origin, facing right.</summary>
+        internal static Rig BuildWren(Transform parent, int sortingBase = 10)
+        {
+            var rig = new Rig { Root = new GameObject("Rig").transform };
+            rig.Root.SetParent(parent, false);
+            Dictionary<string, Part> p = Index(WrenParts(Wren));
+            const string who = "Wren";
+            int o = sortingBase;
+
+            Attach(rig, who, p, null, "LegBack", "Leg", new Vector2(-0.05f, 0.25f), 0f, o + 1, true);
+            Attach(rig, who, p, null, "LegFront", "Leg", new Vector2(0.06f, 0.25f), 0f, o + 2);
+            var body = Attach(rig, who, p, null, "Body", "Body", new Vector2(0f, 0.2f), 0f, o + 5);
+            Attach(rig, who, p, body, "Tail", "Tail", new Vector2(0.06f, 0.22f), 38f, o + 3);
+            Attach(rig, who, p, body, "WingBack", "Wing", new Vector2(0.2f, 0.47f), 0f, o + 4, true);
+            var head = Attach(rig, who, p, body, "Head", "Head", new Vector2(0.27f, 0.53f), 0f, o + 8);
+            var lid = Attach(rig, who, p, head, "Lid", "Lid", new Vector2(0.23f, 0.165f), 0f, o + 9);
+            lid.Transform.GetComponent<SpriteRenderer>().enabled = false;
+            Attach(rig, who, p, body, "WingFront", "Wing", new Vector2(0.3f, 0.45f), 0f, o + 12);
+            return rig;
+        }
+
+        /// <summary>Turns a joint to an angle away from its rest angle. For posing still pictures.</summary>
+        internal static void Pose(Rig rig, string path, float degrees)
+        {
+            Transform joint = rig.Root.Find(path);
+            joint.localRotation = Quaternion.Euler(0f, 0f, rig.RestAngle[path] + degrees);
+        }
+
+        /// <summary>Makes a rig a child: smaller overall, with a bigger head for its size.</summary>
+        internal static void MakeChild(Rig rig, float scale = 0.62f)
+        {
+            rig.Root.localScale = new Vector3(Mathf.Sign(rig.Root.localScale.x) * scale, scale, 1f);
+            Transform head = rig.Root.Find("Torso/Head");
+            if (head != null)
+                head.localScale = Vector3.one * 1.25f;
+        }
+
         // ---------------------------------------------------------------- assembly
 
         /// <summary>What a built rig exposes: its root, its animator and each joint's rest position, by path.</summary>

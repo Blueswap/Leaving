@@ -19,6 +19,10 @@ namespace Leaving.EditorTools
                 Render("Library/CharacterPreview");
         }
 
+        /// <summary>Stages any missing memory pictures into Art/Sprites/Memories. Returns how many exist.</summary>
+        [MenuItem("Leaving/Build/Memory Pictures (stage missing)")]
+        public static int StageMemories() => MemoryKit.EnsureAll().Count(sprite => sprite != null);
+
         public static void Render(string folder)
         {
             Directory.CreateDirectory(folder);

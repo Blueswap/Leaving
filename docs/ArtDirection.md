@@ -22,7 +22,25 @@ What stays ours: a low-poly 3D world with real depth, human-scale proportions on
 | --- | --- | --- | --- |
 | The narrator | Hare | Warm tan fur, cream muzzle, long ears with dark tips | Navy duffel coat with mustard toggles; mustard knitted scarf whose tail trails behind when walking |
 | Someone | Young deer, no antlers | Russet fur, cream throat, faint fawn spots on the forehead, broad ears held out | Rust sweater with a band of cream leaves |
-| Wren Hollis | Wren | Small and round | Never shown in the present; only in the photo and the memories |
+| Wren Hollis | Wren | Small and round, speckled brown, the pale stripe over the eye, a cocked barred tail, round spectacles | A sage cardigan over a cream front. Never shown in the present; only in the memory pictures |
+
+In memories the narrator and Someone are children: the same rigs at about 60% size with heads a quarter larger.
+
+## Memory pictures
+
+Each memory shows a picture above the dialogue, as a slightly tilted print with a cream border, under the warm tint. `MemoryKit` stages each one with the rigs and flat props in a hidden preview scene, renders it at 1280 x 720 with a warm grade and a soft vignette, and keeps it in `Art/Sprites/Memories/`:
+
+| Picture | What it shows |
+| --- | --- |
+| Photo | The two children under the maple, Someone's hand on the narrator's sleeve; Wren in the corner with the camera to her eye |
+| Drawing | A rainy afternoon in the kitchen; Someone holding up the drawing of the tree and the house with three yellow windows |
+| Leaf | Wren pressing a maple leaf into the dictionary, a child either side of the table |
+| Stone | The narrator mid-throw at the river, the stone skipping; Someone watching from the bank |
+| BusStop | The morning of leaving: the narrator with a suitcase, Wren holding out the tea tin, the street empty behind |
+| Tea | Wren at the noisy kettle, the children at the table with two cups |
+| Map | Night on the bedroom floor, the two of them kneeling over the poster, a lamp beside them |
+
+**Leaving > Build > Memory Pictures** stages any that are missing; delete a PNG to stage it again.
 
 The ears do the acting: they drift at rest, trail behind on a walk, sweep back on a jump and lift on a fall. Someone barely moves: deer stand very still, so his idle is a long breath, one ear flicking toward a sound, a tail twitch and a slow blink.
 
