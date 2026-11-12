@@ -27,6 +27,8 @@ namespace Leaving.Minigames.MapTracing
         [SerializeField] Sprite lineSprite;
         [SerializeField] Color lineColor = new Color(0.25f, 0.24f, 0.24f, 0.9f);
         [SerializeField] float resultDuration = 1.5f;
+        [Tooltip("Off for the epilogue, which traces from memory and passes no verdict.")]
+        [SerializeField] bool showVerdict = true;
 
         readonly List<Image> pool = new List<Image>();
         int used;
@@ -89,7 +91,7 @@ namespace Leaving.Minigames.MapTracing
 
         void HandleFinished(bool won)
         {
-            result.text = minigame.Result switch
+            result.text = !showVerdict ? string.Empty : minigame.Result switch
             {
                 TraceResult.Won => "Close enough.",
                 TraceResult.TimeUp => "Time's up",

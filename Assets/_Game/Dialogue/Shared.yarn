@@ -1,9 +1,12 @@
-// Variables used by every chapter. Each chapter's dialogue runner starts with them at their defaults.
+// Variables used by every chapter. Each chapter's dialogue runner starts with them at their defaults; choices
+// saved from earlier chapters ($ch... variables that were true) are set again when a chapter opens.
 //
 // $chapter_finished  set by the game when the chapter's dialogue and minigame are both done
+// $map_accuracy      set after map-tracing: the share of the line drawn near the route, 0 to 1
 
 title: Shared_Variables
 ---
 // Never run. Holds the declarations.
 <<declare $chapter_finished = false>>
+<<declare $map_accuracy = 0>>
 ===

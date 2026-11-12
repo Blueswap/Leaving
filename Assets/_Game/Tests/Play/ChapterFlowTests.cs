@@ -25,7 +25,7 @@ namespace Leaving.Tests
             new object[] { "Assets/_Game/Scenes/Chapter2.unity", "Ch2", "Chapter3", false },
             new object[] { "Assets/_Game/Scenes/Chapter3.unity", "Ch3", "Chapter4", false },
             new object[] { "Assets/_Game/Scenes/Chapter4.unity", "Ch4", "Chapter5", true },
-            new object[] { "Assets/_Game/Scenes/Chapter5.unity", "Ch5", "Chapter1", true }
+            new object[] { "Assets/_Game/Scenes/Chapter5.unity", "Ch5", "Epilogue", true }
         };
 
         AreaManager manager;

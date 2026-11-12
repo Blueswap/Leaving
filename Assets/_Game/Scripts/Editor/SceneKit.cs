@@ -272,6 +272,15 @@ namespace Leaving.EditorTools
             Set(hud, "result", result);
             Set(hud, "lineSprite", white);
 
+            // From memory (the epilogue): no clock, no meter, no verdict, and the paper gone pale with age.
+            if (!config.hasLossState)
+            {
+                meterBox.gameObject.SetActive(false);
+                timerBox.gameObject.SetActive(false);
+                Set(hud, "showVerdict", false);
+            }
+            paper.color = Color.Lerp(Color.white, new Color(0.88f, 0.84f, 0.76f, 0.7f), config.mapFadeAmount);
+
             Set(minigame, "sheet", sheet);
             return minigame;
         }
@@ -739,6 +748,7 @@ namespace Leaving.EditorTools
             Set(manager, "startArea", startArea);
             Set(manager, "player", player.Movement);
             Set(manager, "interactor", interactor);
+            MenuKit.BuildPauseMenu(canvas.transform, player.Movement);
             ScreenFader fader = BuildFader(canvas.transform, true);
             Set(manager, "fader", fader);
             Set(manager, "cameraTarget", player.CameraTarget);

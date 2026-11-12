@@ -42,5 +42,20 @@ namespace Leaving.Minigames.MapTracing
             };
             return config;
         }
+
+        /// <summary>
+        /// The epilogue's numbers: the same route, traced from memory on a faded map, with no guide, no clock and
+        /// no loss. Accuracy only chooses which closing lines play.
+        /// </summary>
+        public static MapTracingConfig CreateEpilogue()
+        {
+            MapTracingConfig config = CreateChapter3();
+            config.guideVisible = false;
+            config.hasLossState = false;
+            config.timeLimit = 600f;
+            config.mapFadeAmount = 0.55f;
+            config.tolerance = 40f;
+            return config;
+        }
     }
 }

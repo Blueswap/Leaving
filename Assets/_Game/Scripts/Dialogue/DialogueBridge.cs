@@ -15,6 +15,7 @@ namespace Leaving.Dialogue
     {
         const string MinigameWonVariable = "$minigame_won";
         const string ChapterFinishedVariable = "$chapter_finished";
+        const string MapAccuracyVariable = "$map_accuracy";
 
         [SerializeField] DialogueRunner runner;
         [SerializeField] PlayerMovement player;
@@ -36,6 +37,37 @@ namespace Leaving.Dialogue
             runner.onDialogueComplete.AddListener(HandleDialogueComplete);
         }
 
+        // Choices from earlier chapters, saved when they ended, are true again here.
+        void Start()
+        {
+            int here = ChapterNumber(chapter.ChapterId);
+            foreach (string flag in SaveSystem.Load().trueFlags)
+                if (ShouldRestore(flag, here))
+                    runner.VariableStorage.SetValue(flag, true);
+        }
+
+        /// <summary>
+        /// Only choices from earlier chapters come back. A chapter replayed from the chapter list starts fresh, so
+        /// its own progress (such as $ch3_done) is not restored over it.
+        /// </summary>
+        public static bool ShouldRestore(string flag, int chapterNumber) =>
+            IsChapterChoice(flag) && flag[3] - '0' < chapterNumber;
+
+        /// <summary>Chapter1 is 1 ... Chapter5 is 5; the prologue comes before them all and the epilogue after.</summary>
+        public static int ChapterNumber(string chapterId)
+        {
+            if (chapterId == "Epilogue")
+                return 6;
+            return chapterId.StartsWith("Chapter") && int.TryParse(chapterId.Substring(7), out int number) ? number : 0;
+        }
+
+        /// <summary>
+        /// A choice a chapter remembers, named for its chapter: $ch1_wants_to_carve, $ch4_asked_him. Shared state
+        /// such as $chapter_finished is not one, and must never carry into the next chapter.
+        /// </summary>
+        public static bool IsChapterChoice(string variable) =>
+            variable.Length > 4 && variable.StartsWith("$ch") && char.IsDigit(variable[3]) && variable[4] == '_';
+
         void OnEnable() => chapter.OnFinished += HandleChapterFinished;
         void OnDisable() => chapter.OnFinished -= HandleChapterFinished;
 
@@ -54,7 +86,19 @@ namespace Leaving.Dialogue
         void HandleChapterFinished(ChapterState finished) =>
             runner.VariableStorage.SetValue(ChapterFinishedVariable, true);
 
-        void Sleep() => transition.Sleep();
+        // Sleeping, or leaving on the train, ends the chapter: the save records it before the next scene loads.
+        void Sleep()
+        {
+            if (transition.IsSleeping)
+                return;
+            var flags = new System.Collections.Generic.List<string>();
+            (var _, var _, var bools) = runner.VariableStorage.GetAllVariables();
+            foreach (var pair in bools)
+                if (pair.Value && IsChapterChoice(pair.Key))
+                    flags.Add(pair.Key);
+            SaveSystem.RecordChapter(chapter.ChapterId, flags, transition.NextScene);
+            transition.Sleep();
+        }
 
         void MarkDialogueComplete() => chapter.MarkDialogueComplete();
 
@@ -84,6 +128,9 @@ namespace Leaving.Dialogue
             if (this == null || runner == null)
                 return;
             runner.VariableStorage.SetValue(MinigameWonVariable, minigames.LastWon);
+            // The epilogue's closing lines depend on how closely the map was traced.
+            if (minigames.Minigame is Minigames.MapTracing.MapTracingMinigame map)
+                runner.VariableStorage.SetValue(MapAccuracyVariable, map.Accuracy);
             player.MovementEnabled = false;
         }
     }

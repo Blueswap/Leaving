@@ -15,7 +15,7 @@ namespace Leaving.Tests
     [TestFixture("Assets/_Game/Scenes/Chapter2.unity", "Ch2", "Chapter3", "")]
     [TestFixture("Assets/_Game/Scenes/Chapter3.unity", "Ch3", "Chapter4", "")]
     [TestFixture("Assets/_Game/Scenes/Chapter4.unity", "Ch4", "Chapter5", "The next autumn")]
-    [TestFixture("Assets/_Game/Scenes/Chapter5.unity", "Ch5", "Chapter1", "To be continued")]
+    [TestFixture("Assets/_Game/Scenes/Chapter5.unity", "Ch5", "Epilogue", "Years later")]
     public class ChapterSceneTests
     {
         static readonly Dictionary<string, string[]> Keepsakes = new Dictionary<string, string[]>

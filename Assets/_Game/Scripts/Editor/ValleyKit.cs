@@ -63,7 +63,7 @@ namespace Leaving.EditorTools
             AddPrimitive(r, "WindowView", PrimitiveType.Cube, new Vector3(-6f, 2.4f, KitchenWallZ - 0.07f), new Vector3(2.2f, 1.7f, 0.04f),
                 EnsureUnlitMaterial("KitchenView_" + ColorUtility.ToHtmlStringRGB(viewSky), viewSky));
             Material hillShape = EnsureUnlitMaterial("KitchenViewHill", new Color(0.16f, 0.13f, 0.18f));
-            AddPrimitive(r, "ViewHill", PrimitiveType.Sphere, new Vector3(-6f, 1.7f, KitchenWallZ - 0.09f), new Vector3(2.1f, 1.1f, 0.01f), hillShape);
+            AddPrimitive(r, "ViewHill", PrimitiveType.Sphere, new Vector3(-6f, 1.95f, KitchenWallZ - 0.09f), new Vector3(2.1f, 0.8f, 0.01f), hillShape);
             AddPrimitive(r, "ViewMaple", PrimitiveType.Sphere, new Vector3(-5.85f, 2.42f, KitchenWallZ - 0.1f), new Vector3(0.3f, 0.22f, 0.01f),
                 EnsureUnlitMaterial("KitchenViewMaple", new Color(0.62f, 0.22f, 0.14f)));
             AddPrimitive(r, "WindowBar", PrimitiveType.Cube, new Vector3(-6f, 2.4f, KitchenWallZ - 0.12f), new Vector3(0.06f, 1.7f, 0.03f), Wood());

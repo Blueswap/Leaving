@@ -47,7 +47,7 @@ Every chapter is made of a few small areas the player walks between. At the edge
 | 4 | Wren's lane, her kitchen, the river, the station, the bedroom | The lane, the kitchen, the river and the station |
 | 5 | The hill, Wren's kitchen, the station, the bedroom | Nowhere |
 
-A chapter ends at home. The player's bedroom is one more area in every chapter, reached by a "Go home" exit. Before the chapter is finished the bed gives a "not tired yet" line; afterwards the player sleeps, the screen fades, and the next chapter opens from black. Chapters 4 and 5 can also end on the train: once the chapter is finished, boarding it runs `<<depart>>`, which works like sleeping. Until the epilogue exists, Chapter 5 shows a "To be continued" card and returns to Chapter 1.
+A chapter ends at home. The player's bedroom is one more area in every chapter, reached by a "Go home" exit. Before the chapter is finished the bed gives a "not tired yet" line; afterwards the player sleeps, the screen fades, and the next chapter opens from black. Chapters 4 and 5 can also end on the train: once the chapter is finished, boarding it runs `<<depart>>`, which works like sleeping. Chapter 5 leads to the epilogue ("Years later"), which ends on the card "Leaving" and returns to the title screen. The game opens on the title screen; New game plays the prologue first.
 
 The full story, the sub-plot and the memories are in [Story.md](Story.md).
 
@@ -62,7 +62,7 @@ In every chapter the player can:
 - Play the chapter's minigame
 - Finish the chapter and move to the next through a transition sequence
 
-Progress saves when a chapter is completed. A chapter-select screen returns to completed chapters.
+Progress saves when a chapter is completed (`SaveSystem`, one JSON file in the persistent data folder): the finished chapters, where to continue, and the choices later chapters remember. The title screen offers Continue, New game and a chapter list that opens each chapter once the one before it is finished. Esc or Start pauses a chapter.
 
 ## Movement
 
@@ -245,7 +245,7 @@ Chapter 1 dialogue structure in `Chapter1.yarn`:
 
 `Chapter2.yarn` and `Chapter3.yarn` follow the same structure with `Ch2_` and `Ch3_` prefixes. Their lines are placeholders.
 
-Until chapter transitions and save exist, each scene starts with empty Yarn variables. A chapter opened on its own sees the Chapter 1 choices at their defaults, so the lines that depend on them only ever show the default branch.
+Each chapter restores the choices saved from earlier chapters when it opens (`$ch1_wants_to_carve` and the like). A chapter opened straight from the editor, with no save, sees them at their defaults.
 
 Yarn commands available in dialogue:
 

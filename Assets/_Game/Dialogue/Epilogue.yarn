@@ -1,0 +1,96 @@
+// Epilogue: winter, years later. The kitchen from the prologue is Wren's, and the narrator has come back to stay.
+// The map is traced from memory (no guide, no clock, no loss); $map_accuracy chooses the closing lines.
+// Both endings switch on every light and end with <<depart>>, which shows "Leaving" and returns to the title.
+//
+// Commands: <<start_minigame>> (map-tracing from memory), <<lights_on>>, <<dialogue_complete>>, <<depart>>
+
+title: Epi_Variables
+---
+// Never run. Holds the epilogue's declarations.
+<<declare $epi_traced = false>>
+===
+title: Epi_Start
+---
+Winter. The boxes are yours this time.
+It's the same kitchen. Her chair is still at the window. You couldn't bring yourself to move it.
+The tea tin is on the table, where you put it the night you arrived.
+===
+title: Epi_Boxes
+---
+<<if visited("Epi_Boxes")>>
+    Eleven boxes. One of them only has a stone in it, wrapped in a scarf.
+<<else>>
+    Everything you own, in eleven boxes, labelled in your own handwriting. KITCHEN. BOOKS. MISC.
+    MISC has a skipping stone in it, wrapped in a mustard scarf, and nothing else.
+<<endif>>
+===
+title: Epi_Window
+---
+<<if $epi_traced>>
+    The hill, white. The maple, black. The way up is under the snow somewhere. You know where.
+<<else>>
+    Snow on the hill. The maple bare, black against the white.
+    From here it's the size of a fingernail. You find it anyway.
+<<endif>>
+===
+title: Epi_Chair
+---
+<<if visited("Epi_Chair")>>
+    Her chair. Her view. You're getting used to both.
+<<else>>
+    You sit in her chair. The cushion has forgotten her shape and hasn't learned yours yet.
+    From here the hill fills the window, the way she said.
+<<endif>>
+===
+title: Epi_Tin
+---
+<<if $epi_traced>>
+    The map is back in the tin. It'll keep.
+<<else>>
+    The tea tin. The map is inside, folded small.
+    -> Trace the way to the tree.
+        <<jump Epi_Map>>
+    -> Not yet.
+        It's waited this long.
+<<endif>>
+===
+title: Epi_Map
+---
+You unfold it on the table. The pencil has gone faint. The dotted line you followed once is gone.
+You'll have to do it from memory.
+<<start_minigame>>
+<<set $epi_traced = true>>
+<<if $map_accuracy >= 0.6>>
+    <<jump Epi_Close>>
+<<else>>
+    <<jump Epi_Far>>
+<<endif>>
+===
+title: Epi_Close
+---
+Your finger goes the whole way without stopping. Left at the mailbox. Past the gate. Up.
+Me: I still knew the way. My hands did, anyway.
+You put on your coat, and the scarf, and walk up the hill in the snow.
+The maple is bare. On the stone, under a cap of snow, three sets of initials.
+You stand there a long time, talking.
+<<jump Epi_Lights>>
+===
+title: Epi_Far
+---
+Your finger wanders. The roads aren't where you left them.
+Me: I'd got half of it wrong. The roads have changed. The tree hasn't.
+You don't climb the hill. You stand at the window instead.
+At the top, under the maple, there's a child. Small, in a coat too big for them, talking to someone you can't see from this far away.
+You don't go up to check. You've learned that much.
+<<jump Epi_Lights>>
+===
+title: Epi_Lights
+---
+It's getting dark. It gets dark so early now.
+You switch on the kitchen light. Then the hall. Then every window that faces the hill.
+<<lights_on>>
+<<dialogue_complete>>
+And you leave them on.
+<<wait_seconds 2>>
+<<depart>>
+===

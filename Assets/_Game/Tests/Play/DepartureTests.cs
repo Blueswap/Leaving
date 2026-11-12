@@ -21,7 +21,7 @@ namespace Leaving.Tests
         static readonly object[] Chapters =
         {
             new object[] { "Assets/_Game/Scenes/Chapter4.unity", "Ch4_Train", "Chapter5" },
-            new object[] { "Assets/_Game/Scenes/Chapter5.unity", "Ch5_Train", "Chapter1" }
+            new object[] { "Assets/_Game/Scenes/Chapter5.unity", "Ch5_Train", "Epilogue" }
         };
 
         DialogueBridge bridge;

@@ -1,0 +1,15 @@
+// Prologue: winter, years later, in a kitchen the player does not yet know is Wren's.
+// The game opens at the end: three short beats, a tea tin, a map, then the first autumn.
+// Plays by itself when the scene opens (OpeningDialogue) and ends with <<depart>>, which loads Chapter 1.
+
+title: Prologue_Start
+---
+Winter. A kitchen full of boxes, and a radiator that ticks like it's counting something.
+A tea tin on the windowsill. Two names on the lid, in someone else's handwriting.
+You open it. No tea. A sheet of paper, folded small, soft at the creases.
+A map. The roads in one hand. A tree in another, much too big for the page.
+Me: I drew the roads. He drew the tree.
+Me: I'd forgotten which half was whose.
+<<wait_seconds 1>>
+<<depart>>
+===

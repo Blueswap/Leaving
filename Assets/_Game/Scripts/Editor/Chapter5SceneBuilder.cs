@@ -41,7 +41,7 @@ namespace Leaving.EditorTools
             lightWindows.AddRange(kitchenParts.Windows);
 
             ChapterRig rig = BuildChapterRig(input, "Chapter5", new Vector3(-8f, Chapter1SceneBuilder.HillHeight(-8f), 0f),
-                new[] { hill, kitchen, station, bedroom }, hill, "Chapter1", "To be continued");
+                new[] { hill, kitchen, station, bedroom }, hill, "Epilogue", "Years later");
             BuildStation(station.transform, "Station_Ground", rig);
             AddBoard(station.transform, -10f, "Wait for the train in", "Ch5_Arrivals");
             AddPlatformBench(station.transform, -5.5f, "Ch5_StationBench");

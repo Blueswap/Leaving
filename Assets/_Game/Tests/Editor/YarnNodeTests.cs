@@ -52,6 +52,7 @@ namespace Leaving.Tests
         [TestCase("Assets/_Game/Scenes/Chapter3.unity")]
         [TestCase("Assets/_Game/Scenes/Chapter4.unity")]
         [TestCase("Assets/_Game/Scenes/Chapter5.unity")]
+        [TestCase("Assets/_Game/Scenes/Epilogue.unity")]
         public void Interactables_NameExistingYarnNodes(string scenePath)
         {
             var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath);
@@ -69,6 +70,18 @@ namespace Leaving.Tests
                 Assert.IsTrue(nodes.Contains(interactable.YarnNode),
                     $"{interactable.name} runs the Yarn node '{interactable.YarnNode}', which does not exist.");
             }
+        }
+
+        [TestCase("Assets/_Game/Scenes/Prologue.unity")]
+        [TestCase("Assets/_Game/Scenes/Epilogue.unity")]
+        public void OpeningDialogue_NamesAnExistingNode(string scenePath)
+        {
+            var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath);
+            var nodes = new HashSet<string>(project.NodeNames);
+            Scene scene = SceneTestUtility.Open(scenePath);
+            List<Leaving.Dialogue.OpeningDialogue> openings = SceneTestUtility.Find<Leaving.Dialogue.OpeningDialogue>(scene);
+            Assert.AreEqual(1, openings.Count, "The scene opens on exactly one conversation.");
+            Assert.IsTrue(nodes.Contains(openings[0].Node), $"The opening runs '{openings[0].Node}', which does not exist.");
         }
 
         /// <summary>

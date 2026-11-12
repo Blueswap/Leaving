@@ -8,6 +8,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Added
 
+- The game now runs from start to end: title screen, prologue, Chapters 1 to 5, epilogue, and back to the title.
+- Title screen (`MainMenu.unity`, first in build settings): the narrator and Someone under the maple at sunset; Continue, New game, Chapters and Quit. The chapter list opens each chapter once the one before it is finished. **Leaving > Build > Main Menu Scene**; **Leaving > Build > All Scenes** builds everything and puts the scenes in play order.
+- Save (`SaveSystem`): one JSON file in the persistent data folder, written when a chapter ends (sleeping or the train). It keeps the finished chapters, the scene to continue from, and the choices later chapters remember (`$ch1_wants_to_carve` and the like). A chapter restores only choices from earlier chapters, so a replayed chapter starts fresh. Tests write to a throwaway file.
+- Pause menu in every chapter: Esc or the gamepad's Start; Resume or Return to title.
+- Prologue (`Prologue.unity`, `Prologue.yarn`): winter, years later, a kitchen full of boxes; the tea tin and the children's map; then "The first autumn".
+- Epilogue (`Epilogue.unity`, `Epilogue.yarn`): the same kitchen, now known to be Wren's and now the narrator's. The map is traced from memory on a faded sheet with no guide, clock, meter or verdict (`MapTracing_Epilogue`); `$map_accuracy` of 0.6 or more plays the walk up the snowy hill, less plays the child at the tree seen from the window. Both end with every light switched on and the card "Leaving".
+- `OpeningDialogue` starts a scene's first conversation by itself. `$map_accuracy` is set after map-tracing.
+- Tests: save rules, which choices carry over, the title screen's New game, the prologue playing through to Chapter 1, the epilogue lighting the house and returning to the title, saved choices reaching Chapter 5, pausing, and each opening conversation's node.
+
 - `docs/Story.md`: the full story of the game, chapter by chapter, with the sub-plot of Wren Hollis (the woman who kept the lights on), the memories told out of order, and what each keepsake and minigame means.
 - Chapter 4, the house with the lights (**Leaving > Build > Chapter 4 Scene**): Wren's lane, her kitchen, the river, the station and the bedroom. Tea-steeping for two is the chapter's minigame; stone-skipping returns on a high, fast river with three stones and no demonstration (`StoneSkipping_Ch4`, started as `stones_fast`). The chapter ends on the train after the goodbye on the platform, with the card "The next autumn".
 - Chapter 5, the second cup (**Leaving > Build > Chapter 5 Scene**): the hill with nobody under the maple and a fallen limb, Wren's dark kitchen with her daughter's card and Wren's letter, tea alone (`tea_alone` numbers as the default), the light switches, the station and the bedroom. Ends on the train with "To be continued" until the epilogue exists.
@@ -33,7 +42,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Changed
 
-- Chapter 3's bed now leads to Chapter 4 with no card.
+- Chapter 3's bed now leads to Chapter 4 with no card. Chapter 5 now leads to the epilogue with the card "Years later".
 - `PlayerMovement` turns a character rig by mirroring its scale (`rig`), instead of flipping a single sprite. The old placeholder sprites and clips in `Art/Sprites/Characters/` and `Art/Animations/Player|Companion/` are no longer used.
 - Chapters 1 to 3 carry the sub-plot: the photo and drawing hint at the woman behind the camera; a flask and two cups "For the two on the hill. — W." wait on the Chapter 2 jetty, with a new topic for Someone; in Chapter 3 the mailbox on the old street gives back the name W. HOLLIS, the gate and Someone's house topic follow it, and later looks at keepsakes offer their memories.
 - Stone-skipping plays on a side-on river shown only during the minigame. Behind the fade, the player and Someone stand on the bank at the left and the water runs to the right, cut open so the rock, the sunken branch under the surface and the floating driftwood all show in profile. The last throw's result holds for a moment, then the fade brings the player back to where they stood on the river bank.
