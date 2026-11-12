@@ -45,7 +45,8 @@ namespace Leaving.EditorTools
                 EnsureMaterial("HouseWallBlue", new Color(0.58f, 0.66f, 0.72f)),
                 EnsureMaterial("HouseWallSage", new Color(0.62f, 0.68f, 0.56f))
             };
-            float[] houses = { -22f, -16.5f, GateX, -3.5f, 16f, 22f };
+            // Far enough apart that neighbouring roofs never overlap (and flicker where they meet).
+            float[] houses = { -23f, -16.5f, GateX, -3.5f, 16f, 22.5f };
             for (int i = 0; i < houses.Length; i++)
             {
                 bool wrens = Mathf.Approximately(houses[i], GateX);

@@ -841,18 +841,21 @@ namespace Leaving.EditorTools
             Material red = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
             Material orange = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
 
-            AddGround(area, "Bedroom_Floor", -10f, 10f, wallZ, _ => 0f, floor, EnsureMaterial("FloorSection", new Color(0.30f, 0.21f, 0.16f)));
+            // The floor runs on under the end walls, so no edge of it is ever seen.
+            AddGround(area, "Bedroom_Floor", -18f, 18f, wallZ, _ => 0f, floor, EnsureMaterial("FloorSection", new Color(0.30f, 0.21f, 0.16f)));
 
             var shell = new GameObject("Room");
             shell.transform.SetParent(area, false);
-            // Wide enough that its ends never come into frame.
             AddPrimitive(shell.transform, "BackWall", PrimitiveType.Cube, new Vector3(0f, 4f, wallZ + 0.1f), new Vector3(40f, 8f, 0.2f), wall);
             AddPrimitive(shell.transform, "Shelf", PrimitiveType.Cube, new Vector3(3.5f, 1.6f, wallZ - 0.2f), new Vector3(1.6f, 0.08f, 0.4f), wood);
-            AddPrimitive(shell.transform, "Door", PrimitiveType.Cube, new Vector3(BedroomDoorX, 1.1f, wallZ - 0.02f), new Vector3(1.1f, 2.2f, 0.06f), wood);
-            AddPrimitive(shell.transform, "DoorKnob", PrimitiveType.Sphere, new Vector3(BedroomDoorX - 0.4f, 1.05f, wallZ - 0.08f), new Vector3(0.08f, 0.08f, 0.08f),
+            // The door stands proud of the wainscot, so the panelling never covers it.
+            AddPrimitive(shell.transform, "Door", PrimitiveType.Cube, new Vector3(BedroomDoorX, 1.1f, wallZ - 0.12f), new Vector3(1.1f, 2.2f, 0.06f), wood);
+            AddPrimitive(shell.transform, "DoorKnob", PrimitiveType.Sphere, new Vector3(BedroomDoorX - 0.4f, 1.05f, wallZ - 0.18f), new Vector3(0.08f, 0.08f, 0.08f),
                 EnsureMaterial("DarkMetal", new Color(0.20f, 0.21f, 0.24f)));
             // Desk, lamp (the room's own light, at its bulb), window, bed covers and everything else.
             InteriorKit.FurnishBedroom(shell.transform, wallZ, night, prefix);
+            // The room ends in walls a little past where the player can walk.
+            InteriorKit.AddEndWalls(shell.transform, (hasMap ? -7.4f : -6f) - 2.4f, 8.2f, wallZ, wall);
             // A little light from the night outside, so the far end of the room is not black.
             var nightLight = new GameObject("NightLight").AddComponent<Light>();
             nightLight.transform.SetParent(shell.transform, false);
@@ -1188,33 +1191,57 @@ namespace Leaving.EditorTools
             return canvas;
         }
 
-        /// <summary>A dark box holding a key cap and the action, sized to its contents.</summary>
+        /// <summary>
+        /// A slip of notepaper above whatever can be used, in the same hand as the conversation box: an inked key, the
+        /// action in handwriting, and a little tail pointing down at the thing. It grows and shrinks to fit its words.
+        /// </summary>
         internal static InteractPrompt BuildPrompt(Transform canvas)
         {
-            RectTransform box = AddPanel(canvas, "InteractPrompt", Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(200f, 64f), PanelColor);
+            RectTransform box = AddPanel(canvas, "InteractPrompt", Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(200f, 64f), Color.white);
+            var paper = box.GetComponent<Image>();
+            paper.sprite = DialogueStyle.Paper();
+            paper.type = Image.Type.Sliced;
+            paper.pixelsPerUnitMultiplier = 2.4f;
+            // A little crooked, like a note tucked in somewhere.
+            box.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
+
+            // The layout sizes every child from its preferred size, so the slip always fits the words on one line.
             var layout = box.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(12, 22, 10, 10);
-            layout.spacing = 14f;
+            layout.padding = new RectOffset(30, 26, 14, 16);
+            layout.spacing = 12f;
             layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             var fitter = box.gameObject.AddComponent<ContentSizeFitter>();
             fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            RectTransform keyCap = AddPanel(box, "KeyCap", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f), Cream);
-            var keySize = keyCap.gameObject.AddComponent<LayoutElement>();
-            keySize.minWidth = keySize.minHeight = keySize.preferredWidth = keySize.preferredHeight = 44f;
+            // The tail: a small paper point under the slip, outside the layout.
+            Image tail = AddImage(box, "Tail", PromptTail(), Color.white, Vector2.zero, new Vector2(28f, 16f));
+            tail.rectTransform.anchorMin = tail.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            tail.rectTransform.pivot = new Vector2(0.5f, 1f);
+            tail.rectTransform.anchoredPosition = new Vector2(0f, 9f);
+            tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
-            // The letter fills the key cap and centres itself, so it stays centred whatever the glyph's width.
-            TMP_Text keyText = AddText(keyCap, "Key", 28f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Ink);
+            // The key: a blot of ink with the letter left in paper, like a stamp.
+            RectTransform keyCap = AddPanel(box, "KeyCap", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f), Color.white);
+            keyCap.GetComponent<Image>().sprite = PromptKey();
+            var keySize = keyCap.gameObject.AddComponent<LayoutElement>();
+            keySize.minWidth = keySize.minHeight = keySize.preferredWidth = keySize.preferredHeight = 40f;
+
+            // The letter fills the key and centres itself, so it stays centred whatever the glyph's width.
+            TMP_Text keyText = AddText(keyCap, "Key", 24f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, MenuArt.Paper);
             keyText.rectTransform.anchorMin = Vector2.zero;
             keyText.rectTransform.anchorMax = Vector2.one;
             keyText.rectTransform.offsetMin = keyText.rectTransform.offsetMax = Vector2.zero;
             keyText.textWrappingMode = TextWrappingModes.NoWrap;
-            keyText.fontStyle = FontStyles.Bold;
+            keyText.font = MenuArt.Serif();
             keyText.text = "E";
-            TMP_Text text = AddText(box, "Action", 32f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 44f), Cream);
+            TMP_Text text = AddText(box, "Action", 34f, TextAlignmentOptions.Left,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 44f), MenuArt.InkColour);
+            text.font = MenuArt.Hand();
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
 
             var prompt = canvas.gameObject.AddComponent<InteractPrompt>();
             Set(prompt, "label", box);
@@ -1222,6 +1249,27 @@ namespace Leaving.EditorTools
             Set(prompt, "keyText", keyText);
             return prompt;
         }
+
+        /// <summary>The prompt's tail: a small point of the same paper, with the paper's soft shadow on one side.</summary>
+        static Sprite PromptTail() => EnsureSprite("UI/PromptTail", 56, 32, 2f, (u, v) =>
+        {
+            float half = v * 0.5f;
+            if (Mathf.Abs(u - 0.5f) < half - 0.02f)
+                return Shade(MenuArt.Paper, 0.97f);
+            if (Mathf.Abs(u - 0.47f) < half + 0.02f)
+                return new Color(0f, 0f, 0f, 0.22f);
+            return Color.clear;
+        });
+
+        /// <summary>The key on the prompt: a rounded blot of ink with a slightly uneven edge.</summary>
+        static Sprite PromptKey() => EnsureSprite("UI/PromptKey", 80, 80, 2f, (u, v) =>
+        {
+            float x = u * 80f, y = v * 80f;
+            float wobble = (Noise(u, v, 12, 12, 5) - 0.5f) * 3f;
+            if (!InBox(x, y, 4f + wobble, 76f - wobble, 4f - wobble, 76f + wobble, 14f))
+                return Color.clear;
+            return Shade(MenuArt.InkColour, 1f + (Noise(u, v, 40, 40, 6) - 0.5f) * 0.25f);
+        });
 
         internal static void BuildLeafHud(Transform canvas, LeafCatchingMinigame minigame)
         {
@@ -1432,7 +1480,7 @@ namespace Leaving.EditorTools
         {
             string path = $"{Root}/Art/Environments/Roof_Prism.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh != null)
+            if (mesh != null && mesh.vertexCount == 18)
                 return mesh;
 
             Vector3 frontLeft = new Vector3(-0.5f, 0f, -0.5f), frontRight = new Vector3(0.5f, 0f, -0.5f);
@@ -1444,14 +1492,25 @@ namespace Leaving.EditorTools
                 frontLeft, ridgeLeft, ridgeRight, frontRight,
                 backRight, ridgeRight, ridgeLeft, backLeft,
                 backLeft, ridgeLeft, frontLeft,
-                frontRight, ridgeRight, backRight
+                frontRight, ridgeRight, backRight,
+                // The underside, so the overhang seen from the street below is closed and not a hole into the sky.
+                frontLeft, frontRight, backRight, backLeft
             };
-            var triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13 };
+            var triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 14, 16, 17 };
 
-            mesh = new Mesh { name = "Roof_Prism", vertices = vertices, triangles = triangles };
+            // An older roof without its underside is rebuilt in place, so every scene that uses it keeps its reference.
+            bool exists = mesh != null;
+            if (!exists)
+                mesh = new Mesh { name = "Roof_Prism" };
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, path);
+            if (exists)
+                EditorUtility.SetDirty(mesh);
+            else
+                AssetDatabase.CreateAsset(mesh, path);
             return mesh;
         }
 

@@ -182,7 +182,29 @@ namespace Leaving.EditorTools
             AddPrimitive(room, "CoatHook", PrimitiveType.Cube, new Vector3(4.4f, 1.9f, wallZ - 0.06f), new Vector3(0.5f, 0.06f, 0.06f), Wood());
             AddPrimitive(room, "HangingScarf", PrimitiveType.Cube, new Vector3(4.3f, 1.5f, wallZ - 0.1f), new Vector3(0.16f, 0.8f, 0.04f),
                 EnsureMaterial("ScarfMustard", new Color(0.92f, 0.70f, 0.24f)));
-            AddPrimitive(room, "DoorFrame", PrimitiveType.Cube, new Vector3(BedroomDoorX, 1.15f, wallZ - 0.01f), new Vector3(1.3f, 2.4f, 0.04f), Wood());
+            AddPrimitive(room, "DoorFrame", PrimitiveType.Cube, new Vector3(BedroomDoorX, 1.15f, wallZ - 0.08f), new Vector3(1.3f, 2.4f, 0.04f), Wood());
+        }
+
+        /// <summary>
+        /// The two end walls of a room, running from the back wall toward the camera, with the wainscot and skirting
+        /// carried round onto them, so the room is closed at both ends rather than stopping in mid-air.
+        /// </summary>
+        internal static void AddEndWalls(Transform room, float leftX, float rightX, float wallZ, Material wall)
+        {
+            // As far forward as the floor's front edge (see SceneKit.AddGround).
+            const float nearZ = -1.5f;
+            float depth = wallZ - nearZ, middle = (wallZ + nearZ) * 0.5f;
+            Material wainscot = EnsureMaterial("Wainscot", new Color(0.70f, 0.58f, 0.44f));
+            Material section = EnsureMaterial("FloorSection", new Color(0.30f, 0.21f, 0.16f));
+            foreach ((float x, float inward) in new[] { (leftX, 1f), (rightX, -1f) })
+            {
+                AddPrimitive(room, "EndWall", PrimitiveType.Cube, new Vector3(x - inward * 0.15f, 4f, middle), new Vector3(0.3f, 8f, depth + 0.2f), wall);
+                AddPrimitive(room, "EndWainscot", PrimitiveType.Cube, new Vector3(x + inward * 0.03f, 0.55f, middle), new Vector3(0.06f, 1.1f, depth), wainscot);
+                AddPrimitive(room, "EndDadoRail", PrimitiveType.Cube, new Vector3(x + inward * 0.05f, 1.12f, middle), new Vector3(0.08f, 0.06f, depth), Wood());
+                AddPrimitive(room, "EndSkirting", PrimitiveType.Cube, new Vector3(x + inward * 0.06f, 0.08f, middle), new Vector3(0.06f, 0.16f, depth), Wood());
+                // Past the end wall the house is cut away like a doll's house: the same dark section as under the floor.
+                AddPrimitive(room, "Section", PrimitiveType.Cube, new Vector3(x - inward * 15.3f, -1f, nearZ - 0.1f), new Vector3(30f, 26f, 0.1f), section);
+            }
         }
 
         // ---------------------------------------------------------------- Wren's kitchen
@@ -225,7 +247,7 @@ namespace Leaving.EditorTools
                 EnsureMaterial("Paper", new Color(0.93f, 0.90f, 0.82f)));
             AddPrimitive(room, "CalendarPicture", PrimitiveType.Cube, new Vector3(-1.9f, 2.68f, wallZ - 0.045f), new Vector3(0.42f, 0.26f, 0.01f),
                 EnsureUnlitMaterial("KitchenViewMaple", new Color(0.62f, 0.22f, 0.14f)));
-            AddPrimitive(room, "DoorFrame", PrimitiveType.Cube, new Vector3(7.2f, 1.15f, wallZ - 0.01f), new Vector3(1.3f, 2.4f, 0.04f), Wood());
+            AddPrimitive(room, "DoorFrame", PrimitiveType.Cube, new Vector3(7.2f, 1.15f, wallZ - 0.08f), new Vector3(1.3f, 2.4f, 0.04f), Wood());
         }
     }
 }

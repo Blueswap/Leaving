@@ -51,7 +51,7 @@ namespace Leaving.EditorTools
             Material fridge = EnsureMaterial("Fridge", new Color(0.86f, 0.84f, 0.78f));
             Material sepia = EnsureMaterial("PhotoSepia", new Color(0.72f, 0.60f, 0.44f));
 
-            AddGround(area, "Kitchen_Floor", -12f, 12f, KitchenWallZ, _ => 0f, floor, EnsureMaterial("FloorSection", new Color(0.30f, 0.21f, 0.16f)));
+            AddGround(area, "Kitchen_Floor", -18f, 18f, KitchenWallZ, _ => 0f, floor, EnsureMaterial("FloorSection", new Color(0.30f, 0.21f, 0.16f)));
             var room = new GameObject("Room");
             room.transform.SetParent(area, false);
             Transform r = room.transform;
@@ -115,7 +115,7 @@ namespace Leaving.EditorTools
 
             // Switches by the door, and the door itself.
             AddPrimitive(r, "Switches", PrimitiveType.Cube, new Vector3(5.6f, 1.4f, KitchenWallZ - 0.03f), new Vector3(0.5f, 0.16f, 0.03f), Porcelain());
-            AddPrimitive(r, "Door", PrimitiveType.Cube, new Vector3(7.2f, 1.1f, KitchenWallZ - 0.02f), new Vector3(1.1f, 2.2f, 0.06f), Wood());
+            AddPrimitive(r, "Door", PrimitiveType.Cube, new Vector3(7.2f, 1.1f, KitchenWallZ - 0.12f), new Vector3(1.1f, 2.2f, 0.06f), Wood());
 
             // The pendant over the table: shade, bulb, its light at the bulb, and the pool it throws.
             (Renderer bulb, Light lamp, GameObject pool) = InteriorKit.AddPendant(r, new Vector3(0f, 3.3f, 1.7f), 3.3f, lit);
@@ -123,6 +123,7 @@ namespace Leaving.EditorTools
             parts.Lamps.Add(lamp);
             parts.Glows.Add(pool);
             InteriorKit.FurnishKitchen(r, KitchenWallZ);
+            InteriorKit.AddEndWalls(r, -11.2f, 11.2f, KitchenWallZ, wall);
 
             // A little cold light from the window, always on, so the room reads before the lamp is lit.
             var moonObject = new GameObject("WindowLight");

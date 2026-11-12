@@ -66,6 +66,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Fixed
 
+- Roofs had no underside, so from the street the overhang at each end was a hole showing the sky or the next house; the roof mesh now has a soffit (rebuilt in place, so scenes keep their reference). Street houses moved apart so neighbouring roofs no longer overlap and flicker.
+- The bedroom and kitchen floors ended inside the camera's view, leaving the room standing in empty space at either end. Floors now run wider, and each room ends in walls (wainscot, dado and skirting carried round) with a dark cut-away section beyond, like a doll's house (`InteriorKit.AddEndWalls`).
+- The bedroom and kitchen doors sat at the same depth as the wainscot, which covered their lower half; doors and frames now stand proud of it.
+- The interact prompt wrapped its words ("Go downsta / irs") inside a fixed width. It now sizes to its text on one line, and is a crooked slip of notepaper with an inked key, handwriting and a small tail pointing at the thing.
 - `<<start_minigame>>` no longer touches a destroyed dialogue runner when the scene unloads while a minigame runs.
 
 ## 2026-10-22
