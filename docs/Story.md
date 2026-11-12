@@ -16,6 +16,16 @@ Everyone in the game is an animal: the narrator a hare, Someone a young deer wit
 
 **Wren Hollis** (the sub-plot). An old woman who used to live on the narrator's street, in the house with the gate. She looked after both children on school afternoons, taught them to press leaves and steep tea, and took the photo of them under the maple. When the narrator's family moved away she gave them a tin of tea at the bus stop. Years later she lives alone in the valley house and leaves her lights on every evening in autumn. She is never seen on screen. She is present only through her house, her notes, her handwriting on a tea tin and, at the end, a letter.
 
+### The street, and the neighbours
+
+Every autumn the narrator rents the same room above Mrs Pell's corner shop, on the street they grew up on, and every chapter starts by stepping out of that shop. The walk to the bus stop passes Wren's old house with the gate, the mailbox with her name under the paint, and three neighbours whose small stories run alongside the five autumns (`Town.yarn`):
+
+| | Who | What their story does |
+| --- | --- | --- |
+| Mrs Pell | A ewe; shopkeeper and landlady, Wren's oldest friend | Carries Wren into the present: Wren asks after "the hare child" (Ch2), Wren's name comes back (Ch3), Wren has gone to the city and the lights are out (Ch4), and the news of her death (Ch5) |
+| Mr Brock | A badger; the postman | Letters in copperplate come back "return to sender" year after year (Ch2, Ch3). In Chapter 5 he hands the narrator the bundle: Wren wrote to "the hare child" at the family's old address for twelve years. The top one says "I left the lights on again tonight. In case." |
+| Pip | A young red squirrel, six in Chapter 1 | Grows up one autumn at a time; sees "your friend" wave from the hill (Ch3), starts climbing the hill alone to talk to the tree (Ch4, Ch5). Pip is the child the epilogue sees under the maple |
+
 ## How it is told: not in a straight line
 
 The autumns play in order, one chapter each, because each one is a single visit. The story around them does not.

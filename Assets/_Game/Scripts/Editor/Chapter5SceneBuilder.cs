@@ -34,14 +34,15 @@ namespace Leaving.EditorTools
             Area kitchen = AddArea(areas.transform, "Kitchen", "Wren's kitchen", KitchenX, -9f, 9f);
             Area station = AddArea(areas.transform, "Station", "The station", StationX, -13f, 13f);
             Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch5", new Color(0.30f, 0.20f, 0.30f), Keepsake.Leaf, Keepsake.Stone, Keepsake.Map);
+            Area street = StreetKit.AddStreet(areas.transform, 4000f, 5, "Ch5");
 
             var lightWindows = new List<Renderer>();
             BuildHill(hill.transform, lightWindows);
             KitchenParts kitchenParts = BuildKitchen(kitchen.transform);
             lightWindows.AddRange(kitchenParts.Windows);
 
-            ChapterRig rig = BuildChapterRig(input, "Chapter5", new Vector3(-8f, Chapter1SceneBuilder.HillHeight(-8f), 0f),
-                new[] { hill, kitchen, station, bedroom }, hill, "Epilogue", "Years later");
+            ChapterRig rig = BuildChapterRig(input, "Chapter5", StreetKit.StartPosition(street),
+                new[] { street, hill, kitchen, station, bedroom }, street, "Epilogue", "Years later");
             BuildStation(station.transform, "Station_Ground", rig);
             AddBoard(station.transform, -10f, "Wait for the train in", "Ch5_Arrivals");
             AddPlatformBench(station.transform, -5.5f, "Ch5_StationBench");
@@ -52,12 +53,11 @@ namespace Leaving.EditorTools
             AddHouseLights(rig, lightWindows, kitchenParts.Lamps, kitchenParts.Glows);
 
             float H(float x) => Chapter1SceneBuilder.HillHeight(x);
-            AddExit(rig.Areas, hill, -13f, H(-13f), "Go home", bedroom, BedroomArrivalX);
             AddExit(rig.Areas, hill, -10f, H(-10f), "Go down to the house", kitchen, 6f);
             AddExit(rig.Areas, hill, 12.5f, H(12.5f), "Walk to the station", station, 10.5f);
             AddExit(rig.Areas, kitchen, 7.4f, 0f, "Go back up the hill", hill, -8f);
             AddExit(rig.Areas, station, 12f, 0f, "Walk back to the hill", hill, 10.8f);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", hill, -11.2f);
+            StreetKit.Connect(rig.Areas, street, bedroom, hill, -11.2f, -13f, H(-13f), "Take the bus to the hill");
 
             AudioKit.AddAmbience(hill.transform, AudioKit.Wind(), 0.5f);
             AudioKit.AddAmbience(kitchen.transform, AudioKit.Kitchen(), 0.45f);
@@ -65,7 +65,7 @@ namespace Leaving.EditorTools
             AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);
             AudioKit.AddMusic(rig, AudioKit.MusicAlone(), 0.3f);
 
-            AddEstablishingShot(new Vector3(0f, 6f, -22f), new Vector3(5f, 0f, 0f), rig.Player.Movement);
+            AddEstablishingShot(new Vector3(4004f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
 
             CharacterKit.TintCharacters(new Color(1f, 0.88f, 0.84f));
             FinishScene(scene, ScenePath);

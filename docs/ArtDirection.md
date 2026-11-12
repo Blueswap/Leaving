@@ -56,6 +56,19 @@ Sprites are unlit, so each chapter tints its characters to its light: warm at su
 | 4 The house with the lights | Night | Cold blue, one warm kitchen |
 | 5 The second cup | Sunset, faded | Rose sky, a dark house that lights up at the end |
 
+## Surfaces and light
+
+- **One texture density everywhere.** Every built surface uses the `Leaving/World` shader (`Art/Shaders/World.shader`), which projects its texture from world space. A ten-metre wall and a thirty-centimetre shelf show their grain, mortar or boards at the same size, and a texture runs on unbroken across neighbouring blocks. It lights with the sun (with shadows), every lamp (Forward+), ambient light and fog, with a little wrap so shadow sides stay soft.
+- **Pale, tileable detail, tinted by the material's colour** (`SurfaceKit`): wood grain, floorboards, siding, panelling, brick, plaster, striped and checked wallpaper, tiles, paving, concrete, asphalt, gravel, turf, roof tiles, gingham, weave, metal, stone, book spines. Each material is matched to one by name with its own repeat size.
+- **A lamp is one thing.** Every lamp has its glowing bulb, a real light at that bulb in the shared lamp colour, and a soft painted cone where the light falls (`InteriorKit.AddBulbLight`, `StreetKit.AddStreetLamp`). Interior lamps cast no hard shadows, so a shade never throws a black disc across the wall.
+- **Rooms are furnished.** The narrator's room above the shop: wainscot, a beam under the sloping ceiling, wallpaper, curtains, a painted night view with stars, the hill and the valley house, a radiator, an iron bed with a check quilt, a rug, a desk with drawers, a chair and the lamp, books, a wardrobe, the scarf on its hook. Wren's kitchen: wainscot, a tiled splashback, wall cupboards, hob rings, curtains, a rug, a calendar stopped at October.
+
+## The street and the neighbours
+
+The home street (`StreetKit`) is the same in every chapter, in that chapter's light: the bus stop, Wren's grey house with the gate, the mailbox, houses behind picket fences, Mrs Pell's brick corner shop with its lit window of tea tins, striped awning, sign and the narrator's lamp-lit window upstairs, and two street lamps. Small things change with the season: leaves along the kerb, a puddle, the chalk hopscotch, a wreath on Wren's gate in Chapter 5.
+
+The neighbours are cut-out rigs from one parametric body (`CharacterKit.Neighbours`): **Mrs Pell**, a ewe with a cloud of cream wool, reading glasses, a green dress and apron; **Mr Brock**, a badger with his striped face, navy postman's jacket, cap and satchel; **Pip**, a red squirrel with tufted ears, a great curling tail and a yellow raincoat, a little taller each chapter. Each breathes, looks about and blinks; Pip's tail never stops.
+
 ## Menus
 
 The menus are things the narrator would keep: options are **bus tickets**, chapters are **postcards**.

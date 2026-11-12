@@ -37,7 +37,7 @@ namespace Leaving.EditorTools
 
             var areas = new GameObject("Areas");
             Area busStop = AddArea(areas.transform, "BusStop", "The bus stop", 0f, -12f, 12f);
-            Area street = AddArea(areas.transform, "Street", "The street", StreetX, -14f, 14f);
+            Area street = AddArea(areas.transform, "Street", "Your street", StreetX, StreetKit.MinX, StreetKit.MaxX);
             Area park = AddArea(areas.transform, "Park", "The park", ParkX, -12f, 12f);
             Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch3", new Color(0.85f, 0.62f, 0.30f), Keepsake.Leaf, Keepsake.Stone);
 
@@ -45,8 +45,8 @@ namespace Leaving.EditorTools
             BuildStreet(street.transform);
             Interactable someone = BuildPark(park.transform);
 
-            ChapterRig rig = BuildChapterRig(input, "Chapter3", new Vector3(-8f, 0f, 0f),
-                new[] { busStop, street, park, bedroom }, busStop, "Chapter4", string.Empty);
+            ChapterRig rig = BuildChapterRig(input, "Chapter3", StreetKit.StartPosition(street),
+                new[] { busStop, street, park, bedroom }, street, "Chapter4", string.Empty);
 
             // Leaf-catching under the park maple. It sits outside the areas so its pool is ready before the park is visited.
             LeafCatchingMinigame minigame = BuildLeafCatching(ParkX + MapleX - 2f, 0f, rig.Player.CatchZone, input);
@@ -68,16 +68,16 @@ namespace Leaving.EditorTools
             // The fader was added before the leaf HUD; it must stay on top of it.
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
 
-            AddExit(rig.Areas, busStop, 11.5f, 0f, "Walk to the street", street, -12f);
-            AddExit(rig.Areas, street, -13.5f, 0f, "Back to the bus stop", busStop, 10f);
-            AddExit(rig.Areas, street, 13.5f, 0f, "Go into the park", park, -10.2f);
-            AddExit(rig.Areas, park, -11.5f, 0f, "Back to the street", street, 12f);
+            AddExit(rig.Areas, busStop, 11.5f, 0f, "Walk to the street", street, StreetKit.FromAwayX);
+            AddExit(rig.Areas, street, StreetKit.BusStopX, 0f, "Walk to the bus stop", busStop, 10f);
+            AddExit(rig.Areas, street, StreetKit.FarEndX, 0f, "Go into the park", park, -10.2f);
+            AddExit(rig.Areas, park, -11.5f, 0f, "Back to the street", street, 13.4f);
             // Home is the second house along the street, between the mailbox and the bicycle. It stays clear of the
             // bus-stop end so arriving from the bus stop does not land in its prompt.
-            AddExit(rig.Areas, street, -6.25f, 0f, "Go home", bedroom, BedroomArrivalX);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", street, -7.5f);
+            AddExit(rig.Areas, street, StreetKit.DoorX, 0f, "Go up to your room", bedroom, BedroomArrivalX);
+            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go downstairs", street, StreetKit.FromRoomX);
 
-            AddEstablishingShot(new Vector3(0f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
+            AddEstablishingShot(new Vector3(StreetX + 4f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(ParkX + 0.2f, 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
 
             AudioKit.AddAmbience(busStop.transform, AudioKit.Street(), 0.45f);
@@ -148,48 +148,16 @@ namespace Leaving.EditorTools
 
         static void BuildStreet(Transform area)
         {
-            AddGround(area, "Ch3_Street_Ground", -36f, 36f, 3.2f, Flat, Pavement(), Kerb());
+            // The home street every chapter starts on, with this chapter's own things: the bicycle and Pip's hopscotch.
+            StreetKit.Build(area, 3, "Ch3", "Ch3_Street_Ground", "Ch3_Gate", "Ch3_Mailbox");
 
-            var scenery = new GameObject("Scenery");
-            scenery.transform.SetParent(area, false);
-            AddPrimitive(scenery.transform, "Gardens", PrimitiveType.Cube, new Vector3(0f, -0.05f, 60f), new Vector3(400f, 0.1f, 113.6f),
-                EnsureMaterial("DuskGrass", new Color(0.30f, 0.36f, 0.26f)));
+            GameObject chalk = AddSpot(area, "ChalkDrawing", 1.2f, 0f, "Look at the drawing", "Ch3_Chalk", 0.8f, 1.3f);
+            Material chalkWhite = EnsureUnlitMaterial("Chalk", new Color(0.82f, 0.82f, 0.80f));
+            // Hopscotch squares, flat on the pavement.
+            for (int i = 0; i < 4; i++)
+                AddPrimitive(chalk.transform, "Square", PrimitiveType.Cube, new Vector3(-0.75f + i * 0.5f, 0.006f, 0.9f), new Vector3(0.42f, 0.004f, 0.42f), chalkWhite);
 
-            Material fence = EnsureMaterial("FencePaint", new Color(0.74f, 0.72f, 0.68f));
-            Material[] walls =
-            {
-                EnsureMaterial("HouseWall", new Color(0.88f, 0.80f, 0.66f)),
-                EnsureMaterial("HouseWallBlue", new Color(0.58f, 0.66f, 0.72f)),
-                EnsureMaterial("HouseWallSage", new Color(0.62f, 0.68f, 0.56f))
-            };
-            Material roof = EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f));
-
-            // A row of houses. The one at index 3 has nobody home.
-            const int darkHouse = 3;
-            for (int i = 0; i < 5; i++)
-            {
-                float x = -14f + i * 7f;
-                bool dark = i == darkHouse;
-                AddHouse(scenery.transform, dark ? "DarkHouse" : "House", new Vector3(x, 0f, 9.5f), new Vector3(5.6f, 4.2f, 5f),
-                    dark ? EnsureMaterial("HouseWallGrey", new Color(0.46f, 0.46f, 0.48f)) : walls[i % walls.Length], roof,
-                    dark ? DarkWindow() : Glow());
-                // A fence along the front of each garden, with a gap for the gate.
-                AddPrimitive(scenery.transform, "FenceLeft", PrimitiveType.Cube, new Vector3(x - 1.9f, 0.45f, 3.4f), new Vector3(2.6f, 0.9f, 0.08f), fence);
-                AddPrimitive(scenery.transform, "FenceRight", PrimitiveType.Cube, new Vector3(x + 1.9f, 0.45f, 3.4f), new Vector3(2.6f, 0.9f, 0.08f), fence);
-            }
-            AddPrimitive(scenery.transform, "HouseBehind1", PrimitiveType.Cube, new Vector3(-20f, 4f, 30f), new Vector3(14f, 8f, 8f), walls[1]);
-            AddPrimitive(scenery.transform, "HouseBehind2", PrimitiveType.Cube, new Vector3(8f, 5f, 34f), new Vector3(18f, 10f, 8f), walls[2]);
-            AddPrimitive(scenery.transform, "HouseBehind3", PrimitiveType.Cube, new Vector3(30f, 4f, 30f), new Vector3(14f, 8f, 8f), walls[0]);
-            AddDuskHills(scenery.transform);
-            AddLamp(scenery.transform, new Vector3(-6.5f, 0f, 2.6f));
-            AddLamp(scenery.transform, new Vector3(10.5f, 0f, 2.6f));
-
-            GameObject mailbox = AddSpot(area, "Mailbox", -9f, 0f, "Look", "Ch3_Mailbox", 1f, 1.9f);
-            AddPrimitive(mailbox.transform, "Post", PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 1.8f), new Vector3(0.1f, 0.5f, 0.1f), Metal());
-            AddPrimitive(mailbox.transform, "Box", PrimitiveType.Cube, new Vector3(0f, 1.15f, 1.8f), new Vector3(0.5f, 0.4f, 0.7f),
-                EnsureMaterial("MailboxRed", new Color(0.66f, 0.20f, 0.16f)));
-
-            GameObject bicycle = AddSpot(area, "Bicycle", -3.5f, 0f, "Look", "Ch3_Bicycle", 1f, 1.8f);
+            GameObject bicycle = AddSpot(area, "Bicycle", 3.2f, 0f, "Look", "Ch3_Bicycle", 0.8f, 1.8f);
             // Two wheels on edge and a frame, leaning on the fence.
             foreach (float wheelX in new[] { -0.55f, 0.55f })
             {
@@ -200,19 +168,6 @@ namespace Leaving.EditorTools
                 EnsureMaterial("BicycleBlue", new Color(0.24f, 0.36f, 0.52f)));
             AddPrimitive(bicycle.transform, "Seat", PrimitiveType.Cube, new Vector3(-0.3f, 0.86f, 3.12f), new Vector3(0.3f, 0.06f, 0.14f), Metal());
             AddPrimitive(bicycle.transform, "Handlebar", PrimitiveType.Cube, new Vector3(0.5f, 0.92f, 3.12f), new Vector3(0.06f, 0.06f, 0.5f), Metal());
-
-            GameObject chalk = AddSpot(area, "ChalkDrawing", 2f, 0f, "Look at the drawing", "Ch3_Chalk", 1f, 1.3f);
-            Material chalkWhite = EnsureUnlitMaterial("Chalk", new Color(0.82f, 0.82f, 0.80f));
-            // Hopscotch squares, flat on the pavement.
-            for (int i = 0; i < 4; i++)
-                AddPrimitive(chalk.transform, "Square", PrimitiveType.Cube, new Vector3(-0.75f + i * 0.5f, 0.006f, 0.9f), new Vector3(0.42f, 0.004f, 0.42f), chalkWhite);
-
-            // The gate of the dark house.
-            float gateX = -14f + darkHouse * 7f;
-            GameObject gate = AddSpot(area, "Gate", gateX, 0f, "Look at the gate", "Ch3_Gate", 1f, 1.9f);
-            AddPrimitive(gate.transform, "PostLeft", PrimitiveType.Cube, new Vector3(-0.6f, 0.6f, 3.4f), new Vector3(0.16f, 1.2f, 0.16f), fence);
-            AddPrimitive(gate.transform, "PostRight", PrimitiveType.Cube, new Vector3(0.6f, 0.6f, 3.4f), new Vector3(0.16f, 1.2f, 0.16f), fence);
-            AddPrimitive(gate.transform, "Gate", PrimitiveType.Cube, new Vector3(0f, 0.5f, 3.4f), new Vector3(1.04f, 0.9f, 0.05f), Metal());
         }
 
         static Interactable BuildPark(Transform area)
@@ -258,7 +213,8 @@ namespace Leaving.EditorTools
             AddPrimitive(lamp.transform, "Arm", PrimitiveType.Cube, new Vector3(0f, 3.8f, -0.4f), new Vector3(0.08f, 0.08f, 0.9f), Metal());
             AddPrimitive(lamp.transform, "Light", PrimitiveType.Sphere, new Vector3(0f, 3.66f, -0.8f), new Vector3(0.36f, 0.26f, 0.36f),
                 EnsureUnlitMaterial("LampGlow", new Color(1f, 0.90f, 0.66f)));
-            PaintKit.AddLightCone(lamp.transform, new Vector3(0f, 3.6f, -0.85f), 3.6f, 2.6f, new Color(1f, 0.86f, 0.52f));
+            PaintKit.AddLightCone(lamp.transform, new Vector3(0f, 3.6f, -0.85f), 3.6f, 2.6f, InteriorKit.LampColour);
+            InteriorKit.AddBulbLight(lamp.transform, new Vector3(0f, 3.5f, -0.9f), 8f, 4f, false);
         }
 
         static void AddDuskHills(Transform parent)

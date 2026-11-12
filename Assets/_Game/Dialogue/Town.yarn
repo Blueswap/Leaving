@@ -1,0 +1,364 @@
+// The narrator's street, in every chapter: the room above Mrs Pell's shop, Wren's old house with the gate, the
+// mailbox, and three neighbours whose small stories run alongside the autumns.
+//
+//   Mrs Pell   a ewe; keeps the corner shop and lets the narrator the room above it every October. Wren's oldest friend.
+//   Mr Brock   a badger; the postman. Wren wrote to the narrator for years, to an old address. The letters came back.
+//   Pip        a young red squirrel, six in Chapter 1. Grows a little each autumn, and starts climbing the hill.
+//              Pip is the child the epilogue sees under the maple.
+//
+// Each chapter has {Ch}_Pell, {Ch}_Brock, {Ch}_Pip and {Ch}_ShopWindow; Chapters 1, 2, 4 and 5 also have
+// {Ch}_StreetGate and {Ch}_StreetMailbox (Chapter 3 has its own Ch3_Gate and Ch3_Mailbox).
+
+title: Town_Variables
+---
+// Never run. Holds the declarations.
+<<declare $ch5_letters = false>>
+===
+
+// ------------------------------------------------------------------ Chapter 1
+title: Ch1_Pell
+---
+<<if visited("Ch1_Pell")>>
+    Mrs Pell: Go on, then. The hill won't climb itself, and neither will you, standing there.
+<<else>>
+    Mrs Pell: There you are. Room's aired, kettle's on, same as every October.
+    Mrs Pell: You'll be off up the hill, I expect. You always are, first evening.
+    -> Same as always.
+        Mrs Pell: Same as always. Some things ought to be.
+    -> I nearly didn't come this year.
+        Mrs Pell: But you did. That's the part that counts, love.
+    Mrs Pell: The lady down the valley had her lights on again last night. Somebody down there likes to know the way's lit.
+<<endif>>
+===
+title: Ch1_Brock
+---
+<<if visited("Ch1_Brock")>>
+    Mr Brock: Still nothing for you. You're not on my round. You're in my autumn.
+<<else>>
+    Mr Brock: Evening. Nothing for you. Never is.
+    Mr Brock: Only post I take down the valley is seed catalogues. And one letter a year goes out from there, in a hand like copperplate.
+    Me: Where to?
+    Mr Brock: Not my business where it goes. Only that it goes.
+<<endif>>
+===
+title: Ch1_Pip
+---
+<<if visited("Ch1_Pip")>>
+    Pip: Mum says don't stare at people. I'm not staring. I'm looking.
+<<else>>
+    A very small squirrel in a yellow raincoat is watching you over a pile of leaves.
+    Pip: Are you the one who goes up the hill?
+    -> I am.
+        Pip: What's up there?
+        Me: A tree.
+        Pip: Just a tree?
+        Me: Not just.
+    -> Who told you that?
+        Pip: Mrs Pell. She says you come every year like a bird. I'm Pip. I'm six.
+<<endif>>
+===
+title: Ch1_ShopWindow
+---
+<<if visited("Ch1_ShopWindow")>>
+    Tea tins in a pyramid. The smoky one at the top, where it's always been.
+<<else>>
+    Mrs Pell's window: tea tins in a pyramid, a jar of barley sugar, a card that says ROOM TO LET — OCTOBER ONLY.
+    It has said October only for as long as you've been coming.
+<<endif>>
+===
+title: Ch1_StreetGate
+---
+<<if visited("Ch1_StreetGate")>>
+    The house with the gate. You never look at it for long.
+<<else>>
+    The one house on the street with nobody home. The gate is shut and the curtains are half drawn.
+    You know this gate. You don't know how you know it.
+<<endif>>
+===
+title: Ch1_StreetMailbox
+---
+<<if visited("Ch1_StreetMailbox")>>
+    The mailbox. A name on the side, painted over.
+<<else>>
+    A red mailbox. The paint is newer than the name on its side, which you can't read in this light.
+<<endif>>
+===
+
+// ------------------------------------------------------------------ Chapter 2
+title: Ch2_Pell
+---
+<<if visited("Ch2_Pell")>>
+    Mrs Pell: Down to the river, is it? Mind the boards on that jetty.
+<<else>>
+    Mrs Pell: Somebody was asking after you.
+    Me: After me?
+    Mrs Pell: Asking whether "the hare child" still came in autumn. Little old lady, round spectacles. Bought two tins of the smoky tea, like always.
+    -> Who was she?
+        Mrs Pell: Oh, love. You don't remember? No. You were very small.
+        Mrs Pell: She'll tell you herself one of these years. She's in no hurry. Nor are you, it seems.
+    -> What did you tell her?
+        Mrs Pell: That you did. Every year. She looked pleased as anything.
+<<endif>>
+===
+title: Ch2_Brock
+---
+<<if visited("Ch2_Brock")>>
+    Mr Brock: Return to sender. Two words. They do a lot of damage, those two words.
+<<else>>
+    Mr Brock is turning an envelope over in his paws.
+    Mr Brock: This one's come back again. Return to sender, no such addressee.
+    Mr Brock: Third year running. Same hand. Copperplate.
+    Me: Who's it for?
+    He tucks it away before you can see.
+    Mr Brock: Somebody who moved. People do.
+<<endif>>
+===
+title: Ch2_Pip
+---
+<<if visited("Ch2_Pip")>>
+    Pip: Plip. Plip. Plip. It's not skipping. It's just going in.
+<<else>>
+    Pip is throwing stones into a puddle, very seriously.
+    Pip: It doesn't skip.
+    -> Puddles are too short.
+        Pip: Then I need a bigger puddle.
+        Me: That's called a river.
+        Pip: I'm not allowed at the river. I'm seven.
+    -> Low, and let it go late.
+        Pip throws low and late. The stone goes in exactly the same.
+        Pip: That didn't help.
+<<endif>>
+===
+title: Ch2_ShopWindow
+---
+<<if visited("Ch2_ShopWindow")>>
+    Two gaps in the pyramid of tins, near the top.
+<<else>>
+    The pyramid of tins has two gaps near the top, where the smoky tea was.
+    Two tins. Like always, Mrs Pell said.
+<<endif>>
+===
+title: Ch2_StreetGate
+---
+<<if visited("Ch2_StreetGate")>>
+    The gate. Rust where the latch meets the post.
+<<else>>
+    The gate of the dark house. Somebody has oiled the hinges, though nobody lives here.
+    You reach for the latch, and stop, and don't know why you stopped.
+<<endif>>
+===
+title: Ch2_StreetMailbox
+---
+<<if visited("Ch2_StreetMailbox")>>
+    W. H—. The rest under the paint.
+<<else>>
+    The name on the mailbox has started to show through the paint. A W, and an H.
+<<endif>>
+===
+
+// ------------------------------------------------------------------ Chapter 3
+title: Ch3_Pell
+---
+<<if visited("Ch3_Mailbox") and not visited("Ch3_Pell_Wren")>>
+    <<jump Ch3_Pell_Wren>>
+<<elseif visited("Ch3_Pell")>>
+    Mrs Pell: Your friend's in the park, I'd think. The quiet one. I've seen him there.
+<<else>>
+    Mrs Pell: You've brought someone this year. I saw him go by. Tall, and very quiet.
+    -> He's an old friend.
+        Mrs Pell: The old ones are the best ones. Bring him in for a cup, if he'll come.
+    -> You can see him?
+        Mrs Pell: I'm old, love, not blind. Well. Not entirely.
+<<endif>>
+===
+title: Ch3_Pell_Wren
+---
+Me: The mailbox says W. Hollis.
+Mrs Pell: Wren Hollis. Course it does. She ran this street before I did. Minded half the children on it. You two among them.
+Mrs Pell: She went down to the valley house the year after you left. Said the street was too quiet without you both.
+-> She's the one with the lights.
+    Mrs Pell: Every evening, every autumn. Says it's so people can find the way down. I say it's so she can see the hill.
+-> Why didn't you tell me?
+    Mrs Pell: You never asked. And she said not to push. "They'll come down when they're ready."
+===
+title: Ch3_Brock
+---
+<<if visited("Ch3_Brock")>>
+    Mr Brock: Hollis post goes down the valley. Has done for years.
+<<else>>
+    Mr Brock: Anything with Hollis on it, I forward down the valley. Has been that way since you were small.
+    Mr Brock: Funny. The letters she sends out still come back to me.
+    -> Where does she send them?
+        Mr Brock: An old address, in the city. Somebody moved and didn't say where.
+        You think about your mother's old forwarding card, the one she never sent.
+    -> That's sad.
+        Mr Brock: It's the post. Half of it's sad. The other half's catalogues.
+<<endif>>
+===
+title: Ch3_Pip
+---
+<<if visited("Ch3_Pip")>>
+    Pip: He waved at me again. Your friend. From the park.
+<<else>>
+    Pip: I drew the hopscotch. There's a double in the middle. No. Wait.
+    Pip: Who's that with you sometimes? On the hill. I can see it from my window.
+    -> A friend.
+        Pip: He waves at me. Nobody waves at me. I'm eight.
+    -> You can see him?
+        Pip: Course. He's tall. He waves.
+<<endif>>
+===
+title: Ch3_ShopWindow
+---
+<<if visited("Ch3_ShopWindow")>>
+    Your own reflection, over the tins.
+<<else>>
+    In the glass, over the tins, your own face, and behind it the street you grew up on.
+    The barley sugar jar is the same jar. You'd bet your ticket home on it.
+<<endif>>
+===
+
+// ------------------------------------------------------------------ Chapter 4
+title: Ch4_Pell
+---
+<<if visited("Ch4_Pell")>>
+    Mrs Pell: Mind the step down the valley. It's dark early, and her lights are out.
+<<else>>
+    Mrs Pell: Wren's gone to her daughter's for the winter. Left me her spare key and a list as long as your ears.
+    Mrs Pell: "Make sure the lights come on." The timer's broken, and my knees don't do valleys.
+    -> I'll go down.
+        Mrs Pell: I thought you might. The door's on the latch. She'd want you to use the kettle.
+    -> You never said she'd gone.
+        Mrs Pell: She went quick. Ruth came in a car and that was that. She asked after you on the step.
+<<endif>>
+===
+title: Ch4_Brock
+---
+<<if visited("Ch4_Brock")>>
+    Mr Brock: Winter with me, Mum. Four words. Better than two.
+<<else>>
+    Mr Brock: Postcards from the city, all autumn, to the valley house. "Winter with me, Mum?" Every one.
+    Mr Brock: She went, then. Can't say I blame her. That valley's cold in January.
+    He looks down the street, toward the bus stop, for a while.
+    Mr Brock: She asked me to keep an eye out for any letters coming back. I said I always do.
+<<endif>>
+===
+title: Ch4_Pip
+---
+<<if visited("Ch4_Pip")>>
+    Pip: You won't tell anyone? About the tree?
+<<else>>
+    Pip: I went up the hill on my own. Mum doesn't know.
+    Pip: There was nobody there. I talked to the tree anyway.
+    Pip: Is that weird?
+    -> No.
+        Pip: Good. I'm going to keep doing it.
+    -> Very.
+        Pip: You do it.
+        You don't have an answer for that.
+<<endif>>
+===
+title: Ch4_ShopWindow
+---
+<<if visited("Ch4_ShopWindow")>>
+    No smoky tea this year.
+<<else>>
+    The pyramid of tins is whole this year. Nobody has bought the smoky tea.
+<<endif>>
+===
+title: Ch4_StreetGate
+---
+<<if visited("Ch4_StreetGate")>>
+    Her gate. You know whose now.
+<<else>>
+    Wren's old gate. You put your paw on the latch, the way you must have a hundred times, and it lifts.
+    You let it fall again. It isn't her house any more.
+<<endif>>
+===
+title: Ch4_StreetMailbox
+---
+<<if visited("Ch4_StreetMailbox")>>
+    W. HOLLIS.
+<<else>>
+    W. HOLLIS. Somebody has repainted it. Mrs Pell, you'd guess, with a very small brush.
+<<endif>>
+===
+
+// ------------------------------------------------------------------ Chapter 5
+title: Ch5_Pell
+---
+<<if visited("Ch5_Pell")>>
+    Mrs Pell: Go down, love. Somebody ought to be in that house, even for an evening.
+<<else>>
+    Mrs Pell: You'll have heard.
+    Me: Heard what?
+    Mrs Pell: Oh. Oh, love. Nobody's told you.
+    Mrs Pell: Wren. In April, in the city. Ruth was with her.
+    Mrs Pell: She asked me, on the telephone, near the end. Whether you'd come this year.
+    Mrs Pell: I said you would. I wasn't sure. I'm glad I didn't lie to her.
+    -> I'm sorry I never went down to see her.
+        Mrs Pell: You did go down. Every year. You just went down the long way round.
+    -> Thank you.
+        Mrs Pell: Don't thank me. Put the kettle on down there. Two cups. She'd insist.
+<<endif>>
+===
+title: Ch5_Brock
+---
+<<if $ch5_letters>>
+    Mr Brock: Read them slowly. She wrote them slowly.
+<<else>>
+    Mr Brock: I've been carrying these about. Didn't know what else to do with them.
+    A bundle of envelopes tied with string. Twelve, maybe more. Copperplate.
+    Every one says RETURN TO SENDER. Every one is addressed to "the hare child", at the flat your family left a long time ago.
+    <<set $ch5_letters = true>>
+    Mr Brock: She never knew your new address. Never asked anyone for it, either. Said you'd come when you came.
+    You untie the string. The top one is short.
+    "I left the lights on again tonight. In case."
+    -> Keep them.
+        You put them in your coat, with the map.
+    -> I can't read them yet.
+        Mr Brock: No. Course not. They'll keep. Letters do.
+        You put them in your coat anyway.
+<<endif>>
+===
+title: Ch5_Pip
+---
+<<if visited("Ch5_Pip")>>
+    Pip: Someone has to. You said so. Well. You didn't. But you would.
+<<else>>
+    Pip is taller. The raincoat is a different raincoat.
+    Pip: I go up every evening now. To the tree.
+    Pip: Someone has to. It'd be lonely.
+    -> It would.
+        Pip: Do you want to come?
+        Me: Not tonight. There's somewhere I have to go.
+        Pip: The house in the valley. Everyone knows.
+    -> Who told you that?
+        Pip: Nobody. I just know. You can tell when a place wants someone.
+<<endif>>
+===
+title: Ch5_ShopWindow
+---
+<<if visited("Ch5_ShopWindow")>>
+    A black ribbon on the smoky tea.
+<<else>>
+    One tin at the top of the pyramid has a black ribbon tied round it. NOT FOR SALE, says a card in Mrs Pell's hand.
+<<endif>>
+===
+title: Ch5_StreetGate
+---
+<<if visited("Ch5_StreetGate")>>
+    The wreath. Holly, and a red ribbon.
+<<else>>
+    Somebody has hung a wreath on Wren's old gate. It isn't Christmas.
+    There's no card. Everybody on the street would know who it was from, so there didn't need to be.
+<<endif>>
+===
+title: Ch5_StreetMailbox
+---
+<<if visited("Ch5_StreetMailbox")>>
+    W. HOLLIS. Freshly painted.
+<<else>>
+    W. HOLLIS, freshly painted, the letters careful and a little shaky.
+<<endif>>
+===

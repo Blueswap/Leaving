@@ -351,7 +351,7 @@ title: Ch4_Bed
         The valley's dark tonight. You won't sleep until you know why.
     <<endif>>
 <<else>>
-    One more night in the room you grew up in. Then the morning train, and the next one, and the plane.
+    One more night in the room above the shop. Then the morning train, and the next one, and the plane.
     <<sleep>>
 <<endif>>
 ===

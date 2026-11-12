@@ -915,7 +915,7 @@ namespace Leaving.EditorTools
             Material red = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
             Material orange = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
 
-            AddGround(area, "Bedroom_Floor", -10f, 10f, wallZ, _ => 0f, floor, floor);
+            AddGround(area, "Bedroom_Floor", -10f, 10f, wallZ, _ => 0f, floor, EnsureMaterial("FloorSection", new Color(0.30f, 0.21f, 0.16f)));
 
             var shell = new GameObject("Room");
             shell.transform.SetParent(area, false);
@@ -925,30 +925,23 @@ namespace Leaving.EditorTools
             AddPrimitive(shell.transform, "Door", PrimitiveType.Cube, new Vector3(BedroomDoorX, 1.1f, wallZ - 0.02f), new Vector3(1.1f, 2.2f, 0.06f), wood);
             AddPrimitive(shell.transform, "DoorKnob", PrimitiveType.Sphere, new Vector3(BedroomDoorX - 0.4f, 1.05f, wallZ - 0.08f), new Vector3(0.08f, 0.08f, 0.08f),
                 EnsureMaterial("DarkMetal", new Color(0.20f, 0.21f, 0.24f)));
-            AddPrimitive(shell.transform, "DeskTop", PrimitiveType.Cube, new Vector3(1.6f, 0.75f, 1.6f), new Vector3(1.8f, 0.08f, 0.8f), wood);
-            AddPrimitive(shell.transform, "DeskLegLeft", PrimitiveType.Cube, new Vector3(0.8f, 0.37f, 1.6f), new Vector3(0.08f, 0.74f, 0.7f), wood);
-            AddPrimitive(shell.transform, "DeskLegRight", PrimitiveType.Cube, new Vector3(2.4f, 0.37f, 1.6f), new Vector3(0.08f, 0.74f, 0.7f), wood);
-            AddPrimitive(shell.transform, "LampShade", PrimitiveType.Sphere, new Vector3(2.2f, 1.05f, 1.8f), new Vector3(0.35f, 0.3f, 0.35f),
-                EnsureUnlitMaterial("LampGlow", new Color(1f, 0.86f, 0.6f)));
-
-            // The desk lamp is the room's own light.
-            var lampObject = new GameObject("LampLight");
-            lampObject.transform.SetParent(shell.transform, false);
-            lampObject.transform.localPosition = new Vector3(2.2f, 1.6f, 1.2f);
-            var lamp = lampObject.AddComponent<Light>();
-            lamp.type = LightType.Point;
-            lamp.color = new Color(1f, 0.78f, 0.5f);
-            lamp.range = 9f;
-            lamp.intensity = 4f;
-            lamp.shadows = LightShadows.Soft;
+            // Desk, lamp (the room's own light, at its bulb), window, bed covers and everything else.
+            InteriorKit.FurnishBedroom(shell.transform, wallZ, night, prefix);
+            // A little light from the night outside, so the far end of the room is not black.
+            var nightLight = new GameObject("NightLight").AddComponent<Light>();
+            nightLight.transform.SetParent(shell.transform, false);
+            nightLight.transform.localPosition = new Vector3(-2f, 2.4f, 1.6f);
+            nightLight.type = LightType.Point;
+            nightLight.color = Color.Lerp(night, new Color(0.6f, 0.65f, 0.9f), 0.5f);
+            nightLight.range = 8f;
+            nightLight.intensity = 1.6f;
 
             // Spots, left to right. Spacing keeps every reach (radius) clear of its neighbours'.
             GameObject bed = AddSpot(area, "Bed", -4.9f, 0f, "Sleep", prefix + "_Bed", 0.8f, 1.6f);
             AddPrimitive(bed.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 0.25f, 1.6f), new Vector3(2.6f, 0.45f, 1.3f), wood);
             AddPrimitive(bed.transform, "Mattress", PrimitiveType.Cube, new Vector3(0f, 0.55f, 1.6f), new Vector3(2.5f, 0.2f, 1.2f), linen);
-            AddPrimitive(bed.transform, "Blanket", PrimitiveType.Cube, new Vector3(0.35f, 0.67f, 1.55f), new Vector3(1.8f, 0.06f, 1.25f), blanket);
-            AddPrimitive(bed.transform, "Pillow", PrimitiveType.Cube, new Vector3(-0.95f, 0.72f, 1.6f), new Vector3(0.5f, 0.14f, 0.9f), linen);
-            AddPrimitive(bed.transform, "Headboard", PrimitiveType.Cube, new Vector3(-1.3f, 0.75f, 1.6f), new Vector3(0.12f, 1.1f, 1.3f), wood);
+            AddPrimitive(bed.transform, "Pillow", PrimitiveType.Cube, new Vector3(-0.95f, 0.76f, 1.85f), new Vector3(0.5f, 0.16f, 0.5f), linen);
+            AddPrimitive(bed.transform, "Pillow", PrimitiveType.Cube, new Vector3(-0.95f, 0.76f, 1.3f), new Vector3(0.5f, 0.16f, 0.5f), linen);
 
             GameObject photo = AddSpot(area, "Photo", -3.5f, 0f, "Look", prefix + "_Photo", 0.6f, 2.8f);
             AddPrimitive(photo.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 2.2f, wallZ - 0.02f), new Vector3(0.7f, 0.55f, 0.04f), wood);
@@ -957,9 +950,7 @@ namespace Leaving.EditorTools
 
             GameObject window = AddSpot(area, "Window", -2f, 0f, "Look outside", prefix + "_Window", 0.8f, 2.9f);
             AddPrimitive(window.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.03f), new Vector3(2.3f, 1.9f, 0.06f), wood);
-            // A flat panel in the night's colour stands in for the view until it is painted.
-            AddPrimitive(window.transform, "View", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.07f), new Vector3(2f, 1.6f, 0.04f),
-                EnsureUnlitMaterial("NightView_" + prefix, night));
+            // The view itself is painted, by InteriorKit.
             AddPrimitive(window.transform, "BarUpright", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.1f), new Vector3(0.06f, 1.6f, 0.03f), wood);
             AddPrimitive(window.transform, "BarAcross", PrimitiveType.Cube, new Vector3(0f, 2.4f, wallZ - 0.1f), new Vector3(2f, 0.06f, 0.03f), wood);
             AddPrimitive(window.transform, "Sill", PrimitiveType.Cube, new Vector3(0f, 1.45f, wallZ - 0.2f), new Vector3(2.5f, 0.08f, 0.4f), wood);
@@ -1468,6 +1459,7 @@ namespace Leaving.EditorTools
                 material.SetColor("_BaseColor", Color.white);
                 EditorUtility.SetDirty(material);
             }
+            SurfaceKit.Apply(material, name);
             return material;
         }
 

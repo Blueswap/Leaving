@@ -92,7 +92,17 @@ namespace Leaving.Tests
             AreaExit[] outward = bedroom.GetComponentsInChildren<AreaExit>(true);
             Assert.AreEqual(1, outward.Length, "The bedroom has one door.");
             Assert.AreEqual(1, SceneTestUtility.Find<AreaExit>(scene).Count(exit => exit.Target == bedroom), "One exit leads home.");
-            Assert.AreEqual("Go home", SceneTestUtility.Find<AreaExit>(scene).First(exit => exit.Target == bedroom).GetComponent<Interactable>().Prompt);
+            Assert.AreEqual("Go up to your room", SceneTestUtility.Find<AreaExit>(scene).First(exit => exit.Target == bedroom).GetComponent<Interactable>().Prompt);
+        }
+
+        [Test]
+        public void Chapter_StartsOnTheHomeStreet_WithTheNeighbours()
+        {
+            AreaManager manager = Manager();
+            Assert.AreEqual("Street", manager.StartArea.name, "Every chapter starts stepping out of Mrs Pell's shop.");
+            var nodes = manager.StartArea.GetComponentsInChildren<Interactable>(true).Select(interactable => interactable.YarnNode).ToList();
+            foreach (string neighbour in new[] { "_Pell", "_Brock", "_Pip", "_ShopWindow" })
+                CollectionAssert.Contains(nodes, prefix + neighbour, $"The street has no {prefix + neighbour}.");
         }
 
         [Test]

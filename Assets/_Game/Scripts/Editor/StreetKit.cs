@@ -1,0 +1,217 @@
+using Leaving.World;
+using TMPro;
+using UnityEngine;
+using static Leaving.EditorTools.SceneKit;
+
+namespace Leaving.EditorTools
+{
+    /// <summary>
+    /// The narrator's street, the same in every chapter: the bus stop at one end, Wren's old house with the gate, the
+    /// mailbox, the neighbours, and Mrs Pell's corner shop with the narrator's room upstairs. Every chapter starts here,
+    /// stepping out of the shop, and comes back here to sleep, so the walk becomes familiar; what changes is the light,
+    /// the season's small details and what the neighbours have to say.
+    /// Positions are relative to the area. The chapter adds the exits, using these positions.
+    /// </summary>
+    internal static class StreetKit
+    {
+        internal const float BusStopX = -15f, GateX = -10f, MailboxX = -7.5f, BrockX = -5f, PipX = -1f;
+        internal const float ShopWindowX = 6f, PellX = 8.5f, DoorX = 11f, FarEndX = 15f;
+        /// <summary>Where the player arrives stepping out of the shop, and coming back from the bus stop.</summary>
+        internal const float FromRoomX = 9.6f, FromAwayX = -13.4f;
+        internal const float MinX = -16f, MaxX = 16f;
+
+        static Material Metal() => EnsureMaterial("DarkMetal", new Color(0.20f, 0.21f, 0.24f));
+        static Material Glow() => EnsureUnlitMaterial("WindowGlow", new Color(1f, 0.84f, 0.45f));
+        static Material Dark() => EnsureMaterial("WindowDark", new Color(0.12f, 0.13f, 0.18f));
+
+        /// <summary>
+        /// Builds the street into an area. Node names: {prefix}_Pell, _Brock, _Pip, _ShopWindow; the gate and the
+        /// mailbox use the names given, since Chapter 3 already has its own.
+        /// </summary>
+        internal static void Build(Transform area, int chapter, string prefix, string groundMesh, string gateNode, string mailboxNode)
+        {
+            Material pavement = EnsureMaterial("Pavement", new Color(0.50f, 0.49f, 0.47f));
+            AddGround(area, groundMesh, -36f, 36f, 3.2f, _ => 0f, pavement, EnsureMaterial("Kerb", new Color(0.34f, 0.33f, 0.33f)));
+            var scenery = new GameObject("Scenery").transform;
+            scenery.SetParent(area, false);
+            AddPrimitive(scenery, "Gardens", PrimitiveType.Cube, new Vector3(0f, -0.05f, 60f), new Vector3(400f, 0.1f, 113.6f),
+                EnsureMaterial("DuskGrass", new Color(0.34f, 0.40f, 0.28f)));
+
+            Material fence = EnsureMaterial("FencePaint", new Color(0.74f, 0.72f, 0.68f));
+            Material roof = EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f));
+            Material[] walls =
+            {
+                EnsureMaterial("HouseWall", new Color(0.88f, 0.80f, 0.66f)),
+                EnsureMaterial("HouseWallBlue", new Color(0.58f, 0.66f, 0.72f)),
+                EnsureMaterial("HouseWallSage", new Color(0.62f, 0.68f, 0.56f))
+            };
+            float[] houses = { -22f, -16.5f, GateX, -3.5f, 16f, 22f };
+            for (int i = 0; i < houses.Length; i++)
+            {
+                bool wrens = Mathf.Approximately(houses[i], GateX);
+                AddHouse(scenery, wrens ? "WrensOldHouse" : "House", new Vector3(houses[i], 0f, 9.5f), new Vector3(5.6f, 4.2f, 5f),
+                    wrens ? EnsureMaterial("HouseWallGrey", new Color(0.46f, 0.46f, 0.48f)) : walls[i % walls.Length], roof, wrens ? Dark() : Glow());
+                AddPrimitive(scenery, "Fence", PrimitiveType.Cube, new Vector3(houses[i] - 1.9f, 0.45f, 3.4f), new Vector3(2.6f, 0.9f, 0.08f), fence);
+                AddPrimitive(scenery, "Fence", PrimitiveType.Cube, new Vector3(houses[i] + 1.9f, 0.45f, 3.4f), new Vector3(2.6f, 0.9f, 0.08f), fence);
+            }
+            AddPrimitive(scenery, "HouseBehind", PrimitiveType.Cube, new Vector3(-12f, 5f, 30f), new Vector3(18f, 10f, 8f), walls[1]);
+            AddPrimitive(scenery, "HouseBehind", PrimitiveType.Cube, new Vector3(14f, 4f, 32f), new Vector3(16f, 8f, 8f), walls[2]);
+            AddDistantHills(scenery, EnsureMaterial("DuskHillFar", new Color(0.32f, 0.31f, 0.46f)), EnsureMaterial("DuskHill", new Color(0.24f, 0.25f, 0.38f)));
+            ScatterTrees(scenery, 91 + chapter, 22, new Rect(-40f, 16f, 80f, 30f), _ => 0f, AutumnFoliage());
+
+            BuildShop(scenery);
+            BuildBusStop(scenery);
+            AddStreetLamp(scenery, new Vector3(-6.4f, 0f, 2.6f));
+            AddStreetLamp(scenery, new Vector3(13f, 0f, 2.6f));
+
+            // Wren's gate, and the mailbox with her name on it.
+            GameObject gate = AddSpot(area, "Gate", GateX, 0f, "Look at the gate", gateNode, 0.8f, 1.9f);
+            AddPrimitive(gate.transform, "PostLeft", PrimitiveType.Cube, new Vector3(-0.6f, 0.6f, 3.4f), new Vector3(0.16f, 1.2f, 0.16f), fence);
+            AddPrimitive(gate.transform, "PostRight", PrimitiveType.Cube, new Vector3(0.6f, 0.6f, 3.4f), new Vector3(0.16f, 1.2f, 0.16f), fence);
+            AddPrimitive(gate.transform, "Gate", PrimitiveType.Cube, new Vector3(0f, 0.5f, 3.4f), new Vector3(1.04f, 0.9f, 0.05f), Metal());
+            if (chapter == 5)
+            {
+                // A wreath on the gate.
+                Material holly = EnsureMaterial("Wreath", new Color(0.22f, 0.36f, 0.24f));
+                for (int i = 0; i < 10; i++)
+                {
+                    float a = i / 10f * Mathf.PI * 2f;
+                    AddPrimitive(gate.transform, "Wreath", PrimitiveType.Sphere, new Vector3(Mathf.Cos(a) * 0.22f, 0.62f + Mathf.Sin(a) * 0.22f, 3.36f), Vector3.one * 0.13f, holly);
+                }
+                AddPrimitive(gate.transform, "Ribbon", PrimitiveType.Cube, new Vector3(0f, 0.4f, 3.35f), new Vector3(0.1f, 0.14f, 0.02f), EnsureMaterial("MailboxRed", new Color(0.66f, 0.20f, 0.16f)));
+            }
+            GameObject mailbox = AddSpot(area, "Mailbox", MailboxX, 0f, "Look", mailboxNode, 0.6f, 1.9f);
+            AddPrimitive(mailbox.transform, "Post", PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 1.8f), new Vector3(0.1f, 0.5f, 0.1f), Metal());
+            AddPrimitive(mailbox.transform, "Box", PrimitiveType.Cube, new Vector3(0f, 1.15f, 1.8f), new Vector3(0.5f, 0.4f, 0.7f),
+                EnsureMaterial("MailboxRed", new Color(0.66f, 0.20f, 0.16f)));
+
+            AddSpot(area, "ShopWindow", ShopWindowX, 0f, "Look in the window", prefix + "_ShopWindow", 0.8f, 2.4f);
+
+            // The season's small details.
+            if (chapter == 1 || chapter == 5)
+                for (int i = 0; i < 9; i++)
+                    PaintKit.AddCanopy(scenery, "LeafPile", new Vector3(-12f + i * 3.1f, 0.1f, -0.9f + (i % 3) * 0.3f), 0.7f, 0.22f,
+                        i % 2 == 0 ? new Color(0.86f, 0.40f, 0.16f) : new Color(0.92f, 0.66f, 0.22f), i);
+            if (chapter == 2)
+                AddPrimitive(scenery, "Puddle", PrimitiveType.Cylinder, new Vector3(PipX + 1.6f, 0.01f, 0.9f), new Vector3(1.6f, 0.005f, 0.7f),
+                    EnsureUnlitMaterial("Puddle", new Color(0.58f, 0.62f, 0.74f)));
+
+            // The neighbours. Pip grows a little each autumn.
+            AddNeighbour(area, CharacterKit.Brock, new Vector3(BrockX, 0f, 0.7f), false, prefix + "_Brock", 1f);
+            AddNeighbour(area, CharacterKit.Pip, new Vector3(PipX, 0f, 0.5f), true, prefix + "_Pip", 0.52f + chapter * 0.05f);
+            AddNeighbour(area, CharacterKit.Pell, new Vector3(PellX, 0f, 0.9f), true, prefix + "_Pell", 0.95f);
+        }
+
+        /// <summary>The street as an area of its own, with the chapter's nodes, its ambience and nothing linked yet.</summary>
+        internal static Area AddStreet(Transform areas, float originX, int chapter, string prefix)
+        {
+            Area street = SceneKit.AddArea(areas, "Street", "Your street", originX, MinX, MaxX);
+            Build(street.transform, chapter, prefix, "HomeStreet_Ground", prefix + "_StreetGate", prefix + "_StreetMailbox");
+            AudioKit.AddAmbience(street.transform, AudioKit.Street(), 0.4f);
+            return street;
+        }
+
+        /// <summary>The player's position stepping out of the shop at the start of a chapter.</summary>
+        internal static Vector3 StartPosition(Area street) => new Vector3(street.transform.position.x + FromRoomX, 0f, 0f);
+
+        /// <summary>
+        /// Links the street to the room upstairs and to the chapter's first place: the bus stop sets off for it, and
+        /// that place's "Go home" exit comes back to the bus stop end.
+        /// </summary>
+        internal static void Connect(AreaManager manager, Area street, Area bedroom, Area away, float awayArrivalX,
+            float awayHomeX, float awayHomeY, string setOff)
+        {
+            AddExit(manager, street, BusStopX, 0f, setOff, away, awayArrivalX);
+            AddExit(manager, away, awayHomeX, awayHomeY, "Go home", street, FromAwayX);
+            AddExit(manager, street, DoorX, 0f, "Go up to your room", bedroom, BedroomArrivalX);
+            AddExit(manager, bedroom, BedroomDoorX, 0f, "Go downstairs", street, FromRoomX);
+        }
+
+        static void AddNeighbour(Transform area, CharacterKit.Neighbour who, Vector3 position, bool facingLeft, string node, float scale)
+        {
+            var holder = new GameObject(who.Name);
+            holder.transform.SetParent(area, false);
+            holder.transform.localPosition = position;
+            CharacterKit.Rig rig = CharacterKit.BuildNeighbour(holder.transform, who);
+            rig.Root.localScale = new Vector3(facingLeft ? -scale : scale, scale, 1f);
+            AddInteractable(holder, "Talk", node, 1f, 1.9f * scale + 0.3f);
+        }
+
+        /// <summary>Mrs Pell's: a brick corner shop with a lit window full of tea tins, a striped awning, a sign, and the narrator's room above.</summary>
+        static void BuildShop(Transform scenery)
+        {
+            var shop = new GameObject("PellsShop").transform;
+            shop.SetParent(scenery, false);
+            shop.localPosition = new Vector3(8.5f, 0f, 7f);
+            Material brick = EnsureMaterial("ShopBrick", new Color(0.56f, 0.36f, 0.30f));
+            Material front = EnsureMaterial("ShopFront", new Color(0.24f, 0.36f, 0.32f));
+            AddPrimitive(shop, "Walls", PrimitiveType.Cube, new Vector3(0f, 3.6f, 1.5f), new Vector3(8f, 7.2f, 6f), brick);
+            AddMesh(shop, "Roof", EnsureRoofMesh(), new Vector3(0f, 7.2f, 1.5f), new Vector3(8.8f, 3.2f, 6.6f), EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f)));
+            AddPrimitive(shop, "Shopfront", PrimitiveType.Cube, new Vector3(0f, 1.6f, -1.55f), new Vector3(7.4f, 3.2f, 0.12f), front);
+            AddPrimitive(shop, "ShopWindow", PrimitiveType.Cube, new Vector3(-1.6f, 1.6f, -1.63f), new Vector3(3.6f, 2f, 0.04f), Glow());
+            AddPrimitive(shop, "Door", PrimitiveType.Cube, new Vector3(2.5f, 1.2f, -1.63f), new Vector3(1.2f, 2.4f, 0.04f),
+                EnsureMaterial("HouseDark", new Color(0.30f, 0.21f, 0.17f)));
+            AddPrimitive(shop, "DoorGlass", PrimitiveType.Cube, new Vector3(2.5f, 1.7f, -1.66f), new Vector3(0.7f, 0.8f, 0.02f), Glow());
+            // Tea tins in a pyramid in the window.
+            Color[] tins = { new Color(0.24f, 0.36f, 0.30f), new Color(0.66f, 0.22f, 0.18f), new Color(0.86f, 0.70f, 0.30f) };
+            int index = 0;
+            for (int row = 0; row < 3; row++)
+                for (int i = 0; i < 4 - row; i++, index++)
+                    AddPrimitive(shop, "Tin", PrimitiveType.Cylinder, new Vector3(-2.7f + row * 0.22f + i * 0.45f, 0.82f + row * 0.36f, -1.7f), new Vector3(0.3f, 0.17f, 0.3f),
+                        EnsureMaterial("TeaTin" + index % 3, tins[index % 3]));
+            // The striped awning.
+            for (int i = 0; i < 12; i++)
+                AddPrimitive(shop, "Awning", PrimitiveType.Cube, new Vector3(-3.4f + i * 0.62f, 3.45f, -2.2f), new Vector3(0.62f, 0.06f, 1.3f),
+                    EnsureMaterial(i % 2 == 0 ? "AwningRed" : "AwningCream", i % 2 == 0 ? new Color(0.70f, 0.24f, 0.20f) : new Color(0.94f, 0.88f, 0.76f)))
+                    .transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+            AddPrimitive(shop, "SignBoard", PrimitiveType.Cube, new Vector3(0f, 4.2f, -1.6f), new Vector3(6.4f, 0.8f, 0.1f), front);
+            var sign = new GameObject("Sign");
+            sign.transform.SetParent(shop, false);
+            sign.transform.localPosition = new Vector3(0f, 4.2f, -1.67f);
+            var text = sign.AddComponent<TextMeshPro>();
+            text.font = MenuArt.Serif();
+            text.text = "PELL'S  ·  TEA & SUNDRIES";
+            text.fontSize = 4.2f;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = new Color(0.95f, 0.86f, 0.60f);
+            text.rectTransform.sizeDelta = new Vector2(6.2f, 0.8f);
+            // The narrator's room, upstairs, with its lamp on.
+            AddPrimitive(shop, "RoomWindow", PrimitiveType.Cube, new Vector3(1.6f, 5.6f, -1.53f), new Vector3(1.4f, 1.3f, 0.04f), Glow());
+            AddPrimitive(shop, "RoomWindowBar", PrimitiveType.Cube, new Vector3(1.6f, 5.6f, -1.56f), new Vector3(0.05f, 1.3f, 0.02f), front);
+            AddPrimitive(shop, "OtherWindow", PrimitiveType.Cube, new Vector3(-1.8f, 5.6f, -1.53f), new Vector3(1.4f, 1.3f, 0.04f), Dark());
+            // Apples in a crate by the door, and the warm spill of the shop's light onto the pavement.
+            AddPrimitive(shop, "Crate", PrimitiveType.Cube, new Vector3(3.6f, 0.25f, -2.4f), new Vector3(0.8f, 0.5f, 0.5f), EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f)));
+            for (int i = 0; i < 5; i++)
+                AddPrimitive(shop, "Apple", PrimitiveType.Sphere, new Vector3(3.35f + i * 0.13f, 0.55f, -2.4f), Vector3.one * 0.14f, EnsureMaterial("AwningRed", new Color(0.70f, 0.24f, 0.20f)));
+            InteriorKit.AddBulbLight(shop, new Vector3(-1.6f, 1.6f, -2.6f), 7f, 2.6f, false);
+        }
+
+        static void BuildBusStop(Transform scenery)
+        {
+            var stop = new GameObject("BusStop").transform;
+            stop.SetParent(scenery, false);
+            stop.localPosition = new Vector3(BusStopX - 0.6f, 0f, 2.4f);
+            AddPrimitive(stop, "Pole", PrimitiveType.Cylinder, new Vector3(0f, 1.3f, 0f), new Vector3(0.08f, 1.3f, 0.08f), Metal());
+            AddPrimitive(stop, "Flag", PrimitiveType.Cube, new Vector3(0f, 2.55f, 0f), new Vector3(0.55f, 0.42f, 0.05f), EnsureMaterial("BusStopGreen", new Color(0.22f, 0.46f, 0.34f)));
+            AddPrimitive(stop, "FlagPlate", PrimitiveType.Cube, new Vector3(0f, 2.6f, -0.03f), new Vector3(0.36f, 0.16f, 0.02f), EnsureUnlitMaterial("Paper", new Color(0.93f, 0.90f, 0.82f)));
+            AddPrimitive(stop, "ShelterBack", PrimitiveType.Cube, new Vector3(-2f, 1.15f, 0.6f), new Vector3(2.8f, 2.1f, 0.06f), EnsureMaterial("ShelterGlass", new Color(0.58f, 0.66f, 0.72f)));
+            AddPrimitive(stop, "ShelterRoof", PrimitiveType.Cube, new Vector3(-2f, 2.3f, 0.1f), new Vector3(3.1f, 0.08f, 1.2f), Metal());
+            AddPrimitive(stop, "Seat", PrimitiveType.Cube, new Vector3(-2f, 0.48f, 0.4f), new Vector3(2.2f, 0.08f, 0.35f), EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f)));
+        }
+
+        /// <summary>A street lamp whose glow, painted light and real light all match.</summary>
+        internal static void AddStreetLamp(Transform parent, Vector3 foot)
+        {
+            var lamp = new GameObject("Lamp").transform;
+            lamp.SetParent(parent, false);
+            lamp.localPosition = foot;
+            AddPrimitive(lamp, "Pole", PrimitiveType.Cylinder, new Vector3(0f, 1.9f, 0f), new Vector3(0.1f, 1.9f, 0.1f), Metal());
+            AddPrimitive(lamp, "Arm", PrimitiveType.Cube, new Vector3(0f, 3.8f, -0.4f), new Vector3(0.08f, 0.08f, 0.9f), Metal());
+            AddPrimitive(lamp, "Hood", PrimitiveType.Cylinder, new Vector3(0f, 3.78f, -0.8f), new Vector3(0.42f, 0.06f, 0.42f), Metal());
+            AddPrimitive(lamp, "Light", PrimitiveType.Sphere, new Vector3(0f, 3.66f, -0.8f), new Vector3(0.3f, 0.2f, 0.3f), EnsureUnlitMaterial("LampBulb", new Color(1f, 0.92f, 0.72f)));
+            PaintKit.AddLightCone(lamp, new Vector3(0f, 3.6f, -0.85f), 3.6f, 2.6f, InteriorKit.LampColour);
+            InteriorKit.AddBulbLight(lamp, new Vector3(0f, 3.5f, -0.9f), 8f, 4f, false);
+        }
+    }
+}

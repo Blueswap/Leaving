@@ -47,11 +47,12 @@ namespace Leaving.EditorTools
             var areas = new GameObject("Areas");
             Area hill = AddArea(areas.transform, "Hill", "The hill", 0f, -14f, 14f);
             Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch1", new Color(0.95f, 0.55f, 0.30f));
+            Area street = StreetKit.AddStreet(areas.transform, 2000f, 1, "Ch1");
             float groundY = BuildEnvironment(hill.transform);
             BuildInteractables(hill.transform, groundY);
 
-            ChapterRig rig = BuildChapterRig(input, "Chapter1", new Vector3(-8f, HillHeight(-8f), 0f),
-                new[] { hill, bedroom }, hill, "Chapter2", string.Empty);
+            ChapterRig rig = BuildChapterRig(input, "Chapter1", StreetKit.StartPosition(street),
+                new[] { street, hill, bedroom }, street, "Chapter2", string.Empty);
 
             // Leaf-catching under the maple. It sits outside the areas so its pool is ready from the start.
             LeafCatchingMinigame minigame = BuildLeafCatching(TreeX - 2f, groundY, rig.Player.CatchZone, input);
@@ -62,8 +63,8 @@ namespace Leaving.EditorTools
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
 
             // Home is down the left slope, towards the house in the valley.
-            AddExit(rig.Areas, hill, -13f, HillHeight(-13f), "Go home", bedroom, BedroomArrivalX);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", hill, -11.5f);
+            StreetKit.Connect(rig.Areas, street, bedroom, hill, -11.5f, -13f, HillHeight(-13f), "Take the bus to the hill");
+            AddEstablishingShot(new Vector3(2004f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
 
             AudioKit.AddAmbience(hill.transform, AudioKit.Wind(), 0.45f);
             AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);

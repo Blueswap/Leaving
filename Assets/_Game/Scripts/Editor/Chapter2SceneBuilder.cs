@@ -40,23 +40,23 @@ namespace Leaving.EditorTools
             Area bank = AddArea(areas.transform, "RiverBank", "The river bank", BankX, -13f, 13f);
             Area bridge = AddArea(areas.transform, "OldBridge", "The old bridge", BridgeX, -13f, 10f);
             Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch2", new Color(0.20f, 0.28f, 0.48f), Keepsake.Leaf);
+            Area street = StreetKit.AddStreet(areas.transform, 4000f, 2, "Ch2");
 
             BuildPath(path.transform);
             Interactable someone = BuildRiverBank(bank.transform);
             BuildOldBridge(bridge.transform);
 
-            ChapterRig rig = BuildChapterRig(input, "Chapter2", new Vector3(-9f, PathHeight(-9f), 0f),
-                new[] { path, bank, bridge, bedroom }, path, "Chapter3", string.Empty);
+            ChapterRig rig = BuildChapterRig(input, "Chapter2", StreetKit.StartPosition(street),
+                new[] { street, path, bank, bridge, bedroom }, street, "Chapter3", string.Empty);
 
             AddExit(rig.Areas, path, 11.5f, PathHeight(11.5f), "Go down to the river", bank, -11f);
             AddExit(rig.Areas, bank, -12.5f, BankHeight(-12.5f), "Go back up the path", path, 10f);
             AddExit(rig.Areas, bank, 12.5f, BankHeight(12.5f), "Walk downstream", bridge, -11f);
             AddExit(rig.Areas, bridge, -12.5f, BridgeHeight(-12.5f), "Walk upstream", bank, 11f);
             // Home is back up the path, the way the player came.
-            AddExit(rig.Areas, path, -11.5f, PathHeight(-11.5f), "Go home", bedroom, BedroomArrivalX);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", path, -10f);
+            StreetKit.Connect(rig.Areas, street, bedroom, path, -10f, -11.5f, PathHeight(-11.5f), "Take the bus to the river path");
 
-            AddEstablishingShot(new Vector3(0f, 6f, -24f), new Vector3(8f, 0f, 0f), rig.Player.Movement);
+            AddEstablishingShot(new Vector3(4004f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(BankX + 5f, BankHeight(6f) + 1.1f, -5.2f), someone, rig.Bridge, rig.Controller);
 
             AudioKit.AddAmbience(path.transform, AudioKit.Wind(), 0.4f);

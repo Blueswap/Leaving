@@ -20,7 +20,7 @@ namespace Leaving.EditorTools
     /// Parts and clips are generated once and kept, like every other generated asset. To repaint, use
     /// Leaving > Build > Repaint Characters, which deletes them and rebuilds every chapter.
     /// </summary>
-    internal static class CharacterKit
+    internal static partial class CharacterKit
     {
         const float PixelsPerUnit = 400f;
         const string SpriteFolder = "Characters/Rig";
@@ -28,7 +28,7 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- palettes
 
-        struct Palette
+        internal struct Palette
         {
             public Color Fur, FurShade, Cream, Inner, Cloth, ClothShade, Accent, AccentShade, Dark, Nose;
         }

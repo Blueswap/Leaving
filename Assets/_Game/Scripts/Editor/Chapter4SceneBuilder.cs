@@ -40,13 +40,14 @@ namespace Leaving.EditorTools
             Area river = AddArea(areas.transform, "River", "The river", RiverX, -12f, 12f);
             Area station = AddArea(areas.transform, "Station", "The station", StationX, -13f, 13f);
             Area bedroom = AddBedroom(areas.transform, BedroomX, "Ch4", new Color(0.10f, 0.12f, 0.24f), Keepsake.Leaf, Keepsake.Stone, Keepsake.Map);
+            Area street = StreetKit.AddStreet(areas.transform, 5000f, 4, "Ch4");
 
             BuildLane(lane.transform);
             BuildKitchen(kitchen.transform);
             BuildRiver(river.transform);
 
-            ChapterRig rig = BuildChapterRig(input, "Chapter4", new Vector3(-9f, 0f, 0f),
-                new[] { lane, kitchen, river, station, bedroom }, lane, "Chapter5", "The next autumn");
+            ChapterRig rig = BuildChapterRig(input, "Chapter4", StreetKit.StartPosition(street),
+                new[] { street, lane, kitchen, river, station, bedroom }, street, "Chapter5", "The next autumn");
             Interactable stationSomeone = BuildStationArea(station.transform, rig);
 
             AddTeaSteeping(rig, input, false);
@@ -58,13 +59,12 @@ namespace Leaving.EditorTools
 
             // Lane, left to right: station, hill view, home, mailbox, Someone at the gate, the door, the house, the river.
             AddExit(rig.Areas, lane, -11f, 0f, "Walk to the station", station, 10.5f);
-            AddExit(rig.Areas, lane, -5.5f, 0f, "Go home", bedroom, BedroomArrivalX);
             AddExit(rig.Areas, lane, 2.2f, 0f, "Go inside", kitchen, 5.4f);
             AddExit(rig.Areas, lane, 11f, 0f, "Go down to the river", river, -10.2f);
             AddExit(rig.Areas, kitchen, 7.2f, 0f, "Go outside", lane, 3.9f);
             AddExit(rig.Areas, river, -11.5f, RiverHeight(-11.5f), "Back up to the lane", lane, 9.4f);
             AddExit(rig.Areas, station, 12f, 0f, "Walk back to the lane", lane, -9.4f);
-            AddExit(rig.Areas, bedroom, BedroomDoorX, 0f, "Go outside", lane, -3.9f);
+            StreetKit.Connect(rig.Areas, street, bedroom, lane, -3.9f, -5.5f, 0f, "Walk down to the valley");
 
             AudioKit.AddAmbience(lane.transform, AudioKit.Wind(), 0.45f);
             AudioKit.AddAmbience(kitchen.transform, AudioKit.Kitchen(), 0.5f);
@@ -73,7 +73,7 @@ namespace Leaving.EditorTools
             AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);
             AudioKit.AddMusic(rig, AudioKit.MusicLeaving(), 0.28f);
 
-            AddEstablishingShot(new Vector3(0f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
+            AddEstablishingShot(new Vector3(5004f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
             AddDialogueCamera(new Vector3(StationX + 2.6f, 1.1f, -5.4f), stationSomeone, rig.Bridge, rig.Controller);
 
             CharacterKit.TintCharacters(new Color(0.74f, 0.76f, 0.92f));

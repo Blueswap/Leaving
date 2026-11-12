@@ -8,6 +8,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Added
 
+- The home street (`StreetKit`): every chapter now starts stepping out of Mrs Pell's corner shop, where the narrator rents the room upstairs, and walks the same street to the bus stop: Wren's old house and gate, the mailbox, the shop, two lamps. The bedroom is reached by "Go up to your room"; each chapter's first place has "Go home" back to the street.
+- Three neighbours with lines in every chapter (`Town.yarn`, `CharacterKit.Neighbours`): Mrs Pell the ewe (shopkeeper, Wren's friend), Mr Brock the badger (postman; in Chapter 5 he hands over Wren's returned letters), Pip the young squirrel (grows each autumn and starts climbing the hill). `$ch5_letters`.
+- `Leaving/World` shader: textures projected from world space so every surface has the same texture density; lights with sun, lamps, ambient and fog. `SurfaceKit` gives every environment material a pale tileable texture (wood, floorboards, brick, plaster, wallpaper, tiles, paving, roof tiles, fabric, metal, stone and more).
+- Furnished rooms (`InteriorKit`): the narrator's room and Wren's kitchen gained wainscot, wallpaper, curtains, a painted window view, rugs, a proper desk and lamp, an iron bed and quilt, books, a wardrobe, a tiled splashback, wall cupboards, a calendar.
+- A test checks every chapter starts on the street with all three neighbours and the shop window.
 - Menus redesigned around the story's keepsakes (`MenuArt`, `MenuSelectable`, `DriftingLeaves`, `MenuIntro`, `CameraDrift`): options are paper bus tickets that slide out and get punched when chosen; chapters are postcards with a painted view of each chapter, face down with "not yet" until open; the pause menu is a sheet of notepaper. Young Serif and Patrick Hand (SIL OFL, in `Art/Fonts/` with licences), drifting maple leaves, a slowly swaying camera, a staggered entrance and a paper sound. A PlayMode test checks tickets slide when chosen and postcards are face up only once open.
 - The game now runs from start to end: title screen, prologue, Chapters 1 to 5, epilogue, and back to the title.
 - Title screen (`MainMenu.unity`, first in build settings): the narrator and Someone under the maple at sunset; Continue, New game, Chapters and Quit. The chapter list opens each chapter once the one before it is finished. **Leaving > Build > Main Menu Scene**; **Leaving > Build > All Scenes** builds everything and puts the scenes in play order.
@@ -43,6 +48,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Changed
 
+- Lamps match their light: street and platform lamps cast real light at the bulb; the bedroom desk lamp and Wren's pendant have their light at the bulb in the shared lamp colour; interior lamps no longer cast hard shadows across the walls. The bedroom window shows a painted night view instead of a flat panel. Floors' front faces are a plain darker cut-away.
+- Chapter 3's street is the shared home street; its bicycle and hopscotch stay. Chapter 3 starts on the street rather than at the bus stop.
 - Chapter 3's bed now leads to Chapter 4 with no card. Chapter 5 now leads to the epilogue with the card "Years later".
 - `PlayerMovement` turns a character rig by mirroring its scale (`rig`), instead of flipping a single sprite. The old placeholder sprites and clips in `Art/Sprites/Characters/` and `Art/Animations/Player|Companion/` are no longer used.
 - Chapters 1 to 3 carry the sub-plot: the photo and drawing hint at the woman behind the camera; a flask and two cups "For the two on the hill. — W." wait on the Chapter 2 jetty, with a new topic for Someone; in Chapter 3 the mailbox on the old street gives back the name W. HOLLIS, the gate and Someone's house topic follow it, and later looks at keepsakes offer their memories.
