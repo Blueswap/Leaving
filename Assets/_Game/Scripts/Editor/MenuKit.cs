@@ -55,16 +55,32 @@ namespace Leaving.EditorTools
             Image dim = AddImage(panelObject.transform, "Dim", white, new Color(0f, 0f, 0f, 0.55f), Vector2.zero, Vector2.zero);
             Stretch(dim.rectTransform);
 
+            dim.color = new Color(0.10f, 0.05f, 0.03f, 0.6f);
+
+            // A sheet of notepaper, a little crooked, with a handwritten heading and two tickets on it.
             Vector2 centre = new Vector2(0.5f, 0.5f);
-            TMP_Text title = AddText(panelObject.transform, "Title", 64f, TextAlignmentOptions.Center, centre, centre,
-                new Vector2(0f, 130f), new Vector2(800f, 90f), Cream);
-            title.text = "Paused";
-            Button resume = AddButton(panelObject.transform, "Resume", centre, new Vector2(-200f, 20f), new Vector2(400f, 72f));
-            Button title2 = AddButton(panelObject.transform, "Return to title", centre, new Vector2(-200f, -70f), new Vector2(400f, 72f));
-            ChainVertically(resume, title2);
-            TMP_Text note = AddText(panelObject.transform, "Note", 26f, TextAlignmentOptions.Center, centre, centre,
-                new Vector2(0f, -160f), new Vector2(900f, 50f), new Color(Cream.r, Cream.g, Cream.b, 0.7f));
-            note.text = "The game saves when a chapter ends.";
+            var sheetObject = new GameObject("Sheet", typeof(RectTransform), typeof(CanvasGroup));
+            sheetObject.transform.SetParent(panelObject.transform, false);
+            var sheet = (RectTransform)sheetObject.transform;
+            sheet.anchorMin = sheet.anchorMax = centre;
+            sheet.pivot = centre;
+            sheet.sizeDelta = new Vector2(760f, 600f);
+            sheet.localRotation = Quaternion.Euler(0f, 0f, -1.2f);
+            AddImage(sheet, "Shadow", MenuArt.Notepaper(), new Color(0f, 0f, 0f, 0.35f), new Vector2(10f, -12f), new Vector2(760f, 600f));
+            AddImage(sheet, "Paper", MenuArt.Notepaper(), Color.white, Vector2.zero, new Vector2(760f, 600f));
+            MenuArt.Text(sheet, "Title", "a moment.", MenuArt.Hand(), 86f, MenuArt.InkColour, TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -40f), new Vector2(640f, 110f), 1.5f);
+            AudioSource paper = MenuArt.AddPaperSound(panelObject.transform);
+            Button resume = MenuArt.AddTicket(sheet, "Resume", "01", "back where you were", new Vector2(0f, 0.5f), new Vector2(60f, 40f), 560f, -1f, paper, out _);
+            Button title2 = MenuArt.AddTicket(sheet, "Return to title", "02", "the chapter will wait", new Vector2(0f, 0.5f), new Vector2(60f, -100f), 560f, 1f, paper, out _);
+            MenuArt.Chain(new Selectable[] { resume, title2 }, false);
+            MenuArt.Text(sheet, "Note", "the game keeps your place each time a chapter ends.", MenuArt.Hand(), 30f,
+                new Color(MenuArt.InkColour.r, MenuArt.InkColour.g, MenuArt.InkColour.b, 0.75f), TextAlignmentOptions.Left,
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(66f, 40f), new Vector2(640f, 50f));
+            var intro = panelObject.AddComponent<MenuIntro>();
+            SetArray(intro, "groups", new[] { sheetObject.GetComponent<CanvasGroup>() });
+            Set(intro, "firstDelay", 0f);
+            Set(intro, "duration", 0.25f);
 
             var pause = canvas.gameObject.AddComponent<PauseMenu>();
             Set(pause, "panel", panelObject);

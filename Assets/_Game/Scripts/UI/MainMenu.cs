@@ -26,6 +26,12 @@ namespace Leaving.UI
         [SerializeField] Button[] chapterButtons;
         [SerializeField] Button backButton;
         [SerializeField] ScreenFader fader;
+        [Tooltip("The small print on the Continue ticket: which chapter it goes back to.")]
+        [SerializeField] TMP_Text continueDetail;
+        [Tooltip("Per chapter card: the picture side, shown once the chapter is open.")]
+        [SerializeField] GameObject[] cardFronts;
+        [Tooltip("Per chapter card: the back, shown while the chapter is not open yet.")]
+        [SerializeField] GameObject[] cardBacks;
 
         bool leaving;
 
@@ -36,6 +42,8 @@ namespace Leaving.UI
             // After the epilogue there is nothing to continue; the chapters stay open from Chapters.
             continueButton.gameObject.SetActive(SaveSystem.HasProgress && SaveSystem.Load().continueScene != PauseMenu.TitleScene);
             continueButton.onClick.AddListener(() => Load(SaveSystem.Load().continueScene));
+            if (continueDetail != null)
+                continueDetail.text = TitleOf(SaveSystem.Load().continueScene);
             newGameButton.onClick.AddListener(NewGame);
             chaptersButton.onClick.AddListener(ShowChapters);
             quitButton.onClick.AddListener(Quit);
@@ -62,12 +70,39 @@ namespace Leaving.UI
             chapterPanel.SetActive(true);
             // A chapter can be chosen once the one before it is finished; the prologue always can.
             bool open = true;
+            Button last = null;
             for (int i = 0; i < chapterButtons.Length && i < SaveSystem.Chapters.Length; i++)
             {
                 chapterButtons[i].interactable = open;
+                if (cardFronts != null && i < cardFronts.Length && cardFronts[i] != null)
+                    cardFronts[i].SetActive(open);
+                if (cardBacks != null && i < cardBacks.Length && cardBacks[i] != null)
+                    cardBacks[i].SetActive(!open);
+                if (open)
+                    last = chapterButtons[i];
                 open = SaveSystem.IsCompleted(SaveSystem.Chapters[i].Scene);
             }
-            Select(chapterButtons.Length > 0 ? chapterButtons[0] : backButton);
+            // Keys and the stick step only through the chapters that are open, with Back below them.
+            var openCards = new System.Collections.Generic.List<Button>();
+            foreach (Button card in chapterButtons)
+                if (card.interactable)
+                    openCards.Add(card);
+            for (int i = 0; i < openCards.Count; i++)
+            {
+                Navigation navigation = openCards[i].navigation;
+                navigation.mode = Navigation.Mode.Explicit;
+                navigation.selectOnLeft = openCards[(i - 1 + openCards.Count) % openCards.Count];
+                navigation.selectOnRight = openCards[(i + 1) % openCards.Count];
+                navigation.selectOnDown = backButton;
+                navigation.selectOnUp = null;
+                openCards[i].navigation = navigation;
+            }
+            Navigation backNavigation = backButton.navigation;
+            backNavigation.mode = Navigation.Mode.Explicit;
+            backNavigation.selectOnUp = last;
+            backButton.navigation = backNavigation;
+            // Start on the furthest chapter that can be played.
+            Select(last != null ? last : backButton);
         }
 
         public void ShowMain()
@@ -99,6 +134,14 @@ namespace Leaving.UI
 #else
             Application.Quit();
 #endif
+        }
+
+        static string TitleOf(string scene)
+        {
+            foreach ((string Scene, string Title) chapter in SaveSystem.Chapters)
+                if (chapter.Scene == scene)
+                    return chapter.Title;
+            return string.Empty;
         }
 
         static void Select(Selectable selectable)

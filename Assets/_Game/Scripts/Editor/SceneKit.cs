@@ -2025,6 +2025,8 @@ namespace Leaving.EditorTools
                 case float number: property.floatValue = number; break;
                 case bool flag: property.boolValue = flag; break;
                 case Vector3 vector: property.vector3Value = vector; break;
+                case Vector2 flat: property.vector2Value = flat; break;
+                case Color colour: property.colorValue = colour; break;
                 case int whole: property.intValue = whole; break;
                 default: throw new ArgumentException($"Unsupported value type for '{field}'.");
             }

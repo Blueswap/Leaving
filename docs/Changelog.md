@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Added
 
+- Menus redesigned around the story's keepsakes (`MenuArt`, `MenuSelectable`, `DriftingLeaves`, `MenuIntro`, `CameraDrift`): options are paper bus tickets that slide out and get punched when chosen; chapters are postcards with a painted view of each chapter, face down with "not yet" until open; the pause menu is a sheet of notepaper. Young Serif and Patrick Hand (SIL OFL, in `Art/Fonts/` with licences), drifting maple leaves, a slowly swaying camera, a staggered entrance and a paper sound. A PlayMode test checks tickets slide when chosen and postcards are face up only once open.
 - The game now runs from start to end: title screen, prologue, Chapters 1 to 5, epilogue, and back to the title.
 - Title screen (`MainMenu.unity`, first in build settings): the narrator and Someone under the maple at sunset; Continue, New game, Chapters and Quit. The chapter list opens each chapter once the one before it is finished. **Leaving > Build > Main Menu Scene**; **Leaving > Build > All Scenes** builds everything and puts the scenes in play order.
 - Save (`SaveSystem`): one JSON file in the persistent data folder, written when a chapter ends (sleeping or the train). It keeps the finished chapters, the scene to continue from, and the choices later chapters remember (`$ch1_wants_to_carve` and the like). A chapter restores only choices from earlier chapters, so a replayed chapter starts fresh. Tests write to a throwaway file.

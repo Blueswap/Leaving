@@ -35,6 +35,10 @@ namespace Leaving.EditorTools
         [MenuItem("Leaving/Build/Main Menu Scene")]
         public static void BuildMainMenu()
         {
+            // The postcards show each chapter's opening view; render any that are missing before building.
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            MenuArt.StageCardPictures();
             if (!TryBeginScene(out Scene scene))
                 return;
             Chapter1SceneBuilder.BuildHillLighting();
@@ -58,6 +62,7 @@ namespace Leaving.EditorTools
             camera.farClipPlane = 2000f;
             cameraObject.transform.SetPositionAndRotation(new Vector3(treeX - 4.6f, Chapter1SceneBuilder.PlateauY + 2.2f, -10f), Quaternion.Euler(4f, 0f, 0f));
             cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<CameraDrift>();
             var music = cameraObject.AddComponent<AudioSource>();
             music.clip = AudioKit.MusicHill();
             music.loop = true;
@@ -70,35 +75,94 @@ namespace Leaving.EditorTools
             Canvas canvas = BuildCanvas();
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             Transform c = canvas.transform;
-            Vector2 left = new Vector2(0f, 0.5f), centre = new Vector2(0.5f, 0.5f);
+            Vector2 topLeft = new Vector2(0f, 1f), left = new Vector2(0f, 0.5f), centre = new Vector2(0.5f, 0.5f);
+            AudioSource paper = MenuArt.AddPaperSound(cameraObject.transform);
+            Color cream = new Color(0.99f, 0.95f, 0.87f);
 
-            TMP_Text title = AddText(c, "Title", 150f, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(110f, -90f), new Vector2(1000f, 180f), Cream);
-            title.text = "Leaving";
-            title.fontStyle = FontStyles.Bold;
-            TMP_Text subtitle = AddText(c, "Subtitle", 38f, TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(116f, -260f), new Vector2(1000f, 60f), new Color(Cream.r, Cream.g, Cream.b, 0.85f));
-            subtitle.text = "Every autumn, the same tree.";
+            // A warm shade from the left so the words read over the sky, and leaves drifting across everything.
+            Image shade = AddImage(c, "LeftShade", MenuArt.LeftShade(), Color.white, Vector2.zero, Vector2.zero);
+            shade.rectTransform.anchorMin = Vector2.zero;
+            shade.rectTransform.anchorMax = new Vector2(0.62f, 1f);
+            shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+            shade.raycastTarget = false;
+            var leaves = new GameObject("Leaves", typeof(RectTransform));
+            leaves.transform.SetParent(c, false);
+            Stretch((RectTransform)leaves.transform);
+            var drift = leaves.AddComponent<DriftingLeaves>();
+            Set(drift, "leaf", MenuArt.MenuLeaf());
 
+            // ---- the title screen
             var main = new GameObject("MainPanel", typeof(RectTransform));
             main.transform.SetParent(c, false);
             Stretch((RectTransform)main.transform);
-            Button cont = MenuKit.AddButton(main.transform, "Continue", left, new Vector2(110f, 40f), new Vector2(420f, 72f));
-            Button newGame = MenuKit.AddButton(main.transform, "New game", left, new Vector2(110f, -50f), new Vector2(420f, 72f));
-            Button chapters = MenuKit.AddButton(main.transform, "Chapters", left, new Vector2(110f, -140f), new Vector2(420f, 72f));
-            Button quit = MenuKit.AddButton(main.transform, "Quit", left, new Vector2(110f, -230f), new Vector2(420f, 72f));
-            MenuKit.ChainVertically(cont, newGame, chapters, quit);
 
+            CanvasGroup titleGroup = MenuArt.Group(main.transform, "TitleGroup");
+            MenuArt.Text(titleGroup.transform, "TitleShadow", "Leaving", MenuArt.Serif(), 190f, new Color(0.2f, 0.08f, 0.04f, 0.35f),
+                TextAlignmentOptions.Left, topLeft, topLeft, new Vector2(126f, -96f), new Vector2(1100f, 230f));
+            MenuArt.Text(titleGroup.transform, "Title", "Leaving", MenuArt.Serif(), 190f, cream,
+                TextAlignmentOptions.Left, topLeft, topLeft, new Vector2(118f, -88f), new Vector2(1100f, 230f));
+            MenuArt.Text(titleGroup.transform, "Subtitle", "every autumn, the same tree.", MenuArt.Hand(), 54f, MenuArt.Warm,
+                TextAlignmentOptions.Left, topLeft, topLeft, new Vector2(134f, -300f), new Vector2(1000f, 80f), 1.5f);
+            AddImage(titleGroup.transform, "Leaf", MenuArt.MenuLeaf(), new Color(0.88f, 0.36f, 0.16f), new Vector2(760f, 1080f - 300f - 66f), new Vector2(52f, 52f))
+                .rectTransform.localRotation = Quaternion.Euler(0f, 0f, -24f);
+
+            var ticketGroups = new List<CanvasGroup>();
+            Button Ticket(string label, string number, string detail, float y, float angle, out TMP_Text detailText)
+            {
+                CanvasGroup group = MenuArt.Group(main.transform, label + "Group");
+                ticketGroups.Add(group);
+                return MenuArt.AddTicket(group.transform, label, number, detail, left, new Vector2(108f, y), 600f, angle, paper, out detailText);
+            }
+            Button cont = Ticket("Continue", "01", string.Empty, 20f, -1.2f, out TMP_Text continueDetail);
+            Button newGame = Ticket("New game", "02", "from the very first autumn", -122f, 0.8f, out _);
+            Button chapters = Ticket("Chapters", "03", "go back to an autumn", -264f, -0.6f, out _);
+            Button quit = Ticket("Quit", "04", "until next year", -406f, 1.1f, out _);
+            MenuArt.Chain(new Selectable[] { cont, newGame, chapters, quit }, false);
+
+            CanvasGroup hintGroup = MenuArt.Group(main.transform, "HintGroup");
+            MenuArt.Text(hintGroup.transform, "Hint", "arrows or stick to choose  ·  E or Enter to go", MenuArt.Hand(), 32f,
+                new Color(cream.r, cream.g, cream.b, 0.8f), TextAlignmentOptions.Right, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-60f, 40f), new Vector2(900f, 50f));
+
+            var intro = main.AddComponent<MenuIntro>();
+            var introGroups = new List<CanvasGroup> { titleGroup };
+            introGroups.AddRange(ticketGroups);
+            introGroups.Add(hintGroup);
+            SetArray(intro, "groups", introGroups.ToArray());
+
+            // ---- the chapter postcards
             var list = new GameObject("ChapterPanel", typeof(RectTransform));
             list.transform.SetParent(c, false);
             Stretch((RectTransform)list.transform);
+            CanvasGroup headerGroup = MenuArt.Group(list.transform, "HeaderGroup");
+            MenuArt.Text(headerGroup.transform, "Header", "Chapters", MenuArt.Serif(), 110f, cream, TextAlignmentOptions.Left, topLeft, topLeft,
+                new Vector2(118f, -80f), new Vector2(1000f, 140f));
+            MenuArt.Text(headerGroup.transform, "Subheader", "pick an autumn to go back to.", MenuArt.Hand(), 46f, MenuArt.Warm,
+                TextAlignmentOptions.Left, topLeft, topLeft, new Vector2(128f, -214f), new Vector2(1000f, 70f), 1f);
+
+            CanvasGroup cardGroup = MenuArt.Group(list.transform, "CardGroup");
             var chapterButtons = new List<Button>();
-            for (int i = 0; i < SaveSystem.Chapters.Length; i++)
-                chapterButtons.Add(MenuKit.AddButton(list.transform, SaveSystem.Chapters[i].Title, left,
-                    new Vector2(110f, 130f - i * 70f), new Vector2(620f, 60f), 32f));
-            Button back = MenuKit.AddButton(list.transform, "Back", left, new Vector2(110f, 130f - SaveSystem.Chapters.Length * 70f - 16f), new Vector2(620f, 60f), 32f);
-            var all = new List<Button>(chapterButtons) { back };
-            MenuKit.ChainVertically(all.ToArray());
+            var fronts = new List<GameObject>();
+            var backs = new List<GameObject>();
+            int count = SaveSystem.Chapters.Length;
+            for (int i = 0; i < count; i++)
+            {
+                (string sceneName, string chapterTitle) = SaveSystem.Chapters[i];
+                float t = i / (float)(count - 1) - 0.5f;
+                // A loose fan: the middle cards a little higher, the outer ones tipped outwards.
+                var position = new Vector2(t * 1560f, -40f - t * t * 120f);
+                float angle = -t * 12f + (i % 2 == 0 ? 1.5f : -1.5f);
+                chapterButtons.Add(MenuArt.AddPostcard(cardGroup.transform, chapterTitle, MenuArt.CardPicture(sceneName), position, angle, paper,
+                    out GameObject front, out GameObject back));
+                fronts.Add(front);
+                backs.Add(back);
+            }
+            CanvasGroup backGroup = MenuArt.Group(list.transform, "BackGroup");
+            Button backButton = MenuArt.AddTicket(backGroup.transform, "Back", "00", "to the title", new Vector2(0f, 0f), new Vector2(108f, 110f),
+                420f, -1f, paper, out _);
+            var listIntro = list.AddComponent<MenuIntro>();
+            SetArray(listIntro, "groups", new[] { headerGroup, cardGroup, backGroup });
+            Set(listIntro, "firstDelay", 0.05f);
 
             ScreenFader fader = BuildFader(c, true);
             var menu = canvas.gameObject.AddComponent<MainMenu>();
@@ -109,8 +173,11 @@ namespace Leaving.EditorTools
             Set(menu, "mainPanel", main);
             Set(menu, "chapterPanel", list);
             SetArray(menu, "chapterButtons", chapterButtons.ToArray());
-            Set(menu, "backButton", back);
+            Set(menu, "backButton", backButton);
             Set(menu, "fader", fader);
+            Set(menu, "continueDetail", continueDetail);
+            SetArray(menu, "cardFronts", fronts.ToArray());
+            SetArray(menu, "cardBacks", backs.ToArray());
 
             FinishScene(scene, MenuPath);
             AddToBuildSettings(MenuPath, true);

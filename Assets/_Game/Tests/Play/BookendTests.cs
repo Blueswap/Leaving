@@ -55,6 +55,41 @@ namespace Leaving.Tests
         }
 
         [UnityTest]
+        public IEnumerator MainMenu_Chapters_AreFaceUpOnlyOnceOpen_AndTicketsSlideWhenChosen()
+        {
+            SaveSystem.Clear();
+            SaveSystem.RecordChapter("Prologue", new string[0], "Chapter1");
+            SaveSystem.RecordChapter("Chapter1", new string[0], "Chapter2");
+            yield return Load("MainMenu");
+            var menu = Object.FindAnyObjectByType<MainMenu>();
+            yield return new WaitForSecondsRealtime(0.3f);
+
+            // Selecting a ticket slides it out and punches its stub.
+            var tickets = Object.FindObjectsByType<MenuSelectable>(FindObjectsInactive.Exclude);
+            MenuSelectable ticket = System.Array.Find(tickets, t => t.name == "New gameTicket");
+            Assert.IsNotNull(ticket, "The title screen has a New game ticket.");
+            Vector2 rest = ((RectTransform)ticket.transform.Find("Body")).anchoredPosition;
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(ticket.gameObject);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsTrue(ticket.IsSelected);
+            Assert.Greater(((RectTransform)ticket.transform.Find("Body")).anchoredPosition.x, rest.x + 10f, "The chosen ticket did not slide out.");
+            Assert.IsTrue(ticket.transform.Find("Body/Punch").gameObject.activeSelf, "The chosen ticket's stub is not punched.");
+
+            menu.ShowChapters();
+            yield return null;
+            var cards = GameObject.Find("ChapterPanel/CardGroup").transform;
+            for (int i = 0; i < cards.childCount; i++)
+            {
+                bool open = i <= 2;
+                Assert.AreEqual(open, cards.GetChild(i).GetComponent<UnityEngine.UI.Button>().interactable, $"Card {i} open state.");
+                Assert.AreEqual(open, cards.GetChild(i).Find("Body/Front").gameObject.activeSelf, $"Card {i} should show its picture only when open.");
+                Assert.AreEqual(!open, cards.GetChild(i).Find("Body/Back").gameObject.activeSelf, $"Card {i} should be face down when closed.");
+            }
+            Assert.AreEqual(cards.GetChild(2).gameObject, UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject,
+                "The chapter list starts on the furthest open chapter.");
+        }
+
+        [UnityTest]
         public IEnumerator Prologue_PlaysByItself_AndOpensChapterOne()
         {
             SaveSystem.Clear();

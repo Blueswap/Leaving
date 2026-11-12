@@ -26,6 +26,39 @@ namespace Leaving.EditorTools
         internal static AudioClip Station() => Ensure("Ambient/Station", 20f, StationSamples);
         internal static AudioClip TrainRumble() => Ensure("SFX/Train", 8f, TrainSamples);
 
+        /// <summary>A soft paper sound: a short brush of bright noise, rising then falling. Not looped.</summary>
+        internal static AudioClip Paper() => EnsureOneShot("SFX/Paper", 0.22f, count =>
+        {
+            var random = new System.Random(23);
+            var data = new float[count];
+            float previous = 0f, low = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)count;
+                float white = (float)random.NextDouble() * 2f - 1f;
+                low += (white - low) * 0.45f;
+                float bright = low - previous;
+                previous = low;
+                data[i] = bright * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.6f)) * (0.6f + 0.4f * Mathf.Sin(t * 60f));
+            }
+            return data;
+        });
+
+        /// <summary>Like Ensure, for a short sound that plays once: no loop folding.</summary>
+        static AudioClip EnsureOneShot(string name, float seconds, Func<int, float[]> generate)
+        {
+            string path = $"{Folder}/{name}.wav";
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip != null)
+                return clip;
+            float[] samples = generate((int)(seconds * Rate));
+            Normalise(samples, 0.5f);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            WriteWav(path, samples);
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+
         // Music. Each chapter has its own key, tempo and texture; they share the same quiet instrument set.
         internal static AudioClip MusicHill() => Ensure("Music/Hill", 64f, n => Music(n, 62f, HillChords, 0.9f, 0.5f, 11));
         internal static AudioClip MusicRiver() => Ensure("Music/River", 64f, n => Music(n, 70f, RiverChords, 1f, 0.35f, 23));

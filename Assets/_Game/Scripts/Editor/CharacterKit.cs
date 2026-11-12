@@ -755,7 +755,7 @@ namespace Leaving.EditorTools
         /// </summary>
         internal static void TintCharacters(Color light)
         {
-            foreach (SpriteRenderer renderer in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (SpriteRenderer renderer in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include))
             {
                 if (renderer.sprite == null || !AssetDatabase.GetAssetPath(renderer.sprite).Contains("/" + SpriteFolder + "/"))
                     continue;
