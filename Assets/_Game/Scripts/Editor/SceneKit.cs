@@ -189,101 +189,9 @@ namespace Leaving.EditorTools
         /// The minigame (outside every area) and its HUD on the chapter canvas: a dimmed backdrop, the map sheet
         /// with its dotted guide, the pencil, the meter, the timer, a hint and the result.
         /// </summary>
-        internal static MapTracingMinigame BuildMapTracing(ChapterRig rig, InputActionAsset input, MapTracingConfig config)
-        {
-            var minigameObject = new GameObject("MapTracing");
-            var minigame = minigameObject.AddComponent<MapTracingMinigame>();
-            Set(minigame, "actions", input);
-
-            Transform canvas = rig.Canvas.transform;
-            var root = new GameObject("MapTracingHud", typeof(RectTransform));
-            root.transform.SetParent(canvas, false);
-            Stretch((RectTransform)root.transform);
-
-            Sprite white = EnsureSprite("UI/White", 8, 8, 8f, (u, v) => Color.white);
-            Sprite disc = EnsureSprite("UI/Disc", 128, 128, 128f, (u, v) => InCircle(u * 128f, v * 128f, 64f, 64f, 63f) ? Color.white : Color.clear);
-
-            Image backdrop = AddImage(root.transform, "Backdrop", white, new Color(0f, 0f, 0f, 0.6f), Vector2.zero, Vector2.zero);
-            Stretch(backdrop.rectTransform);
-
-            // The sheet's pivot is its bottom left, so map units are its local units.
-            var sheetObject = new GameObject("Sheet", typeof(RectTransform));
-            sheetObject.transform.SetParent(root.transform, false);
-            var sheet = (RectTransform)sheetObject.transform;
-            sheet.anchorMin = sheet.anchorMax = new Vector2(0.5f, 0.5f);
-            sheet.pivot = Vector2.zero;
-            sheet.sizeDelta = new Vector2(MapTracingConfig.SheetWidth, MapTracingConfig.SheetHeight);
-            sheet.anchoredPosition = new Vector2(-MapTracingConfig.SheetWidth * 0.5f, -MapTracingConfig.SheetHeight * 0.5f);
-            var paper = sheetObject.AddComponent<Image>();
-            paper.sprite = EnsureSprite("UI/Map_Ch3", 1200, 800, 100f, PaintMap);
-            paper.raycastTarget = false;
-
-            if (config.guideVisible)
-            {
-                var guide = new GameObject("Guide", typeof(RectTransform));
-                guide.transform.SetParent(sheet, false);
-                Stretch((RectTransform)guide.transform);
-                const float dash = 12f, gap = 10f;
-                for (int i = 1; i < config.route.Count; i++)
-                {
-                    Vector2 a = config.route[i - 1], b = config.route[i];
-                    float length = Vector2.Distance(a, b);
-                    for (float along = 0f; along < length; along += dash + gap)
-                        AddStroke(guide.transform, "Dash", white, PencilGrey, Vector2.Lerp(a, b, along / length),
-                            Vector2.Lerp(a, b, Mathf.Min(length, along + dash) / length), 3f);
-                }
-            }
-
-            var lines = new GameObject("Lines", typeof(RectTransform));
-            lines.transform.SetParent(sheet, false);
-            Stretch((RectTransform)lines.transform);
-
-            Image pencil = AddImage(sheet, "Pencil", disc, new Color(0.15f, 0.13f, 0.12f), config.route[0], new Vector2(16f, 16f));
-            pencil.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-
-            // Meter above the sheet, with a tick at the accuracy to beat.
-            RectTransform meterBox = AddPanel(root.transform, "MeterBox", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f),
-                new Vector2(0f, MapTracingConfig.SheetHeight * 0.5f + 12f), new Vector2(620f, 64f), PanelColor);
-            AddImage(meterBox, "MeterBack", white, new Color(1f, 1f, 1f, 0.15f), new Vector2(30f, 20f), new Vector2(560f, 24f));
-            Image fill = AddImage(meterBox, "MeterFill", white, new Color(0.55f, 0.80f, 0.55f), new Vector2(30f, 20f), new Vector2(560f, 24f));
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillAmount = 0f;
-            AddImage(meterBox, "Tick", white, Cream, new Vector2(30f + 560f * config.accuracyToWin - 2f, 12f), new Vector2(4f, 40f));
-
-            Vector2 centre = new Vector2(0.5f, 0.5f);
-            RectTransform timerBox = AddPanel(root.transform, "TimerBox", new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-40f, -36f), new Vector2(140f, 76f), PanelColor);
-            TMP_Text timer = AddText(timerBox, "Timer", 48f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(120f, 60f), Cream);
-            TMP_Text hint = AddText(root.transform, "Hint", 32f, TextAlignmentOptions.Center, centre, new Vector2(0.5f, 1f),
-                new Vector2(0f, -MapTracingConfig.SheetHeight * 0.5f - 12f), new Vector2(800f, 50f), Cream);
-            // On the paper, so pencil-dark rather than cream.
-            TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center, centre, centre, Vector2.zero, new Vector2(1000f, 120f), Ink);
-
-            var hud = canvas.gameObject.AddComponent<MapTracingHud>();
-            Set(hud, "minigame", minigame);
-            Set(hud, "root", root);
-            Set(hud, "sheet", sheet);
-            Set(hud, "lines", (RectTransform)lines.transform);
-            Set(hud, "pencil", pencil.rectTransform);
-            Set(hud, "meterFill", fill);
-            Set(hud, "timer", timer);
-            Set(hud, "hint", hint);
-            Set(hud, "result", result);
-            Set(hud, "lineSprite", white);
-
-            // From memory (the epilogue): no clock, no meter, no verdict, and the paper gone pale with age.
-            if (!config.hasLossState)
-            {
-                meterBox.gameObject.SetActive(false);
-                timerBox.gameObject.SetActive(false);
-                Set(hud, "showVerdict", false);
-            }
-            paper.color = Color.Lerp(Color.white, new Color(0.88f, 0.84f, 0.76f, 0.7f), config.mapFadeAmount);
-
-            Set(minigame, "sheet", sheet);
-            return minigame;
-        }
+        /// <summary>The map-tracing screen: see MapArt for the children's map and the desk it lies on.</summary>
+        internal static MapTracingMinigame BuildMapTracing(ChapterRig rig, InputActionAsset input, MapTracingConfig config) =>
+            MapArt.Build(rig, input, config);
 
         internal static void Stretch(RectTransform rect)
         {
@@ -617,6 +525,13 @@ namespace Leaving.EditorTools
             Image needle = AddImage(aimPanel, "Needle", white, Cream, origin, new Vector2(150f, 6f));
             needle.rectTransform.pivot = new Vector2(0f, 0.5f);
             needle.rectTransform.anchoredPosition = origin;
+
+            // On paper: the gauge and bars in pencil, the cut-out band in the paper's own colour.
+            HudStyle.Paperize(root.transform);
+            powerBack.color = new Color(MenuArt.InkColour.r, MenuArt.InkColour.g, MenuArt.InkColour.b, 0.12f);
+            aimPanel.Find("GaugeBack").GetComponent<Image>().color = new Color(MenuArt.InkColour.r, MenuArt.InkColour.g, MenuArt.InkColour.b, 0.12f);
+            aimPanel.Find("BandCut").GetComponent<Image>().color = MenuArt.Paper;
+            needle.color = MenuArt.RedInk;
 
             var hud = canvas.gameObject.AddComponent<StoneSkippingHud>();
             Set(hud, "minigame", minigame);
@@ -1330,6 +1245,8 @@ namespace Leaving.EditorTools
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(700f, 70f), Cream);
             TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center,
                 centre, centre, new Vector2(0f, 120f), new Vector2(1000f, 120f), Cream);
+
+            HudStyle.Paperize(root.transform);
 
             // The HUD script lives on the canvas so it stays enabled while its root is hidden.
             var hud = canvas.gameObject.AddComponent<LeafCatchingHud>();

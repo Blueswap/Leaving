@@ -69,6 +69,15 @@ The home street (`StreetKit`) is the same in every chapter, in that chapter's li
 
 The neighbours are cut-out rigs from one parametric body (`CharacterKit.Neighbours`): **Mrs Pell**, a ewe with a cloud of cream wool, reading glasses, a green dress and apron; **Mr Brock**, a badger with his striped face, navy postman's jacket, cap and satchel; **Pip**, a red squirrel with tufted ears, a great curling tail and a yellow raincoat, a little taller each chapter. Each breathes, looks about and blinks; Pip's tail never stops.
 
+## The children's map
+
+Map-tracing's map is a real object, built from two kinds of reference: research on children's sketch maps of their own neighbourhood (drawn from memory as a route, streets straightened into near right angles, personal landmarks drawn far too big, only what mattered to the child), and paper-map games such as Carto and Firewatch (paper grain, visible hand-drawn line weight, low saturation, the interface treated as the paper itself).
+
+- **The paper:** the back of a school-play poster, folded in four (creases with a light ridge), yellowed toward the worn, torn edges, a mug ring, the poster's type showing through faintly.
+- **Two hands:** the narrator's pencil (thin, wobbly, slightly overshooting corners; roads, houses with hatched windows, the shop with its striped awning, Mrs Hollis's gate, the side street to the school, footprints, the pond outlined) and Someone's crayon (waxy diagonal streaks: the enormous maple in orange and red, the pond in blue, a yellow sun in the corner, a red leaf for a signature).
+- **Labels** in a child's capitals: BUS, MRS PELLS, post, MRS HOLLIS, SCHOOL, ducks, park, OUR TREE in red, "start here", "this way ...".
+- **On the desk:** wooden boards under a lamp, two pieces of tape, the sheet a little crooked. A yellow pencil is the cursor and leaves a graphite line; a sticky note shows how close the line is (shaded in pencil, a red mark at the target) and the time.
+
 ## Menus
 
 The menus are things the narrator would keep: options are **bus tickets**, chapters are **postcards**.

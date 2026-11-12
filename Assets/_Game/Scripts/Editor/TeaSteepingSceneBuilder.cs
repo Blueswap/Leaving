@@ -105,12 +105,14 @@ namespace Leaving.EditorTools
 
             Sprite white = EnsureSprite("UI/White", 8, 8, 8f, (u, v) => Color.white);
             Sprite disc = EnsureSprite("UI/Disc", 128, 128, 128f, (u, v) => InCircle(u * 128f, v * 128f, 64f, 64f, 63f) ? Color.white : Color.clear);
-            Image backdrop = AddImage(root.transform, "Backdrop", white, new Color(0f, 0f, 0f, 0.55f), Vector2.zero, Vector2.zero);
+            Image backdrop = AddImage(root.transform, "Backdrop", white, new Color(0.12f, 0.07f, 0.05f, 0.7f), Vector2.zero, Vector2.zero);
             Stretch(backdrop.rectTransform);
 
-            // The table: a band across the lower screen, laid out from its bottom left.
+            // The table: a band of the same wooden desk the map lies on, warm under the lamp.
             Vector2 centre = new Vector2(0.5f, 0.5f);
-            RectTransform table = AddPanel(root.transform, "Table", centre, centre, new Vector2(0f, -120f), new Vector2(1100f, 360f), Wood);
+            RectTransform table = AddPanel(root.transform, "Table", centre, centre, new Vector2(0f, -120f), new Vector2(1100f, 360f), Color.white);
+            table.GetComponent<Image>().sprite = MapArt.Desk();
+            table.GetComponent<Image>().type = Image.Type.Simple;
 
             var cups = new GameObject[slots];
             var teas = new Image[slots];
@@ -125,10 +127,9 @@ namespace Leaving.EditorTools
                 cupRect.anchoredPosition = new Vector2(250f + i * 400f, 60f);
                 cupRect.sizeDelta = new Vector2(200f, 240f);
 
-                AddImage(cup.transform, "Saucer", disc, Porcelain, new Vector2(-40f, -20f), new Vector2(280f, 60f));
-                AddImage(cup.transform, "Handle", disc, Porcelain, new Vector2(160f, 80f), new Vector2(90f, 110f));
-                AddImage(cup.transform, "Body", white, Porcelain, Vector2.zero, new Vector2(200f, 240f));
-                Image tea = AddImage(cup.transform, "Tea", white, Color.clear, new Vector2(14f, 14f), new Vector2(172f, 212f));
+                // A tea glass on a saucer: the tea fills it from the bottom and shows its colour through the glass.
+                AddImage(cup.transform, "Saucer", HudStyle.Saucer(), Color.white, new Vector2(-40f, -22f), new Vector2(280f, 60f));
+                Image tea = AddImage(cup.transform, "Tea", white, Color.clear, new Vector2(18f, 10f), new Vector2(164f, 216f));
                 tea.type = Image.Type.Filled;
                 tea.fillMethod = Image.FillMethod.Vertical;
                 tea.fillOrigin = (int)Image.OriginVertical.Bottom;
@@ -141,6 +142,8 @@ namespace Leaving.EditorTools
                 AddImage(leafGroup.transform, "Leaf2", disc, Leaf, new Vector2(100f, 64f), new Vector2(40f, 20f));
                 AddImage(leafGroup.transform, "Leaf3", disc, Leaf, new Vector2(76f, 96f), new Vector2(44f, 22f));
                 leafGroup.SetActive(false);
+                // The glass goes over the tea and the leaves, so they are seen through it.
+                AddImage(cup.transform, "Body", HudStyle.TeaGlass(), Color.white, Vector2.zero, new Vector2(200f, 240f));
 
                 cups[i] = cup;
                 teas[i] = tea;
@@ -163,6 +166,7 @@ namespace Leaving.EditorTools
                 new Vector2(0f, 360f), new Vector2(1000f, 120f), Cream);
 
             // The HUD script lives on the canvas so it stays enabled while its root is hidden.
+            HudStyle.Paperize(root.transform);
             var hud = canvas.gameObject.AddComponent<TeaSteepingHud>();
             Set(hud, "minigame", minigame);
             Set(hud, "root", root);

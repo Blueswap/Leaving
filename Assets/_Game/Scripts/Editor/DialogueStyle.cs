@@ -20,7 +20,7 @@ namespace Leaving.EditorTools
         const string YarnOptionPrefab = "Packages/dev.yarnspinner.unity/Prefabs/Option Item.prefab";
 
         /// <summary>A sheet of paper that stretches without stretching its edges (nine-sliced).</summary>
-        static Sprite Paper()
+        internal static Sprite Paper()
         {
             string path = $"{Root}/Art/Sprites/Menu/DialoguePaper.png";
             if (!File.Exists(path))
