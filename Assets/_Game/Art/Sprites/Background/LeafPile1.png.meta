@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 9f14a10ea3ceb504baa9c82af7975a5f
+guid: 3bfaa4a5fb42c42488a500ae3cfb12c2
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1202730859454374291
-    second: Wren_Body_0
+      213: -200632966842743875
+    second: LeafPile1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,9 +49,9 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 0
-  alignment: 9
-  spritePivot: {x: 0.5, y: 0.06}
-  spritePixelsToUnits: 400
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Wren_Body_0
+      name: LeafPile1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 200
-        height: 241
+        width: 512
+        height: 256
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d6e52d9d7aa0f4fe0800000000000000
-      internalID: -1202730859454374291
+      spriteID: db30b113165373df0800000000000000
+      internalID: -200632966842743875
       vertices: []
       indices: 
       edges: []

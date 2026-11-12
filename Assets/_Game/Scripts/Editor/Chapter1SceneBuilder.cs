@@ -168,8 +168,7 @@ namespace Leaving.EditorTools
             var backdrop = new GameObject("Backdrop");
             backdrop.transform.SetParent(environment);
 
-            AddMesh(backdrop.transform, "Valley", EnsureValleyMesh(), Vector3.zero, Vector3.one,
-                EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
+            AddMesh(backdrop.transform, "Valley", EnsureValleyMesh(), Vector3.zero, Vector3.one, ValleyPatchwork());
             AddMesh(backdrop.transform, "River", EnsureRiverMesh(), Vector3.zero, Vector3.one,
                 EnsureWaterMaterial("RiverValley", new Color(0.92f, 0.70f, 0.52f), new Color(1f, 0.84f, 0.62f),
                     new Color(0.80f, 0.60f, 0.44f), new Color(0.3f, 0.3f, 0.3f), 1f, 150f, 450f, 0f));
@@ -193,6 +192,201 @@ namespace Leaving.EditorTools
 
             BuildHouse(backdrop.transform);
             BuildForest(backdrop.transform);
+            BuildDepth(backdrop.transform);
+        }
+
+        static readonly Color Haze = new Color(0.98f, 0.76f, 0.62f);
+
+        /// <summary>
+        /// Fields seen from above, for the valley floor: strips and blocks of stubble, pasture, ploughed earth and
+        /// pale wheat between dark hedge lines, so the valley reads as farmland rather than one flat colour.
+        /// </summary>
+        static Material ValleyPatchwork()
+        {
+            Texture2D fields = EnsureTexture("ValleyPatchwork", 512, 512, PaintPatchwork);
+            Material material = EnsureMaterial("ValleyPatchwork", Color.white, fields);
+            if (!Mathf.Approximately(material.GetFloat("_WorldScale"), 1f / 150f))
+            {
+                material.SetFloat("_WorldScale", 1f / 150f);
+                EditorUtility.SetDirty(material);
+            }
+            return material;
+        }
+
+        static Color PaintPatchwork(float u, float v)
+        {
+            Color[] crops =
+            {
+                new Color(0.74f, 0.60f, 0.30f), new Color(0.62f, 0.56f, 0.28f), new Color(0.80f, 0.70f, 0.40f),
+                new Color(0.52f, 0.36f, 0.24f), new Color(0.56f, 0.54f, 0.30f), new Color(0.70f, 0.50f, 0.26f)
+            };
+            const int rows = 5;
+            int row = Mathf.FloorToInt(v * rows);
+            float rowV = v * rows - row;
+            int columns = 3 + (int)(Hash(row, 0, rows, 1, 640) * 3f);
+            float shifted = Mathf.Repeat(u + Hash(row, 0, rows, 1, 641), 1f);
+            int column = Mathf.FloorToInt(shifted * columns);
+            float colU = shifted * columns - column;
+            // Hedges between the fields.
+            if (rowV < 0.035f || colU < 0.02f)
+                return new Color(0.36f, 0.34f, 0.18f) * (0.85f + 0.3f * Noise(u, v, 128, 128, 642));
+            int kind = (int)(Hash(column, row, 8, rows, 643) * crops.Length);
+            Color colour = crops[kind];
+            // Ploughed fields have furrows; others a soft mottle.
+            if (kind == 3 && Mathf.Repeat(colU * 18f + rowV * 3f, 1f) < 0.4f)
+                colour *= 0.82f;
+            colour *= 0.92f + 0.14f * Noise(u, v, 64, 64, 644);
+            colour.a = 1f;
+            return colour;
+        }
+
+        /// <summary>
+        /// What makes the view deep (after the guides on painting depth: several layers, each farther one paler,
+        /// bluer and lower in contrast; detail only near): a slope of bushes and young trees just below the hilltop,
+        /// hedgerows across the near fields, woods on the far ridges in haze, bands of haze between the layers,
+        /// birds against the sky, long grass along the hilltop, and leaves falling from the maple.
+        /// </summary>
+        static void BuildDepth(Transform backdrop)
+        {
+            var depth = new GameObject("Depth").transform;
+            depth.SetParent(backdrop, false);
+            var random = new System.Random(19);
+            float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+            Color[] autumn = { new Color(0.93f, 0.70f, 0.22f), new Color(0.88f, 0.50f, 0.17f), new Color(0.80f, 0.60f, 0.22f),
+                new Color(0.70f, 0.32f, 0.15f), new Color(0.32f, 0.38f, 0.22f) };
+            Color bark = new Color(0.46f, 0.34f, 0.26f);
+
+            // The slope below the hilltop: bushes and young trees with their trunks showing, sharp and warm.
+            for (int i = 0; i < 34; i++)
+            {
+                float z = Next(9f, 46f), x = Next(-60f, 70f);
+                float y = ValleyHeight(z);
+                Color colour = autumn[random.Next(autumn.Length)];
+                if (i % 3 == 0)
+                {
+                    float h = Next(4f, 7f);
+                    PaintKit.AddTrunk(depth, "SlopeTrunk", new Vector3(x, y, z + 0.05f), h * 0.3f, h * 0.75f, bark);
+                    PaintKit.AddCanopy(depth, "SlopeTree", new Vector3(x, y + h * 0.75f, z), h * 0.8f, h * 0.65f, colour, i);
+                }
+                else
+                    PaintKit.AddCanopy(depth, "SlopeBush", new Vector3(x, y + 1f, z), Next(2.5f, 4.5f), Next(1.6f, 2.6f), colour * 0.95f, i);
+            }
+
+            // Hedgerows across the near fields, broken by gates and gaps.
+            foreach (float z in new[] { 78f, 118f, 158f })
+            {
+                float y = ValleyHeight(z);
+                float t = Mathf.InverseLerp(60f, 450f, z) * 0.5f;
+                for (float x = -320f; x < 320f; x += Next(3.5f, 6f))
+                {
+                    if (Noise(Mathf.InverseLerp(-320f, 320f, x), z / 450f, 9, 3, 650) < 0.35f)
+                        continue;
+                    if (Mathf.Abs(x - RiverX(z)) < RiverWidth(z) * 0.5f + 2f)
+                        continue;
+                    Color colour = Color.Lerp(autumn[random.Next(autumn.Length)] * 0.85f, Haze, t);
+                    PaintKit.AddCanopy(depth, "Hedge", new Vector3(x, y + 1.5f, z), Next(4f, 6.5f), Next(2.5f, 4.5f), colour, (int)x);
+                }
+            }
+
+            // Woods along the crests of the far hills, pale with distance.
+            Color hillWoods = Color.Lerp(new Color(0.46f, 0.33f, 0.32f), Haze, 0.45f);
+            foreach (Vector4 hill in new[]
+            {
+                new Vector4(-420f, 30f, 520f, 520f), new Vector4(-120f, 45f, 560f, 460f), new Vector4(260f, 35f, 540f, 520f),
+                new Vector4(560f, 25f, 500f, 420f), new Vector4(-600f, 28f, 480f, 420f)
+            })
+            {
+                SpriteRenderer woods = AddSprite(depth, "RidgeWoods", PaintKit.Treeline());
+                woods.transform.localPosition = new Vector3(hill.x, hill.y - 7f, hill.z);
+                woods.transform.localScale = new Vector3(hill.w * 0.7f / 8f, 14f, 1f);
+                woods.color = hillWoods * PaintKit.SceneLight;
+            }
+
+            // Haze between the layers: thin over the near valley, thicker in front of the far hills.
+            foreach (Vector4 band in new[] { new Vector4(0f, 6f, 300f, 0.22f), new Vector4(0f, 12f, 455f, 0.45f) })
+            {
+                SpriteRenderer haze = AddSprite(depth, "Haze", PaintKit.HazeBand());
+                haze.transform.localPosition = new Vector3(band.x, band.y - 20f, band.z);
+                haze.transform.localScale = new Vector3(2400f, 5f, 1f);
+                haze.color = new Color(Haze.r, Haze.g, Haze.b, band.w);
+            }
+
+            // Birds going home.
+            for (int i = 0; i < 6; i++)
+            {
+                SpriteRenderer bird = AddSprite(depth, "Bird", PaintKit.Bird());
+                bird.transform.localPosition = new Vector3(70f + i * 9f + Next(-4f, 4f), 52f + Next(-5f, 6f) - i * 1.5f, 320f);
+                bird.transform.localScale = Vector3.one * Next(4f, 6f);
+                bird.color = new Color(0.32f, 0.22f, 0.26f);
+            }
+
+            // Long grass along the back of the hilltop, and a little along its front edge, kept low.
+            Color grass = new Color(0.62f, 0.62f, 0.32f);
+            for (int i = 0; i < 40; i++)
+            {
+                float x = Next(-20f, 22f);
+                PaintKit.AddGrassTuft(depth, new Vector3(x, HillHeight(x) - 0.05f, Next(2.8f, 4.4f)), Next(0.7f, 1.2f), grass * Next(0.8f, 1.05f), i % 2 == 0);
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                float x = Next(-20f, 22f);
+                PaintKit.AddGrassTuft(depth, new Vector3(x, HillHeight(x) - 0.03f, Next(-1.4f, -1.1f)), Next(0.35f, 0.5f), grass * 0.85f, i % 2 == 0);
+            }
+
+            AddFallingLeaves(depth);
+        }
+
+        /// <summary>Maple leaves coming loose from the tree and drifting down past it, a few at a time.</summary>
+        static void AddFallingLeaves(Transform parent)
+        {
+            var leavesObject = new GameObject("FallingLeaves");
+            leavesObject.transform.SetParent(parent, false);
+            leavesObject.transform.localPosition = new Vector3(TreeX, PlateauY + 6.2f, 1.2f);
+            var system = leavesObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = system.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.startLifetime = 9f;
+            main.startSpeed = 0.15f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.26f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = 0.015f;
+            main.maxParticles = 40;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.86f, 0.30f, 0.14f), new Color(0.95f, 0.62f, 0.18f));
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.rateOverTime = 1.4f;
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(6f, 1.5f, 0.5f);
+            ParticleSystem.VelocityOverLifetimeModule velocity = system.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-0.25f, -0.4f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+            ParticleSystem.NoiseModule noise = system.noise;
+            noise.enabled = true;
+            noise.strength = 0.35f;
+            noise.frequency = 0.4f;
+            ParticleSystem.RotationOverLifetimeModule spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
+            ParticleSystem.ColorOverLifetimeModule fade = system.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(1f, 0.85f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+
+            Material material = EnsureTransparentMaterial("FallingLeaf", Color.white);
+            Texture leaf = MenuArt.MenuLeaf().texture;
+            if (material.GetTexture("_BaseMap") != leaf)
+            {
+                material.SetTexture("_BaseMap", leaf);
+                EditorUtility.SetDirty(material);
+            }
+            system.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
         }
 
         static void BuildHouse(Transform backdrop)
@@ -233,19 +427,23 @@ namespace Leaving.EditorTools
 
             const float minX = -420f, maxX = 420f, minZ = 186f, maxZ = 440f;
             int placed = 0;
-            for (int attempt = 0; attempt < 12000 && placed < 420; attempt++)
+            for (int attempt = 0; attempt < 20000 && placed < 560; attempt++)
             {
                 float x = Next(minX, maxX), z = Next(minZ, maxZ);
-                // Noise breaks the forest into clumps with clearings between them.
-                if (Noise(Mathf.InverseLerp(minX, maxX, x), Mathf.InverseLerp(minZ, maxZ, z), 7, 5, 21) < 0.45f)
+                // Noise breaks the forest into woods with fields between them, so the trees crowd into masses
+                // instead of scattering evenly.
+                if (Noise(Mathf.InverseLerp(minX, maxX, x), Mathf.InverseLerp(minZ, maxZ, z), 7, 5, 21) < 0.55f)
                     continue;
                 if (Mathf.Abs(x - RiverX(z)) < RiverWidth(z) * 0.5f + 7f)
                     continue;
                 if (Mathf.Abs(x - HouseX) < 30f && Mathf.Abs(z - HouseZ) < 28f)
                     continue;
 
-                float width = Next(5f, 9f), height = Next(7f, 12f);
-                AddTree(forest.transform, new Vector3(x, ValleyHeight(z), z), width, height, foliage[random.Next(foliage.Length)]);
+                float width = Next(6f, 11f), height = Next(7f, 12f);
+                // Farther woods are paler and closer to the colour of the haze.
+                Color colour = Color.Lerp(PaintKit.BaseColour(foliage[random.Next(foliage.Length)]), Haze, Mathf.InverseLerp(186f, 440f, z) * 0.45f);
+                int variant = Mathf.Abs(Mathf.RoundToInt(x * 3.1f + z * 1.7f));
+                PaintKit.AddCanopy(forest.transform, "Tree", new Vector3(x, ValleyHeight(z) + height * 0.5f, z), width * 1.15f, height, colour, variant);
                 placed++;
             }
         }
@@ -270,12 +468,9 @@ namespace Leaving.EditorTools
             GameObject bench = AddSpot(root.transform, "Bench", 8.6f, "Sit", "Ch1_Bench", 1f, 1.5f);
             AddBench(bench.transform);
 
-            Material red = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
-            Material orange = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
             GameObject leaves = AddSpot(root.transform, "LeafPile", 0.8f, "Leaves", "Ch1_Leaves", 0.8f, 1.1f);
-            AddPrimitive(leaves.transform, "Pile1", PrimitiveType.Sphere, new Vector3(0f, 0.08f, 1f), new Vector3(1.3f, 0.35f, 0.9f), orange);
-            AddPrimitive(leaves.transform, "Pile2", PrimitiveType.Sphere, new Vector3(0.45f, 0.06f, 0.8f), new Vector3(0.8f, 0.25f, 0.7f), red);
-            AddPrimitive(leaves.transform, "Pile3", PrimitiveType.Sphere, new Vector3(-0.4f, 0.05f, 1.25f), new Vector3(0.7f, 0.22f, 0.6f), red);
+            PaintKit.AddLeafPile(leaves.transform, "Pile1", new Vector3(-0.1f, 0f, 1.1f), 2.2f, 2, Color.white);
+            PaintKit.AddLeafPile(leaves.transform, "Pile2", new Vector3(0.6f, 0f, 0.8f), 1.3f, 0, Color.white);
 
             AddSpot(root.transform, "Tree", TreeX, "Look", "Ch1_Tree", 0.9f, 2.4f);
             AddSpot(root.transform, "Stone", -1.5f, "Look", "Ch1_Stone", 1f, 1.2f);

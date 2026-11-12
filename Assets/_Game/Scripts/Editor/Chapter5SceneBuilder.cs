@@ -87,8 +87,8 @@ namespace Leaving.EditorTools
             Material bark = EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f);
             GameObject branch = AddPrimitive(area, "FallenLimb", PrimitiveType.Cylinder, new Vector3(1.4f, H(1.4f) + 0.25f, 2.4f), new Vector3(0.35f, 2.2f, 0.35f), bark);
             branch.transform.localRotation = Quaternion.Euler(0f, 18f, 84f);
-            AddPrimitive(area, "FallenLeaves", PrimitiveType.Sphere, new Vector3(-0.4f, H(-0.4f) + 0.2f, 2.6f), new Vector3(2.2f, 0.7f, 1.4f),
-                EnsureMaterial("MapleFaded", new Color(0.62f, 0.34f, 0.18f)));
+            // The fallen limb's leaves, heaped where it came down, browner now.
+            PaintKit.AddLeafPile(area, "FallenLeaves", new Vector3(-0.4f, H(-0.4f), 2.6f), 3f, 1, new Color(0.82f, 0.72f, 0.62f));
             AddPrimitive(area, "Wound", PrimitiveType.Sphere, new Vector3(-0.22f, 4.1f, -0.36f) + maple.localPosition, new Vector3(0.26f, 0.2f, 0.04f),
                 EnsureMaterial("Heartwood", new Color(0.86f, 0.76f, 0.56f)));
 

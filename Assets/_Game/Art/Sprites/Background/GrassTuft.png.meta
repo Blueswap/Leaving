@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 068c7a1e85ac51649b2740ced00e5fb1
+guid: ea7b6ecc9a23cb84caaa65c99df80011
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7376491537232847129
-    second: Wren_Wing_0
+      213: -7618035288382876292
+    second: GrassTuft_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,9 +49,9 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 0
-  alignment: 9
-  spritePivot: {x: 0.4375, y: 0.8666666}
-  spritePixelsToUnits: 400
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Wren_Wing_0
+      name: GrassTuft_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 64
-        height: 121
+        width: 256
+        height: 192
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7ee9f8a770071a990800000000000000
-      internalID: -7376491537232847129
+      spriteID: c755c8d644d474690800000000000000
+      internalID: -7618035288382876292
       vertices: []
       indices: 
       edges: []

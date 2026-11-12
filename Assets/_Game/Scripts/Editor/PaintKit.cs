@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -23,56 +24,167 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- foliage
 
-        const int CanopyVariants = 3;
+        const int CanopyVariants = 6;
 
         /// <summary>
-        /// A canopy shape one unit square, pivot at its bottom centre: overlapping round clumps with a scalloped
-        /// edge, lighter at the top, with a few lighter dabs of leaves. White, so a tint gives it its colour.
+        /// A canopy shape one unit square, pivot at its bottom centre, painted the way illustrators block in foliage:
+        /// a crown of leaf clumps, each lit from the upper left in three or four solid values with a ragged, leafy
+        /// line between light and shadow; leaf-tipped edges and a few stray leaves; gaps where the sky and a branch
+        /// show through; a contact shadow where a front clump overlaps one behind; a little cool light bounced into
+        /// the deepest shadow. Near white, so a tint gives it its colour.
         /// </summary>
         static Sprite Canopy(int variant)
         {
             variant = Mathf.Abs(variant) % CanopyVariants;
-            return EnsureSprite($"Background/Canopy{variant}", 256, 256, 256f, (u, v) => PaintCanopy(u, v, variant));
+            CanopyShape shape = CanopyShapes[variant] ??= new CanopyShape(variant);
+            return EnsureSprite($"Background/Canopy{variant}", 384, 384, 384f, (u, v) => shape.Paint(u, v));
         }
 
-        static Color PaintCanopy(float u, float v, int variant)
+        static readonly CanopyShape[] CanopyShapes = new CanopyShape[CanopyVariants];
+
+        sealed class CanopyShape
         {
-            // Clumps: a big central one and several around it, varied per variant.
-            var clumps = new Vector3[8];
-            var random = new System.Random(101 + variant * 17);
-            float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-            clumps[0] = new Vector3(0.5f, 0.48f, 0.3f);
-            for (int i = 1; i < clumps.Length; i++)
+            // Each clump: centre, radii, front-to-back order (higher draws over lower), leaf count round its edge.
+            readonly Vector2[] centres;
+            readonly Vector2[] radii;
+            readonly float[] order;
+            readonly float[] phase;
+            readonly int[] tips;
+            readonly Vector3[] holes;      // x, y, radius
+            readonly Vector4[] strays;     // x, y, angle, size
+            readonly int variant;
+
+            internal CanopyShape(int variant)
             {
-                float angle = i / 7f * Mathf.PI * 2f + variant;
-                clumps[i] = new Vector3(0.5f + Mathf.Cos(angle) * Next(0.16f, 0.24f), 0.5f + Mathf.Sin(angle) * Next(0.13f, 0.2f), Next(0.13f, 0.2f));
+                this.variant = variant;
+                var random = new System.Random(211 + variant * 37);
+                float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+                int count = 9 + variant % 3 * 2;
+                centres = new Vector2[count];
+                radii = new Vector2[count];
+                order = new float[count];
+                phase = new float[count];
+                tips = new int[count];
+                // A crown: a big top clump, clumps around its shoulders, flatter ones hanging lower.
+                centres[0] = new Vector2(0.5f + Next(-0.04f, 0.04f), 0.6f);
+                radii[0] = new Vector2(Next(0.2f, 0.24f), Next(0.18f, 0.22f));
+                order[0] = 0.5f;
+                for (int i = 1; i < count; i++)
+                {
+                    float angle = Mathf.Lerp(-0.25f, 1.25f, (i - 1f) / (count - 2f)) * Mathf.PI + Next(-0.2f, 0.2f);
+                    float reach = Next(0.17f, 0.26f);
+                    centres[i] = new Vector2(0.5f + Mathf.Cos(angle) * reach * 1.15f, 0.48f + Mathf.Sin(angle) * reach * 0.9f - (Mathf.Sin(angle) < 0f ? 0.04f : 0f));
+                    float size = Next(0.11f, 0.17f);
+                    radii[i] = new Vector2(size * Next(1f, 1.3f), size * Next(0.8f, 1f));
+                    // Lower clumps sit in front, upper ones behind, with some randomness.
+                    order[i] = 1f - centres[i].y + Next(-0.15f, 0.15f);
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    phase[i] = Next(0f, 6.28f);
+                    tips[i] = 11 + random.Next(9);
+                }
+                holes = new Vector3[2 + variant % 2];
+                for (int i = 0; i < holes.Length; i++)
+                    holes[i] = new Vector3(Next(0.3f, 0.7f), Next(0.3f, 0.52f), Next(0.025f, 0.045f));
+                strays = new Vector4[14];
+                for (int i = 0; i < strays.Length; i++)
+                {
+                    float angle = Next(-0.3f, 1.3f) * Mathf.PI;
+                    strays[i] = new Vector4(0.5f + Mathf.Cos(angle) * Next(0.36f, 0.45f), 0.47f + Mathf.Sin(angle) * Next(0.32f, 0.42f), Next(0f, 6.28f), Next(0.016f, 0.026f));
+                }
             }
-            bool Inside(float x, float y)
+
+            /// <summary>How far inside clump i the point is: 1 at the centre, 0 at its leafy edge, negative outside.</summary>
+            float Inside(int i, float u, float v)
             {
-                foreach (Vector3 c in clumps)
-                    if (InCircle(x, y, c.x, c.y, c.z))
-                        return true;
-                return false;
+                float dx = (u - centres[i].x) / radii[i].x, dy = (v - centres[i].y) / radii[i].y;
+                float angle = Mathf.Atan2(dy, dx);
+                // The edge is made of leaf tips: pointed bumps all the way round, a little uneven.
+                float bump = Mathf.Pow(Mathf.Abs(Mathf.Sin(angle * tips[i] * 0.5f + phase[i])), 0.55f);
+                float edge = 0.9f + 0.12f * bump + 0.05f * Mathf.Sin(angle * 3f + phase[i]);
+                return 1f - Mathf.Sqrt(dx * dx + dy * dy) / edge;
             }
-            if (!Inside(u, v))
-                return Color.clear;
-            // Scalloped edge: small bites taken out of the rim only, never holes in the middle.
-            const float rim = 0.035f;
-            bool onRim = !(Inside(u + rim, v) && Inside(u - rim, v) && Inside(u, v + rim) && Inside(u, v - rim));
-            if (onRim && Noise(u, v, 22, 22, 7 + variant) < 0.3f)
-                return Color.clear;
-            bool dab = false;
-            for (int i = 1; i < clumps.Length; i++)
-                // A lighter dab inside the upper clumps, where the light catches the leaves.
-                if (clumps[i].y > 0.5f)
-                    dab |= InCircle(u, v, clumps[i].x + 0.03f, clumps[i].y + 0.04f, clumps[i].z * 0.45f);
-            float shade = Mathf.Lerp(0.72f, 1f, Ramp(0.2f, 0.85f, v));
-            if (dab)
-                shade = Mathf.Min(1f, shade + 0.12f);
-            // A darker underside, where the canopy shades itself.
-            if (v < 0.3f && !InCircle(u, v, 0.5f, 0.52f, 0.28f))
-                shade *= 0.82f;
-            return new Color(shade, shade, shade, 1f);
+
+            static bool InLeaf(float u, float v, float x, float y, float angle, float size)
+            {
+                float c = Mathf.Cos(angle), s = Mathf.Sin(angle);
+                float lx = ((u - x) * c + (v - y) * s) / size, ly = (-(u - x) * s + (v - y) * c) / size;
+                // A pointed leaf: a lens shape.
+                return Mathf.Abs(lx) < 1f && Mathf.Abs(ly) < (1f - lx * lx) * 0.45f;
+            }
+
+            internal Color Paint(float u, float v)
+            {
+                // Which clump is in front here.
+                int front = -1;
+                float frontInside = 0f;
+                for (int i = 0; i < centres.Length; i++)
+                {
+                    float inside = Inside(i, u, v);
+                    if (inside > 0f && (front < 0 || order[i] > order[front]))
+                    {
+                        front = i;
+                        frontInside = inside;
+                    }
+                }
+
+                if (front < 0)
+                {
+                    // Stray leaves just off the edge.
+                    foreach (Vector4 leaf in strays)
+                        if (InLeaf(u, v, leaf.x, leaf.y, leaf.z, leaf.w))
+                            return Grey(0.82f + 0.1f * Mathf.Sign(leaf.y - 0.5f));
+                    return Color.clear;
+                }
+
+                // Gaps in the foliage, with a branch crossing them.
+                foreach (Vector3 hole in holes)
+                {
+                    float hx = (u - hole.x) / hole.z, hy = (v - hole.y) / (hole.z * 0.8f);
+                    float r = hx * hx + hy * hy + (Noise(u, v, 40, 40, 300 + variant) - 0.5f) * 0.9f;
+                    if (r < 1f)
+                    {
+                        float branch = Mathf.Abs((v - hole.y) - (u - hole.x) * 0.7f);
+                        return branch < 0.006f ? new Color(0.28f, 0.22f, 0.2f, 1f) : Color.clear;
+                    }
+                }
+
+                // Light: a dome for each clump, lit from the upper left and front.
+                Vector2 c = centres[front], r2 = radii[front];
+                float nx = (u - c.x) / r2.x, ny = (v - c.y) / r2.y;
+                float nz = Mathf.Sqrt(Mathf.Max(0f, 1f - nx * nx - ny * ny));
+                float light = -0.45f * nx + 0.62f * ny + 0.64f * nz;
+                // A ragged, leafy terminator: noise at leaf scale breaks the line between values.
+                light += (Noise(u, v, 34, 34, 400 + variant) - 0.5f) * 0.42f + (Noise(u, v, 90, 90, 401 + variant) - 0.5f) * 0.16f;
+                float value = light > 0.62f ? 1f : light > 0.3f ? 0.84f : light > 0f ? 0.68f : 0.55f;
+
+                // The whole crown shades itself toward the bottom.
+                value *= Mathf.Lerp(0.82f, 1f, Mathf.Clamp01((v - 0.18f) / 0.5f));
+
+                // A contact shadow where this clump overlaps one behind it.
+                for (int i = 0; i < centres.Length; i++)
+                    if (order[i] > order[front] && Inside(i, u, v) > -0.06f && Inside(i, u, v) <= 0f)
+                    {
+                        value *= 0.8f;
+                        break;
+                    }
+                // Just inside the clump's own edge, the leaves turn away: slightly darker on the shadow side.
+                if (frontInside < 0.08f && light < 0.3f)
+                    value *= 0.9f;
+
+                // A few bright leaves where the light comes through.
+                if (light > 0.75f && Noise(u, v, 70, 70, 500 + variant) > 0.8f)
+                    value = 1.06f;
+
+                Color colour = Grey(value);
+                // Cool light bounced into the deepest shadow.
+                if (value < 0.58f)
+                    colour = Color.Lerp(colour, new Color(0.52f, 0.58f, 0.72f), 0.35f);
+                return colour;
+            }
+
+            static Color Grey(float value) => new Color(Mathf.Min(value, 1f), Mathf.Min(value, 1f), Mathf.Min(value * 0.98f, 1f), 1f);
         }
 
         /// <summary>A painted canopy, its centre at the given position, tinted by colour and the chapter's light.</summary>
@@ -88,6 +200,331 @@ namespace Leaving.EditorTools
 
         internal static Color BaseColour(Material material) =>
             material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.color;
+
+        // ---------------------------------------------------------------- trunks and limbs
+
+        /// <summary>
+        /// A tree trunk, pivot at its foot: a gesture with a little lean and twist, a root flare where it meets the
+        /// ground, lit from the left in three blocky values, bark in rough vertical strokes and a couple of knots, and
+        /// three limbs forking at the top to disappear into the canopy. Near white; the tint gives it its colour.
+        /// </summary>
+        internal static Sprite Trunk() => EnsureSprite("Background/Trunk", 320, 640, 160f, (u, v) =>
+        {
+            float best = -1f, across = 0f, along = 0f;
+            void Limb(float ax, float ay, float bx, float by, float ra, float rb, float bend)
+            {
+                var a = new Vector2(ax, ay);
+                Vector2 ab = new Vector2(bx, by) - a;
+                var p = new Vector2(u, v);
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                // A slight curve along the limb.
+                Vector2 normal = new Vector2(-ab.y, ab.x).normalized;
+                Vector2 axis = a + ab * t + normal * Mathf.Sin(t * Mathf.PI) * bend;
+                float radius = Mathf.Lerp(ra, rb, t);
+                float signed = Vector2.Dot(p - axis, normal) / radius;
+                // True distance to the axis, so a limb ends at its ends instead of running on as a strip.
+                float inside = 1f - (p - axis).magnitude / radius;
+                if (inside > best && inside > 0f)
+                {
+                    best = inside;
+                    across = -signed * Mathf.Sign(normal.x == 0f ? 1f : normal.x);
+                    along = t;
+                }
+            }
+            // Trunk (leaning a touch), root flare, then three limbs.
+            float flare = 0.2f * Mathf.Exp(-v * 16f);
+            Limb(0.5f, 0f, 0.47f, 0.72f, 0.15f + flare, 0.08f, 0.02f);
+            Limb(0.36f, 0f, 0.46f, 0.1f, 0.07f, 0.04f, 0f);
+            Limb(0.64f, 0f, 0.54f, 0.08f, 0.06f, 0.04f, 0f);
+            // The crown's limbs fork upward, staying close to the trunk (the side limbs are separate sprites).
+            Limb(0.47f, 0.66f, 0.3f, 1f, 0.065f, 0.025f, -0.02f);
+            Limb(0.48f, 0.68f, 0.68f, 0.99f, 0.06f, 0.022f, 0.02f);
+            Limb(0.47f, 0.7f, 0.5f, 1f, 0.05f, 0.018f, 0.015f);
+            if (best <= 0f)
+                return Color.clear;
+
+            // Lit from the left: three blocky values with a rough edge between them.
+            float light = 0.5f - across * 0.5f + (Noise(u, v, 30, 90, 610) - 0.5f) * 0.25f;
+            float value = light > 0.62f ? 0.98f : light > 0.32f ? 0.8f : 0.62f;
+            // Bark: long rough vertical strokes.
+            float bark = Noise(u, v, 48, 10, 611);
+            if (bark < 0.3f)
+                value *= 0.82f;
+            else if (bark > 0.78f && light > 0.4f)
+                value *= 1.08f;
+            // Knots.
+            foreach (Vector3 knot in new[] { new Vector3(0.44f, 0.36f, 0.025f), new Vector3(0.53f, 0.55f, 0.02f) })
+            {
+                float kx = (u - knot.x) / knot.z, ky = (v - knot.y) / (knot.z * 1.6f);
+                float r = kx * kx + ky * ky;
+                if (r < 1f)
+                    value = r < 0.45f ? 0.45f : value * 1.1f;
+            }
+            // A darker line along the silhouette, the way a brush leaves it.
+            if (best < 0.08f)
+                value *= 0.78f;
+            // Shade under the canopy.
+            value *= Mathf.Lerp(1f, 0.78f, Ramp(0.55f, 0.9f, v));
+            value = Mathf.Min(value, 1f);
+            return new Color(value, value * 0.98f, value * 0.96f, 1f);
+        });
+
+        /// <summary>A painted trunk with its limbs, foot at the given position, tinted by bark colour and the light.</summary>
+        internal static SpriteRenderer AddTrunk(Transform parent, string name, Vector3 foot, float width, float height, Color bark)
+        {
+            SpriteRenderer trunk = AddSprite(parent, name, Trunk());
+            trunk.transform.localPosition = foot;
+            trunk.transform.localScale = new Vector3(width / 2f, height / 4f, 1f);
+            trunk.color = bark * SceneLight;
+            trunk.gameObject.isStatic = true;
+            return trunk;
+        }
+
+        /// <summary>A side limb leaning up and out to the right, with two twigs; pivot at its base. Flip x for the left.</summary>
+        internal static Sprite Limb() => EnsureSprite("Background/Limb", 384, 256, 128f, (u, v) =>
+        {
+            var p = new Vector2(u, v);
+            float best = -1f, across = 0f;
+            void Segment(Vector2 a, Vector2 b, float ra, float rb)
+            {
+                Vector2 ab = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                Vector2 normal = new Vector2(-ab.y, ab.x).normalized;
+                float radius = Mathf.Lerp(ra, rb, t);
+                float signed = Vector2.Dot(p - (a + ab * t), normal) / radius;
+                float inside = 1f - (p - (a + ab * t)).magnitude / radius;
+                if (inside > best && inside > 0f)
+                {
+                    best = inside;
+                    across = signed;
+                }
+            }
+            Segment(new Vector2(0.5f, 0.02f), new Vector2(0.8f, 0.6f), 0.07f, 0.035f);
+            Segment(new Vector2(0.8f, 0.6f), new Vector2(0.97f, 0.95f), 0.035f, 0.015f);
+            Segment(new Vector2(0.66f, 0.3f), new Vector2(0.58f, 0.75f), 0.025f, 0.01f);
+            Segment(new Vector2(0.84f, 0.68f), new Vector2(0.98f, 0.62f), 0.02f, 0.008f);
+            if (best <= 0f)
+                return Color.clear;
+            float value = across > 0.2f ? 0.95f : across > -0.4f ? 0.78f : 0.6f;
+            if (Noise(u, v, 40, 20, 612) < 0.3f)
+                value *= 0.85f;
+            if (best < 0.12f)
+                value *= 0.8f;
+            return new Color(value, value * 0.98f, value * 0.96f, 1f);
+        });
+
+        internal static SpriteRenderer AddLimb(Transform parent, string name, Vector3 basePosition, float width, float height, bool left, Color bark)
+        {
+            SpriteRenderer limb = AddSprite(parent, name, Limb());
+            limb.transform.localPosition = basePosition;
+            limb.transform.localScale = new Vector3((left ? -1f : 1f) * width / 3f, height / 2f, 1f);
+            limb.color = bark * SceneLight;
+            limb.gameObject.isStatic = true;
+            return limb;
+        }
+
+        // ---------------------------------------------------------------- fallen leaves
+
+        const int LeafPileVariants = 3;
+
+        /// <summary>
+        /// A heap of fallen leaves, pivot at its bottom centre, in full colour: built from a few hundred overlapping
+        /// maple leaves of different colours and sizes, each with its vein, the ones underneath and lower down in
+        /// shadow, a dark shadow under the heap and loose leaves scattered round its foot.
+        /// </summary>
+        internal static Sprite LeafPile(int variant)
+        {
+            variant = Mathf.Abs(variant) % LeafPileVariants;
+            LeafHeap heap = LeafHeaps[variant] ??= new LeafHeap(variant);
+            return EnsureSprite($"Background/LeafPile{variant}", 512, 256, 256f, (u, v) => heap.Paint(u, v));
+        }
+
+        static readonly LeafHeap[] LeafHeaps = new LeafHeap[LeafPileVariants];
+
+        sealed class LeafHeap
+        {
+            static readonly Color[] Colours =
+            {
+                new Color(0.80f, 0.25f, 0.13f), new Color(0.91f, 0.50f, 0.16f), new Color(0.93f, 0.70f, 0.24f),
+                new Color(0.62f, 0.36f, 0.18f), new Color(0.95f, 0.80f, 0.36f), new Color(0.72f, 0.20f, 0.12f)
+            };
+            const int CellsX = 16, CellsY = 8;
+            readonly List<int>[] cells = new List<int>[CellsX * CellsY];
+            readonly List<Vector4> leaves = new List<Vector4>();   // x, y (in a 2:1 box, y 0..0.5), angle, size
+            readonly List<Color> colours = new List<Color>();
+            readonly List<float> depth = new List<float>();
+
+            static float Mound(float x) => 0.36f * Mathf.Pow(Mathf.Max(0f, 1f - Mathf.Pow((x - 0.5f) / 0.42f, 2f)), 0.75f);
+
+            internal LeafHeap(int variant)
+            {
+                for (int i = 0; i < cells.Length; i++)
+                    cells[i] = new List<int>();
+                var random = new System.Random(731 + variant * 13);
+                float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+                // Inside first (deep, dark), then the surface, then loose leaves round the foot: painted in that order.
+                for (int i = 0; i < 420; i++)
+                {
+                    float x, y, d;
+                    if (i < 380)
+                    {
+                        x = Next(0.1f, 0.9f);
+                        float top = Mound(x);
+                        if (top < 0.02f) { i--; continue; }
+                        float fraction = i < 200 ? Next(0f, 0.85f) : Next(0.75f, 1.02f);
+                        y = 0.02f + top * fraction;
+                        d = 1f - fraction;
+                    }
+                    else
+                    {
+                        x = Next(0.02f, 0.98f);
+                        if (Mound(x) > 0.05f) x = x < 0.5f ? Next(0.02f, 0.12f) : Next(0.88f, 0.98f);
+                        y = Next(0.01f, 0.05f);
+                        d = 0.1f;
+                    }
+                    Add(new Vector4(x, y, Next(0f, 6.28f), Next(0.022f, 0.042f)), Colours[random.Next(Colours.Length)], d);
+                }
+            }
+
+            void Add(Vector4 leaf, Color colour, float d)
+            {
+                int index = leaves.Count;
+                leaves.Add(leaf);
+                colours.Add(colour);
+                depth.Add(d);
+                float reach = leaf.w * 1.1f;
+                int x0 = Mathf.FloorToInt((leaf.x - reach) * CellsX), x1 = Mathf.FloorToInt((leaf.x + reach) * CellsX);
+                int y0 = Mathf.FloorToInt((leaf.y - reach) * 2f * CellsY), y1 = Mathf.FloorToInt((leaf.y + reach) * 2f * CellsY);
+                for (int cx = Mathf.Max(0, x0); cx <= Mathf.Min(CellsX - 1, x1); cx++)
+                    for (int cy = Mathf.Max(0, y0); cy <= Mathf.Min(CellsY - 1, y1); cy++)
+                        cells[cy * CellsX + cx].Add(index);
+            }
+
+            /// <summary>A maple leaf: five pointed lobes round a centre, a short stem; returns -1 outside, else distance to its vein.</summary>
+            static float InMaple(float x, float y, Vector4 leaf)
+            {
+                float c = Mathf.Cos(leaf.z), s = Mathf.Sin(leaf.z);
+                float lx = ((x - leaf.x) * c + (y - leaf.y) * s) / leaf.w, ly = (-(x - leaf.x) * s + (y - leaf.y) * c) / leaf.w;
+                float r = Mathf.Sqrt(lx * lx + ly * ly), angle = Mathf.Atan2(ly, lx);
+                float lobe = 0.5f + 0.5f * Mathf.Pow(Mathf.Abs(Mathf.Cos(angle * 2.5f)), 1.6f);
+                bool stem = Mathf.Abs(lx) < 0.06f && ly < 0f && ly > -1.15f;
+                if (r > lobe && !stem)
+                    return -1f;
+                return Mathf.Min(Mathf.Abs(lx), Mathf.Abs(ly - lx * 0.8f) * 0.8f);
+            }
+
+            internal Color Paint(float u, float v)
+            {
+                float y = v * 0.5f;
+                int cx = Mathf.Clamp(Mathf.FloorToInt(u * CellsX), 0, CellsX - 1), cy = Mathf.Clamp(Mathf.FloorToInt(v * CellsY), 0, CellsY - 1);
+                List<int> candidates = cells[cy * CellsX + cx];
+                for (int k = candidates.Count - 1; k >= 0; k--)
+                {
+                    int i = candidates[k];
+                    float vein = InMaple(u, y, leaves[i]);
+                    if (vein < 0f)
+                        continue;
+                    Color colour = colours[i];
+                    // Deeper leaves are in shadow; the lower part of the heap darker still.
+                    float shade = Mathf.Lerp(1.05f, 0.5f, depth[i]) * Mathf.Lerp(0.8f, 1f, Mathf.Clamp01(y / 0.25f));
+                    if (vein < 0.05f)
+                        shade *= 0.78f;
+                    // Each leaf is lit on its upper side.
+                    float lx = u - leaves[i].x, ly = y - leaves[i].y;
+                    shade *= 1f + Mathf.Clamp(ly / leaves[i].w, -1f, 1f) * 0.08f - Mathf.Clamp(lx / leaves[i].w, -1f, 1f) * 0.04f;
+                    return new Color(Mathf.Clamp01(colour.r * shade), Mathf.Clamp01(colour.g * shade), Mathf.Clamp01(colour.b * shade), 1f);
+                }
+                // The heap's shadow on the ground.
+                float sx = (u - 0.5f) / 0.5f, sy = (y - 0.015f) / 0.04f;
+                if (sx * sx + sy * sy < 1f)
+                    return new Color(0.1f, 0.06f, 0.04f, 0.35f * (1f - sx * sx - sy * sy));
+                return Color.clear;
+            }
+        }
+
+        /// <summary>A heap of fallen leaves standing on the ground at the given foot position.</summary>
+        internal static SpriteRenderer AddLeafPile(Transform parent, string name, Vector3 foot, float width, int variant, Color tint)
+        {
+            SpriteRenderer pile = AddSprite(parent, name, LeafPile(variant));
+            pile.transform.localPosition = foot;
+            pile.transform.localScale = new Vector3(width / 2f, width / 2f, 1f);
+            pile.color = tint * SceneLight;
+            pile.gameObject.isStatic = true;
+            return pile;
+        }
+
+        // ---------------------------------------------------------------- grass and distance
+
+        /// <summary>A tuft of long grass, pivot at its foot: a fan of curved, tapering blades in a few values.</summary>
+        internal static Sprite GrassTuft() => EnsureSprite("Background/GrassTuft", 256, 192, 256f, (u, v) =>
+        {
+            var random = new System.Random(77);
+            for (int i = 0; i < 26; i++)
+            {
+                float rootX = 0.5f + ((float)random.NextDouble() - 0.5f) * 0.4f;
+                float lean = ((float)random.NextDouble() - 0.5f) * 0.9f + (rootX - 0.5f) * 1.2f;
+                float height = 0.45f + (float)random.NextDouble() * 0.5f;
+                float value = 0.6f + (float)random.NextDouble() * 0.45f;
+                if (v > height)
+                    continue;
+                float t = v / height;
+                float x = rootX + lean * t * t * 0.35f;
+                float width = 0.022f * (1f - t) + 0.002f;
+                if (Mathf.Abs(u - x) < width)
+                    return new Color(value, value, value * 0.92f, 1f);
+            }
+            return Color.clear;
+        });
+
+        internal static SpriteRenderer AddGrassTuft(Transform parent, Vector3 foot, float size, Color colour, bool flip)
+        {
+            SpriteRenderer tuft = AddSprite(parent, "GrassTuft", GrassTuft());
+            tuft.transform.localPosition = foot;
+            tuft.transform.localScale = new Vector3(flip ? -size : size, size, 1f);
+            tuft.color = colour * SceneLight;
+            tuft.gameObject.isStatic = true;
+            return tuft;
+        }
+
+        /// <summary>
+        /// A long strip of distant woodland in silhouette, pivot at its bottom centre: rounded crowns of different
+        /// heights with the odd taller tree and a few lighter tops. For ridges far away, tinted toward the haze.
+        /// </summary>
+        internal static Sprite Treeline() => EnsureSprite("Background/Treeline2", 2048, 128, 256f, (u, v) =>
+        {
+            // About 56 crowns along the strip, overlapping domes (sized for the strip once stretched over a ridge:
+            // each a few metres across and a little less tall), with the odd taller tree.
+            const int crowns = 56;
+            float x = u * crowns;
+            int i = Mathf.FloorToInt(x);
+            float top = 0f;
+            for (int k = i - 2; k <= i + 2; k++)
+            {
+                float h = 0.4f + 0.35f * Hash(k, 0, crowns, 1, 620) + (Hash(k, 0, crowns, 1, 621) > 0.92f ? 0.2f : 0f);
+                float cx = k + 0.5f + (Hash(k, 0, crowns, 1, 622) - 0.5f) * 0.6f;
+                float r = 0.9f + 0.6f * Hash(k, 0, crowns, 1, 623);
+                float d = (x - cx) / r;
+                if (Mathf.Abs(d) < 1f)
+                    top = Mathf.Max(top, h - 0.3f * (1f - Mathf.Sqrt(1f - d * d)));
+            }
+            // The woods thin toward both ends of the strip.
+            top *= Mathf.Clamp01(Mathf.Min(u, 1f - u) * 8f);
+            if (v > top)
+                return Color.clear;
+            float value = v > top - 0.08f && Noise(u, v, 320, 8, 624) > 0.45f ? 1f : 0.88f;
+            return new Color(value, value, value, 1f);
+        });
+
+        /// <summary>A soft horizontal band of haze, transparent at top and bottom.</summary>
+        internal static Sprite HazeBand() => EnsureSprite("Background/Haze", 16, 128, 16f, (u, v) =>
+            new Color(1f, 1f, 1f, Mathf.Sin(v * Mathf.PI) * Mathf.Sin(v * Mathf.PI)));
+
+        /// <summary>A bird far off, wings up in a shallow V.</summary>
+        internal static Sprite Bird() => EnsureSprite("Background/Bird", 64, 32, 64f, (u, v) =>
+        {
+            float x = (u - 0.5f) * 2f, wing = 0.35f + Mathf.Abs(x) * 0.45f - x * x * 0.2f;
+            return Mathf.Abs(v - wing) < 0.07f * (1.2f - Mathf.Abs(x)) ? new Color(1f, 1f, 1f, 1f) : Color.clear;
+        });
 
         // ---------------------------------------------------------------- walls
 

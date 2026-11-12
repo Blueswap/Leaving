@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c5b1f4b2bf6a2e2438b07655e26a1ba9
+guid: 5dff4cfc2de45dd48b6023d60cc6e4a5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2365355285598821135
-    second: Wren_Head_0
+      213: 6928006561648551853
+    second: Canopy4_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,9 +49,9 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 0
-  alignment: 9
-  spritePivot: {x: 0.3409091, y: 0.125}
-  spritePixelsToUnits: 400
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 384
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Wren_Head_0
+      name: Canopy4_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 176
-        height: 128
+        width: 384
+        height: 384
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f0bd5bd991e63d020800000000000000
-      internalID: 2365355285598821135
+      spriteID: da723acf249352060800000000000000
+      internalID: 6928006561648551853
       vertices: []
       indices: 
       edges: []

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0e4e2b3b4ce7ab7438a2d07448a6fa94
+guid: d52466bfa947c644d8cb97295e1517ef
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -673305355536325932
-    second: Wren_Lid_0
+      213: -8541060404361100747
+    second: Haze_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,9 +49,9 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 0
-  alignment: 9
+  alignment: 7
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 400
+  spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Wren_Lid_0
+      name: Haze_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 24
-        height: 24
+        width: 16
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 4d2a3e1b850f7a6f0800000000000000
-      internalID: -673305355536325932
+      spriteID: 53207e090de087980800000000000000
+      internalID: -8541060404361100747
       vertices: []
       indices: 
       edges: []

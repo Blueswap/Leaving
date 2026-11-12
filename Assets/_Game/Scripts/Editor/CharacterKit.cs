@@ -109,6 +109,31 @@ namespace Leaving.EditorTools
             public Vector2 PivotUnits => new Vector2(Pivot.x * Width, Pivot.y * Height);
         }
 
+        /// <summary>
+        /// Takes the machine-perfect edge off a painted part, the way cut paper and gouache look: every edge wanders
+        /// a little (the shapes are sampled through a slow, small warp), the silhouette carries a slightly darker line
+        /// where the brush ended, and the flat colour gets a faint grain.
+        /// </summary>
+        static Color HandFinish(Part part, float u, float v)
+        {
+            const float wander = 0.006f, rim = 0.0065f;
+            int cellsX = Mathf.Max(2, Mathf.RoundToInt(part.Width * 22f)), cellsY = Mathf.Max(2, Mathf.RoundToInt(part.Height * 22f));
+            Color Sample(float su, float sv)
+            {
+                float x = su * part.Width + (Noise(su, sv, cellsX, cellsY, 51) - 0.5f) * wander * 2f;
+                float y = sv * part.Height + (Noise(su, sv, cellsX, cellsY, 52) - 0.5f) * wander * 2f;
+                return part.Paint(new Vector2(x, y));
+            }
+            Color colour = Sample(u, v);
+            if (colour.a < 0.5f)
+                return colour;
+            float du = rim / part.Width, dv = rim / part.Height;
+            bool edge = Sample(u + du, v).a < 0.5f || Sample(u - du, v).a < 0.5f || Sample(u, v + dv).a < 0.5f || Sample(u, v - dv).a < 0.5f;
+            float grain = 0.965f + 0.07f * Noise(u, v, cellsX * 6, cellsY * 6, 53);
+            float shade = (edge ? 0.8f : 1f) * grain;
+            return new Color(colour.r * shade, colour.g * shade, colour.b * shade, colour.a);
+        }
+
         static Sprite EnsurePart(string character, Part part)
         {
             string path = $"{Root}/Art/Sprites/{SpriteFolder}/{character}_{part.Name}.png";
@@ -116,7 +141,7 @@ namespace Leaving.EditorTools
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 int width = Mathf.CeilToInt(part.Width * PixelsPerUnit), height = Mathf.CeilToInt(part.Height * PixelsPerUnit);
-                WritePng(path, width, height, (u, v) => part.Paint(new Vector2(u * part.Width, v * part.Height)));
+                WritePng(path, width, height, (u, v) => HandFinish(part, u, v));
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;

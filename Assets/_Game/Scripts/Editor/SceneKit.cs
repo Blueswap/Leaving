@@ -712,27 +712,33 @@ namespace Leaving.EditorTools
             Set(speaker, "rig", rig.Root);
         }
 
-        /// <summary>A maple of primitives, its trunk base at the given position.</summary>
+        /// <summary>
+        /// The maple, its trunk foot at the given position: a painted trunk with a root flare and forking limbs, a
+        /// side limb either way, and painted clumps of red and orange, the darker ones behind.
+        /// </summary>
         internal static void AddMaple(Transform parent, Vector3 localPosition)
         {
             var tree = new GameObject("MapleTree");
             tree.transform.SetParent(parent, false);
             tree.transform.localPosition = localPosition;
-            Material bark = EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f);
+            Color bark = new Color(0.50f, 0.36f, 0.27f);
             Material leavesA = EnsureMaterial("MapleRed", new Color(0.80f, 0.27f, 0.14f));
             Material leavesB = EnsureMaterial("MapleOrange", new Color(0.91f, 0.50f, 0.15f));
-            AddPrimitive(tree.transform, "Trunk", PrimitiveType.Cylinder, new Vector3(0f, 2.2f, 0f), new Vector3(0.7f, 2.2f, 0.7f), bark);
-            // Two branches carry the side clumps, so a clump that falls (Chapter 5) leaves its branch behind.
-            AddPrimitive(tree.transform, "BranchLeft", PrimitiveType.Cylinder, new Vector3(-1.3f, 4.6f, 0f), new Vector3(0.28f, 1.4f, 0.28f), bark)
-                .transform.localRotation = Quaternion.Euler(0f, 0f, 55f);
-            AddPrimitive(tree.transform, "BranchRight", PrimitiveType.Cylinder, new Vector3(1.2f, 4.7f, 0f), new Vector3(0.26f, 1.3f, 0.26f), bark)
-                .transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
+            PaintKit.AddTrunk(tree.transform, "Trunk", new Vector3(0f, -0.15f, 0f), 2.4f, 6.6f, bark);
+            // Two limbs carry the side clumps, so a clump that falls (Chapter 5) leaves its limb behind.
+            PaintKit.AddLimb(tree.transform, "BranchLeft", new Vector3(-0.1f, 4.1f, 0.05f), 3.8f, 1.4f, true, bark);
+            PaintKit.AddLimb(tree.transform, "BranchRight", new Vector3(0.1f, 4.3f, 0.05f), 3.6f, 1.3f, false, bark);
             // Painted clumps, back to front: the darker ones behind, the brighter ones in front.
             Color red = PaintKit.BaseColour(leavesA), orange = PaintKit.BaseColour(leavesB);
-            PaintKit.AddCanopy(tree.transform, "Canopy4", new Vector3(-0.6f, 7.2f, 0.4f), 4.6f, 3.6f, red * 0.85f, 1);
-            PaintKit.AddCanopy(tree.transform, "Canopy2", new Vector3(-2.6f, 5.4f, -0.4f), 4.8f, 3.8f, orange, 2);
-            PaintKit.AddCanopy(tree.transform, "Canopy3", new Vector3(2.5f, 5.6f, -0.45f), 4.6f, 3.8f, orange, 0);
-            PaintKit.AddCanopy(tree.transform, "Canopy1", new Vector3(0f, 6.3f, -0.5f), 6.8f, 4.8f, red, 1);
+            PaintKit.AddCanopy(tree.transform, "Canopy5", new Vector3(1.4f, 7.4f, 0.6f), 4.2f, 3.4f, orange * 0.8f, 4);
+            PaintKit.AddCanopy(tree.transform, "Canopy4", new Vector3(-0.8f, 7.3f, 0.4f), 4.8f, 3.8f, red * 0.82f, 3);
+            PaintKit.AddCanopy(tree.transform, "Canopy2", new Vector3(-2.7f, 5.5f, -0.4f), 4.8f, 3.8f, orange, 2);
+            PaintKit.AddCanopy(tree.transform, "Canopy3", new Vector3(2.6f, 5.7f, -0.45f), 4.6f, 3.8f, Color.Lerp(orange, red, 0.3f), 0);
+            PaintKit.AddCanopy(tree.transform, "Canopy1", new Vector3(0f, 6.4f, -0.5f), 6.8f, 4.9f, red, 1);
+            PaintKit.AddCanopy(tree.transform, "Canopy6", new Vector3(-0.9f, 5.0f, -0.55f), 2.8f, 2.0f, Color.Lerp(red, orange, 0.5f), 5);
+            // Leaves fallen round its foot.
+            PaintKit.AddLeafPile(tree.transform, "FallenLeavesLeft", new Vector3(-1.6f, 0f, -0.3f), 2.2f, 0, Color.white);
+            PaintKit.AddLeafPile(tree.transform, "FallenLeavesRight", new Vector3(1.5f, 0f, -0.2f), 1.6f, 1, Color.white);
         }
 
         /// <summary>Bench parts under an interactable spot, set back from the walking plane.</summary>

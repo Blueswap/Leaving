@@ -11,7 +11,7 @@ The proposal names Night in the Woods (Infinite Fall) as a reference. A handful 
 | Cut-out characters | Characters are flat parts (head, body, arms, legs) moved in engine | The hare and the deer are painted parts on a joint hierarchy, animated by rotating joints |
 | Flat colour, two tones | Base colour and one darker shade, no body outlines | Same: each shape has a darker crescent on its lower back edge, as if lit from the upper front |
 | Small dark accents | Glasses, ties, shoes carry the detail | Ear tips, eyes, noses, hooves; knitted ribs on the scarf and sweater |
-| Masked foliage | Tree canopies are white masks tinted in engine | Every tree, the maple and the willow are painted canopy shapes (white, with a lit top and dabs), tinted by their colour and the chapter's light |
+| Masked foliage | Tree canopies are white masks tinted in engine | Every tree, the maple and the willow are painted canopy shapes: clumps in three or four solid values with a leafy terminator, leaf-tipped edges, stray leaves and sky gaps, tinted by their colour and the chapter's light |
 | Painted light | Streetlights cast a gradient cone sprite | Street and platform lamps cast soft cones; Wren's pendant cone comes on with `<<lights_on>>` |
 
 What stays ours: a low-poly 3D world with real depth, human-scale proportions on tall animal bodies, knitwear as each character's signature, and a palette per chapter.

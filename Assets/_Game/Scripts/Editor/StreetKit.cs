@@ -115,7 +115,7 @@ namespace Leaving.EditorTools
             for (int i = 0; i < 7; i++)
             {
                 float x = -13f + i * 4.3f + Next(-0.6f, 0.6f);
-                PaintKit.AddCanopy(scenery, "LeafHeap", new Vector3(x, 0.2f, 3.0f), Next(1.1f, 1.7f), Next(0.35f, 0.5f), colours[random.Next(colours.Length)], i);
+                PaintKit.AddLeafPile(scenery, "LeafHeap", new Vector3(x, 0f, 3.0f), Next(1.2f, 1.9f), i, Color.white);
             }
             // Loose leaves on the pavement, lying almost flat.
             Sprite leaf = MenuArt.MenuLeaf();
