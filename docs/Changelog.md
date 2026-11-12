@@ -8,6 +8,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Added
 
+- The conversation box is a sheet of notepaper (`DialogueStyle`): nine-sliced paper with a red margin along the bottom of the screen, the speaker's name in red serif, lines in handwriting, choices in the same hand with a red maple leaf beside the chosen one (`Prefabs/UI/OptionItem.prefab`, a styled copy of Yarn's).
+- Characters you talk to turn to face the narrator and play a Talk loop (head nods, a gesture, an ear flick, a blink; Pip's tail too), then settle back (`Speaker`). Someone and all three neighbours have it. A PlayMode test checks it.
+- Fallen leaves on the street in Chapters 1, 3 and 5: heaps against the fences and loose maple leaves lying on the pavement.
 - The home street (`StreetKit`): every chapter now starts stepping out of Mrs Pell's corner shop, where the narrator rents the room upstairs, and walks the same street to the bus stop: Wren's old house and gate, the mailbox, the shop, two lamps. The bedroom is reached by "Go up to your room"; each chapter's first place has "Go home" back to the street.
 - Three neighbours with lines in every chapter (`Town.yarn`, `CharacterKit.Neighbours`): Mrs Pell the ewe (shopkeeper, Wren's friend), Mr Brock the badger (postman; in Chapter 5 he hands over Wren's returned letters), Pip the young squirrel (grows each autumn and starts climbing the hill). `$ch5_letters`.
 - `Leaving/World` shader: textures projected from world space so every surface has the same texture density; lights with sun, lamps, ambient and fog. `SurfaceKit` gives every environment material a pale tileable texture (wood, floorboards, brick, plaster, wallpaper, tiles, paving, roof tiles, fabric, metal, stone and more).
@@ -48,6 +51,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 
 ### Changed
 
+- Wren's kitchen window shows a painted view of the hill (snowy in the prologue and epilogue) instead of flat shapes. The station platform's front is a plain cut-away instead of stretched paving.
 - Lamps match their light: street and platform lamps cast real light at the bulb; the bedroom desk lamp and Wren's pendant have their light at the bulb in the shared lamp colour; interior lamps no longer cast hard shadows across the walls. The bedroom window shows a painted night view instead of a flat panel. Floors' front faces are a plain darker cut-away.
 - Chapter 3's street is the shared home street; its bicycle and hopscotch stay. Chapter 3 starts on the street rather than at the bus stop.
 - Chapter 3's bed now leads to Chapter 4 with no card. Chapter 5 now leads to the epilogue with the card "Years later".

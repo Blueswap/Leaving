@@ -674,7 +674,18 @@ namespace Leaving.EditorTools
             CharacterKit.Rig deer = CharacterKit.BuildDeer(companion.transform);
             // Facing left, towards whoever comes up the path.
             deer.Root.localScale = new Vector3(-1f, 1f, 1f);
-            return AddInteractable(companion, "Talk", node, 1f, 2.3f);
+            Interactable talk = AddInteractable(companion, "Talk", node, 1f, 2.3f);
+            AddSpeaker(companion, talk, deer);
+            return talk;
+        }
+
+        /// <summary>Makes a character turn to the narrator and talk while its conversation runs.</summary>
+        internal static void AddSpeaker(GameObject holder, Interactable interactable, CharacterKit.Rig rig)
+        {
+            var speaker = holder.AddComponent<Speaker>();
+            Set(speaker, "interactable", interactable);
+            Set(speaker, "animator", rig.Animator);
+            Set(speaker, "rig", rig.Root);
         }
 
         /// <summary>A maple of primitives, its trunk base at the given position.</summary>
@@ -1239,6 +1250,7 @@ namespace Leaving.EditorTools
             // Player scripts own the action's enabled state; Yarn must not disable it after a conversation.
             Set(advancerInput, "enableActions", false);
 
+            DialogueStyle.Apply(instance);
             var bridge = instance.AddComponent<DialogueBridge>();
             Set(bridge, "runner", runner);
             Set(bridge, "player", player);

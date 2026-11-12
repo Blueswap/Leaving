@@ -188,13 +188,9 @@ namespace Leaving.EditorTools
         /// <summary>Wren's kitchen in winter, at night, with moving boxes. Returns what the lights switch.</summary>
         static KitchenParts BuildWinterKitchen(Transform area, bool lit)
         {
-            KitchenParts parts = BuildKitchen(area, new Color(0.42f, 0.46f, 0.62f), lit);
+            KitchenParts parts = BuildKitchen(area, new Color(0.42f, 0.46f, 0.62f), lit, true);
             Transform room = area.Find("Room");
             // Snow on the hill in the window, and the maple bare.
-            AddPrimitive(room, "ViewSnow", PrimitiveType.Sphere, new Vector3(-6f, 1.94f, KitchenWallZ - 0.095f), new Vector3(1.96f, 0.74f, 0.01f),
-                EnsureUnlitMaterial("Snow", new Color(0.88f, 0.90f, 0.96f)));
-            AddPrimitive(room, "ViewBareTree", PrimitiveType.Sphere, new Vector3(-5.85f, 2.42f, KitchenWallZ - 0.11f), new Vector3(0.36f, 0.28f, 0.01f),
-                EnsureUnlitMaterial("BareTree", new Color(0.18f, 0.15f, 0.16f)));
             for (int i = 0; i < 14; i++)
                 AddPrimitive(room, "Flake", PrimitiveType.Sphere, new Vector3(-6.9f + (i * 0.37f) % 1.9f, 1.7f + (i * 0.53f) % 1.4f, KitchenWallZ - 0.12f),
                     Vector3.one * 0.035f, EnsureUnlitMaterial("Snow", new Color(0.88f, 0.90f, 0.96f)));

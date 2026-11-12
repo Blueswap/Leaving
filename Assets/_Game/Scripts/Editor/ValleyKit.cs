@@ -38,7 +38,7 @@ namespace Leaving.EditorTools
         /// the counter with the kettle, a shelf with the tea tin, a clock, the light switches and the door.
         /// Spots are added by each chapter, which has its own things to look at here.
         /// </summary>
-        internal static KitchenParts BuildKitchen(Transform area, Color viewSky, bool lit)
+        internal static KitchenParts BuildKitchen(Transform area, Color viewSky, bool lit, bool snow = false)
         {
             var parts = new KitchenParts();
             Material floor = EnsureMaterial("KitchenTiles", new Color(0.62f, 0.56f, 0.48f));
@@ -60,12 +60,9 @@ namespace Leaving.EditorTools
 
             // The window on the hill, with her chair pulled up to it.
             AddPrimitive(r, "WindowFrame", PrimitiveType.Cube, new Vector3(-6f, 2.4f, KitchenWallZ - 0.03f), new Vector3(2.5f, 2f, 0.06f), Wood());
-            AddPrimitive(r, "WindowView", PrimitiveType.Cube, new Vector3(-6f, 2.4f, KitchenWallZ - 0.07f), new Vector3(2.2f, 1.7f, 0.04f),
-                EnsureUnlitMaterial("KitchenView_" + ColorUtility.ToHtmlStringRGB(viewSky), viewSky));
-            Material hillShape = EnsureUnlitMaterial("KitchenViewHill", new Color(0.16f, 0.13f, 0.18f));
-            AddPrimitive(r, "ViewHill", PrimitiveType.Sphere, new Vector3(-6f, 1.95f, KitchenWallZ - 0.09f), new Vector3(2.1f, 0.8f, 0.01f), hillShape);
-            AddPrimitive(r, "ViewMaple", PrimitiveType.Sphere, new Vector3(-5.85f, 2.42f, KitchenWallZ - 0.1f), new Vector3(0.3f, 0.22f, 0.01f),
-                EnsureUnlitMaterial("KitchenViewMaple", new Color(0.62f, 0.22f, 0.14f)));
+            // The view of the hill: painted, like the bedroom's; no valley house in it, since this is the house.
+            InteriorKit.AddWindowView(r, (snow ? "KitchenSnow_" : "Kitchen_") + ColorUtility.ToHtmlStringRGB(viewSky),
+                new Vector3(-6f, 2.4f, KitchenWallZ - 0.08f), new Vector2(2.2f, 1.7f), viewSky, false, snow, false);
             AddPrimitive(r, "WindowBar", PrimitiveType.Cube, new Vector3(-6f, 2.4f, KitchenWallZ - 0.12f), new Vector3(0.06f, 1.7f, 0.03f), Wood());
             AddPrimitive(r, "Sill", PrimitiveType.Cube, new Vector3(-6f, 1.45f, KitchenWallZ - 0.2f), new Vector3(2.7f, 0.08f, 0.4f), Wood());
             AddChair(r, new Vector3(-6f, 0f, 2.2f), cushion);
@@ -167,7 +164,7 @@ namespace Leaving.EditorTools
             Material stripe = EnsureMaterial("CarriageStripe", new Color(0.86f, 0.72f, 0.36f));
             Material field = EnsureMaterial("DuskGrass", new Color(0.30f, 0.36f, 0.26f));
 
-            AddGround(area, meshName, -40f, 40f, 3.6f, _ => 0f, concrete, concrete);
+            AddGround(area, meshName, -40f, 40f, 3.6f, _ => 0f, concrete, EnsureMaterial("PlatformFace", new Color(0.26f, 0.26f, 0.30f)));
             var scenery = new GameObject("Scenery");
             scenery.transform.SetParent(area, false);
             Transform s = scenery.transform;

@@ -565,7 +565,7 @@ namespace Leaving.EditorTools
         // ---------------------------------------------------------------- animation
 
         /// <summary>Builds a looping clip of joint rotations, lifts and the blink, from rest poses.</summary>
-        sealed class ClipBuilder
+        internal sealed class ClipBuilder
         {
             readonly Rig rig;
             public readonly AnimationClip Clip;
@@ -723,7 +723,46 @@ namespace Leaving.EditorTools
             return controller;
         }
 
+        /// <summary>The deer's controller, with Idle and, for conversations, Talk.</summary>
         static RuntimeAnimatorController EnsureDeerController(Rig rig)
+        {
+            var controller = (AnimatorController)EnsureDeerIdleController(rig);
+            EnsureTalkState(controller, "Deer", () => TalkClip(rig, 1.6f, 4f, 26f).Clip);
+            return controller;
+        }
+
+        /// <summary>
+        /// A conversation loop: the head nods, the front arm gestures, an ear flicks, a blink. Same joints on every rig
+        /// built from Torso/Head and Torso/ArmFront.
+        /// </summary>
+        internal static ClipBuilder TalkClip(Rig rig, float length, float nod, float gesture)
+        {
+            const string head = "Torso/Head";
+            var builder = new ClipBuilder(rig, length, true)
+                .Still("LegBack", "LegFront", "Torso/ArmBack")
+                .Lift("Torso", 0f, 0f, 0.5f, 0.01f, 1f, 0f)
+                .Turn("Torso", 0f, 0f, 0.5f, -1.5f, 1f, 0f)
+                .Turn(head, 0f, 0f, 0.2f, -nod, 0.45f, nod * 0.5f, 0.7f, -nod * 0.8f, 1f, 0f)
+                .Turn("Torso/ArmFront", 0f, 0f, 0.3f, gesture, 0.6f, gesture * 0.75f, 1f, 0f)
+                .Turn(head + "/EarFront", 0f, 0f, 0.25f, -10f, 0.5f, 0f, 1f, 0f)
+                .Blink(head + "/Lid", 0.55f);
+            if (rig.RestAngle.ContainsKey("Torso/Tail"))
+                builder.Turn("Torso/Tail", 0f, 0f, 0.3f, 10f, 0.6f, -6f, 1f, 0f);
+            return builder;
+        }
+
+        /// <summary>Adds a Talk state to a controller that has none yet, so older controllers gain it on rebuild.</summary>
+        internal static void EnsureTalkState(AnimatorController controller, string character, System.Func<AnimationClip> makeClip)
+        {
+            AnimatorStateMachine machine = controller.layers[0].stateMachine;
+            foreach (ChildAnimatorState child in machine.states)
+                if (child.state.name == "Talk")
+                    return;
+            AddState(machine, "Talk", SaveClip(character, character + "_Talk", makeClip()));
+            EditorUtility.SetDirty(controller);
+        }
+
+        static RuntimeAnimatorController EnsureDeerIdleController(Rig rig)
         {
             string path = $"{AnimationFolder}/Deer/Deer.controller";
             var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);

@@ -89,7 +89,7 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>A painted view through a window: night sky, stars, the hill with its maple, and the valley house.</summary>
-        internal static void AddWindowView(Transform parent, string name, Vector3 centre, Vector2 size, Color sky, bool valleyLit, bool snow)
+        internal static void AddWindowView(Transform parent, string name, Vector3 centre, Vector2 size, Color sky, bool valleyLit, bool snow, bool showHouse = true)
         {
             Sprite view = EnsureSprite($"Background/WindowView_{name}", 256, 208, 128f, (u, v) =>
             {
@@ -104,9 +104,9 @@ namespace Leaving.EditorTools
                 if (InCircle(u * 256f, v * 208f, 0.62f * 256f, (hill + 0.05f) * 208f, 9f) || (Mathf.Abs(u - 0.62f) < 0.006f && v > hill - 0.01f && v < hill + 0.05f))
                     colour = snow ? new Color(0.16f, 0.13f, 0.14f) : new Color(0.42f, 0.16f, 0.12f);
                 // The valley house: a dark shape with two small lit windows, lower left.
-                if (u > 0.18f && u < 0.3f && v > 0.12f && v < 0.2f)
+                if (showHouse && u > 0.18f && u < 0.3f && v > 0.12f && v < 0.2f)
                     colour = new Color(0.08f, 0.07f, 0.09f);
-                if (valleyLit && v > 0.14f && v < 0.17f && (Mathf.Abs(u - 0.21f) < 0.012f || Mathf.Abs(u - 0.27f) < 0.012f))
+                if (showHouse && valleyLit && v > 0.14f && v < 0.17f && (Mathf.Abs(u - 0.21f) < 0.012f || Mathf.Abs(u - 0.27f) < 0.012f))
                     colour = new Color(1f, 0.84f, 0.45f);
                 return colour;
             });

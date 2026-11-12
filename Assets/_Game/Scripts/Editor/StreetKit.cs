@@ -88,10 +88,8 @@ namespace Leaving.EditorTools
             AddSpot(area, "ShopWindow", ShopWindowX, 0f, "Look in the window", prefix + "_ShopWindow", 0.8f, 2.4f);
 
             // The season's small details.
-            if (chapter == 1 || chapter == 5)
-                for (int i = 0; i < 9; i++)
-                    PaintKit.AddCanopy(scenery, "LeafPile", new Vector3(-12f + i * 3.1f, 0.1f, -0.9f + (i % 3) * 0.3f), 0.7f, 0.22f,
-                        i % 2 == 0 ? new Color(0.86f, 0.40f, 0.16f) : new Color(0.92f, 0.66f, 0.22f), i);
+            if (chapter == 1 || chapter == 3 || chapter == 5)
+                AddFallenLeaves(scenery, chapter);
             if (chapter == 2)
                 AddPrimitive(scenery, "Puddle", PrimitiveType.Cylinder, new Vector3(PipX + 1.6f, 0.01f, 0.9f), new Vector3(1.6f, 0.005f, 0.7f),
                     EnsureUnlitMaterial("Puddle", new Color(0.58f, 0.62f, 0.74f)));
@@ -100,6 +98,34 @@ namespace Leaving.EditorTools
             AddNeighbour(area, CharacterKit.Brock, new Vector3(BrockX, 0f, 0.7f), false, prefix + "_Brock", 1f);
             AddNeighbour(area, CharacterKit.Pip, new Vector3(PipX, 0f, 0.5f), true, prefix + "_Pip", 0.52f + chapter * 0.05f);
             AddNeighbour(area, CharacterKit.Pell, new Vector3(PellX, 0f, 0.9f), true, prefix + "_Pell", 0.95f);
+        }
+
+        /// <summary>
+        /// Leaves heaped against the fences and drifted along the kerb: low piles, and loose maple leaves lying on the
+        /// pavement at all angles.
+        /// </summary>
+        static void AddFallenLeaves(Transform scenery, int chapter)
+        {
+            Color[] colours = { new Color(0.86f, 0.36f, 0.16f), new Color(0.93f, 0.62f, 0.20f), new Color(0.78f, 0.28f, 0.14f), new Color(0.90f, 0.76f, 0.30f) };
+            var random = new System.Random(300 + chapter);
+            float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+            // Heaps against the fence line, where the wind leaves them.
+            for (int i = 0; i < 7; i++)
+            {
+                float x = -13f + i * 4.3f + Next(-0.6f, 0.6f);
+                PaintKit.AddCanopy(scenery, "LeafHeap", new Vector3(x, 0.2f, 3.0f), Next(1.1f, 1.7f), Next(0.35f, 0.5f), colours[random.Next(colours.Length)], i);
+            }
+            // Loose leaves on the pavement, lying almost flat.
+            Sprite leaf = MenuArt.MenuLeaf();
+            for (int i = 0; i < 46; i++)
+            {
+                SpriteRenderer one = AddSprite(scenery, "Leaf", leaf);
+                one.transform.localPosition = new Vector3(Next(-15f, 15f), 0.01f, Next(-1.2f, 2.6f));
+                one.transform.localRotation = Quaternion.Euler(80f, Next(0f, 360f), 0f);
+                one.transform.localScale = Vector3.one * Next(0.18f, 0.3f);
+                Color colour = colours[random.Next(colours.Length)];
+                one.color = colour * PaintKit.SceneLight;
+            }
         }
 
         /// <summary>The street as an area of its own, with the chapter's nodes, its ambience and nothing linked yet.</summary>
@@ -134,7 +160,7 @@ namespace Leaving.EditorTools
             holder.transform.localPosition = position;
             CharacterKit.Rig rig = CharacterKit.BuildNeighbour(holder.transform, who);
             rig.Root.localScale = new Vector3(facingLeft ? -scale : scale, scale, 1f);
-            AddInteractable(holder, "Talk", node, 1f, 1.9f * scale + 0.3f);
+            AddSpeaker(holder, AddInteractable(holder, "Talk", node, 1f, 1.9f * scale + 0.3f), rig);
         }
 
         /// <summary>Mrs Pell's: a brick corner shop with a lit window full of tea tins, a striped awning, a sign, and the narrator's room above.</summary>

@@ -252,7 +252,9 @@ namespace Leaving.EditorTools
             Attach(rig, name, p, hips, "ArmFront", "Arm", new Vector2(centre + who.BodyWidth * 0.4f, 0.46f), 0f, o + 13);
 
             rig.Animator = rig.Root.gameObject.AddComponent<Animator>();
-            rig.Animator.runtimeAnimatorController = EnsureNeighbourController(rig, who);
+            var controller = (AnimatorController)EnsureNeighbourController(rig, who);
+            EnsureTalkState(controller, who.Name, () => TalkClip(rig, who.BushyTail ? 1.1f : 1.6f, 5f, 30f).Clip);
+            rig.Animator.runtimeAnimatorController = controller;
             return rig;
         }
 
