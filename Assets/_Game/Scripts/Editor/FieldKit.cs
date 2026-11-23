@@ -167,11 +167,20 @@ namespace Leaving.EditorTools
         /// still read from the hill), sparser, and paler toward <paramref name="haze"/>, as the forest is.
         /// Each prop's name carries the kind of ground it stands on (<c>Sheaf_Stubble</c>), so tests reading the built
         /// scene can check the match. <paramref name="blocked"/> keeps props out of places such as the river.
+        /// With <paramref name="farBank"/> the props are for a strip of far bank in another chapter: <paramref name="xz"/>,
+        /// <paramref name="height"/> and <paramref name="blocked"/> are in world coordinates (the bank's ground texture is
+        /// world-space, so the field under a prop is read from where it stands in the world, not from where its parent
+        /// happens to sit), and only sheaves and bales are stood, with no fences, standing wheat or haystacks.
         /// </summary>
-        internal static void Scatter(Transform parent, int seed, Rect xz, Func<float, float, float> height, Func<float, float, bool> blocked, Color haze)
+        internal static void Scatter(Transform parent, int seed, Rect xz, Func<float, float, float> height, Func<float, float, bool> blocked, Color haze, bool farBank = false)
         {
             var fields = new GameObject("Fields").transform;
             fields.SetParent(parent, false);
+            if (farBank)
+            {
+                fields.position = Vector3.zero;
+                fields.rotation = Quaternion.identity;
+            }
             var random = new System.Random(seed);
             float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
 
@@ -233,7 +242,7 @@ namespace Leaving.EditorTools
                     float scale = Scale(middle);
 
                     // Fences along one hedge line in five, on the near edge of the field, in the nearer valley.
-                    if (z0 < 200f && random.Next(5) == 0)
+                    if (!farBank && z0 < 200f && random.Next(5) == 0)
                     {
                         float length = 8f * scale;
                         for (float fx = left + length * 0.5f; fx + length * 0.5f < x1; fx += length)
@@ -245,7 +254,7 @@ namespace Leaving.EditorTools
                         }
                     }
 
-                    if (kind == FieldKind.RipeWheat && z0 < 160f)
+                    if (!farBank && kind == FieldKind.RipeWheat && z0 < 160f)
                     {
                         // The front of the standing crop, facing the hill, in overlapping strips.
                         float bandWidth = 6f * scale, bandHeight = 1.1f * scale;
@@ -298,7 +307,7 @@ namespace Leaving.EditorTools
 
                     // And one haystack for every four stubble fields. A haystack is big enough to read far off, so it is
                     // enlarged with distance only a little; fully enlarged it towered over the trees.
-                    if (stubbleFields % 4 == 1)
+                    if (!farBank && stubbleFields % 4 == 1)
                     {
                         for (int tries = 0; tries < 20; tries++)
                         {
@@ -311,6 +320,42 @@ namespace Leaving.EditorTools
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Stands sheaves and bales on the top of a far-bank cube in another chapter, over a strip of it that the
+        /// camera sees. The strip is in world coordinates, and the bank is flat at <paramref name="topY"/>. Call after
+        /// the bank's trees and any house are built: props keep clear of tree trunks and of houses, and take depths
+        /// no other painted sprite on the bank has.
+        /// </summary>
+        internal static void ScatterFarBank(Transform scenery, int seed, Rect worldXz, float topY, Color haze)
+        {
+            var trunks = new List<Vector2>();
+            foreach (SpriteRenderer sprite in scenery.GetComponentsInChildren<SpriteRenderer>(true))
+                if (sprite.name.EndsWith("Trunk"))
+                    trunks.Add(new Vector2(sprite.transform.position.x, sprite.transform.position.z));
+            var houses = new List<Rect>();
+            foreach (Transform child in scenery)
+                if (child.name == "House")
+                {
+                    Bounds bounds = child.GetComponentInChildren<Renderer>().bounds;
+                    foreach (Renderer part in child.GetComponentsInChildren<Renderer>())
+                        bounds.Encapsulate(part.bounds);
+                    houses.Add(Rect.MinMaxRect(bounds.min.x - 3f, bounds.min.z - 3f, bounds.max.x + 3f, bounds.max.z + 3f));
+                }
+
+            bool Blocked(float x, float z)
+            {
+                foreach (Vector2 trunk in trunks)
+                    if (Mathf.Abs(x - trunk.x) < 3f && Mathf.Abs(z - trunk.y) < 3f)
+                        return true;
+                foreach (Rect house in houses)
+                    if (house.Contains(new Vector2(x, z)))
+                        return true;
+                return false;
+            }
+
+            Scatter(scenery, seed, worldXz, (x, z) => topY, Blocked, haze, true);
         }
 
         /// <summary>

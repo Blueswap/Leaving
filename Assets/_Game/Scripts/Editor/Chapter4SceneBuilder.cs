@@ -153,8 +153,10 @@ namespace Leaving.EditorTools
                 EnsureWaterMaterial("RiverNight", new Color(0.20f, 0.23f, 0.33f), new Color(0.46f, 0.44f, 0.62f),
                     new Color(0.11f, 0.12f, 0.19f), new Color(0.06f, 0.08f, 0.14f)));
             AddPrimitive(s, "FarBank", PrimitiveType.Cube, new Vector3(0f, 0f, 103.5f + 150f), new Vector3(700f, 4f, 300f),
-                EnsureMaterial("DuskGrass", new Color(0.30f, 0.36f, 0.26f)));
+                FieldKit.PatchworkMaterial());
             ScatterTrees(s, 81, 26, new Rect(-150f, 110f, 300f, 60f), _ => 2f, AutumnFoliage());
+            // Sheaves and bales in the far fields, after the trees so they keep clear of them.
+            FieldKit.ScatterFarBank(s, 82, new Rect(s.position.x - 100f, 108f, 200f, 56f), s.position.y + 2f, new Color(0.32f, 0.31f, 0.46f));
             AddDistantHills(s, EnsureMaterial("DuskHillFar", new Color(0.32f, 0.31f, 0.46f)), EnsureMaterial("DuskHill", new Color(0.24f, 0.25f, 0.38f)));
 
             AddSpot(area, "Water", -2f, RiverHeight(-2f), "Look at the river", "Ch4_Water", 1f, 2f);

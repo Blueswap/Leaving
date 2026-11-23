@@ -425,8 +425,10 @@ namespace Leaving.EditorTools
 
             // The far bank and its trees, and hills behind.
             AddPrimitive(set, "FarBank", PrimitiveType.Cube, new Vector3(0f, -0.5f, 36f), new Vector3(200f, 2f, 30f),
-                EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
+                FieldKit.PatchworkMaterial());
             ScatterTrees(set, 33, 30, new Rect(-40f, 24f, 90f, 16f), _ => 0.5f, AutumnFoliage());
+            // No sheaves or bales here: the world-space patchwork under this strip (z 21 to 51) is wheat, green and
+            // pasture at both stages' x, with no stubble for them to stand on, and sheaves belong on stubble.
             AddDistantHills(set, EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f)),
                 EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f)));
 

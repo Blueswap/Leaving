@@ -163,7 +163,7 @@ namespace Leaving.EditorTools
             Material sleeper = EnsureMaterial("Sleeper", new Color(0.26f, 0.20f, 0.16f));
             Material carriage = EnsureMaterial("Carriage", new Color(0.24f, 0.36f, 0.42f));
             Material stripe = EnsureMaterial("CarriageStripe", new Color(0.86f, 0.72f, 0.36f));
-            Material field = EnsureMaterial("DuskGrass", new Color(0.30f, 0.36f, 0.26f));
+            Material field = FieldKit.PatchworkMaterial();
 
             AddGround(area, meshName, -40f, 40f, 3.6f, _ => 0f, concrete, EnsureMaterial("PlatformFace", new Color(0.26f, 0.26f, 0.30f)));
             var scenery = new GameObject("Scenery");
@@ -178,6 +178,8 @@ namespace Leaving.EditorTools
                 AddPrimitive(s, "Rail", PrimitiveType.Cube, new Vector3(0f, -0.88f, z), new Vector3(400f, 0.1f, 0.08f), rail);
             AddPrimitive(s, "FieldBeyond", PrimitiveType.Cube, new Vector3(0f, -0.9f, 60f), new Vector3(400f, 0.2f, 106f), field);
             ScatterTrees(s, 61, 30, new Rect(-60f, 14f, 120f, 50f), _ => -0.9f, AutumnFoliage());
+            // Sheaves and bales in the field beyond the track, after the trees so they keep clear of them.
+            FieldKit.ScatterFarBank(s, 62, new Rect(s.position.x - 100f, 10f, 200f, 102f), s.position.y - 0.8f, new Color(0.32f, 0.31f, 0.46f));
             AddDistantHills(s, EnsureMaterial("DuskHillFar", new Color(0.32f, 0.31f, 0.46f)), EnsureMaterial("DuskHill", new Color(0.24f, 0.25f, 0.38f)));
 
             // The shelter: a back wall on the far left end of the platform, and its roof.

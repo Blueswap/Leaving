@@ -150,6 +150,7 @@ namespace Leaving.EditorTools
             var scenery = new GameObject("Scenery");
             scenery.transform.SetParent(area, false);
             AddRiver(scenery.transform, 115f, 30);
+            AddFarFields(scenery.transform, 115f, 41);
 
             // Pebbles where the grass gives way to the shore.
             var random = new System.Random(5);
@@ -217,6 +218,7 @@ namespace Leaving.EditorTools
                 EnsureMaterial("HouseWall", new Color(0.88f, 0.80f, 0.66f)),
                 EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f)),
                 EnsureUnlitMaterial("WindowGlow", new Color(1f, 0.84f, 0.45f)));
+            AddFarFields(scenery.transform, farBankZ, 42);
 
             GameObject jetty = AddSpot(area, "Jetty", -6f, BridgeHeight(-6f), "Look", "Ch2_Jetty", 1.2f, 1.8f);
             AddPrimitive(jetty.transform, "Planks", PrimitiveType.Cube, new Vector3(0f, 0.12f, 6.4f), new Vector3(1.7f, 0.12f, 6.4f), wood);
@@ -241,6 +243,16 @@ namespace Leaving.EditorTools
             AddSpot(area, "HouseView", 0f, BridgeHeight(0f), "Look at the house", "Ch2_House", 1.2f, 2.1f);
         }
 
+        /// <summary>
+        /// Sheaves and bales on the far bank, in the same fields as the Chapter 1 valley. Added after the bank's trees
+        /// and any house so the props keep clear of them.
+        /// </summary>
+        static void AddFarFields(Transform scenery, float farBankZ, int seed)
+        {
+            float centreX = scenery.position.x;
+            FieldKit.ScatterFarBank(scenery, seed, new Rect(centreX - 100f, farBankZ + 4f, 200f, 56f), scenery.position.y + 2f, new Color(0.80f, 0.66f, 0.52f));
+        }
+
         /// <summary>Water from the shore to a far bank at the given depth, the far bank with its trees, and distant hills.</summary>
         static void AddRiver(Transform scenery, float farBankZ, int treeCount)
         {
@@ -249,7 +261,7 @@ namespace Leaving.EditorTools
                 EnsureWaterMaterial("RiverSunset", new Color(0.50f, 0.50f, 0.48f), new Color(0.98f, 0.78f, 0.60f),
                     new Color(0.52f, 0.34f, 0.22f), new Color(0.14f, 0.20f, 0.20f)));
             AddPrimitive(scenery, "FarBank", PrimitiveType.Cube, new Vector3(0f, 0f, farBankZ + 150f), new Vector3(700f, 4f, 300f),
-                EnsureMaterial("ValleyField", new Color(0.66f, 0.56f, 0.27f)));
+                FieldKit.PatchworkMaterial());
             ScatterTrees(scenery, 33, treeCount, new Rect(-150f, farBankZ + 6f, 300f, 60f), _ => 2f, AutumnFoliage());
             AddDistantHills(scenery, EnsureMaterial("DistantHillFar", new Color(0.62f, 0.46f, 0.46f)),
                 EnsureMaterial("DistantHillNear", new Color(0.50f, 0.36f, 0.34f)));
