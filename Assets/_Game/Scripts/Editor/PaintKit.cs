@@ -575,6 +575,269 @@ namespace Leaving.EditorTools
             return tuft;
         }
 
+        // ---------------------------------------------------------------- field props
+
+        /// <summary>A repeatable pseudo-random value in 0..1 from two integers and a seed, for the field props.</summary>
+        static float FieldNoise(int a, int b, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(a * 374761393 + b * 668265263 + seed * 2147483647);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xFFFF) / 65535f;
+            }
+        }
+
+        /// <summary>
+        /// One layer of standing wheat: stalks in cells across the strip, each leaning a little with a fat ear on top.
+        /// Returns the value (grey, 0 to 1) of the stalk or ear at this pixel, or a negative number if there is none.
+        /// </summary>
+        static float WheatLayer(float x, float v, float cell, int seed, float lowest, float highest, float lit)
+        {
+            int index = Mathf.FloorToInt(x / cell);
+            float best = -1f;
+            float bestHeight = -1f;
+            for (int k = index - 1; k <= index + 1; k++)
+            {
+                float height = Mathf.Lerp(lowest, highest, FieldNoise(k, 0, seed));
+                float root = (k + 0.5f) * cell + (FieldNoise(k, 1, seed) - 0.5f) * cell * 0.6f;
+                float lean = (FieldNoise(k, 2, seed) - 0.5f) * 0.05f * 1024f;
+                float centre = root + lean * (v / height) * (v / height);
+                float across = Mathf.Abs(x - centre);
+                float earBottom = height - 0.2f;
+                bool ear = v > earBottom && v < height && across < cell * 0.5f * (1f - Mathf.Abs((v - earBottom - 0.09f) / 0.12f) * 0.55f);
+                bool stalk = v <= earBottom && across < cell * 0.17f;
+                if ((ear || stalk) && height > bestHeight)
+                {
+                    bestHeight = height;
+                    float value = lit * (ear ? 1f : 0.78f);
+                    if (x < centre)
+                        value += 0.08f;
+                    else if (ear)
+                        value -= 0.06f;
+                    if (ear && v > height - 0.04f)
+                        value *= 0.85f;
+                    best = Mathf.Clamp01(value);
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// A strip of standing wheat, 1024 by 192 pixels, pivot at the bottom centre: three ranks of stalks (dark behind,
+        /// light in front) topped with fat ears, standing on a dense dark mass so no daylight shows at the foot. Near
+        /// white and grey, so a golden tint colours it; the ragged ear line against the sky is what reads at a distance.
+        /// </summary>
+        static Sprite WheatBand() => EnsureSprite("Background/WheatBand", 1024, 192, 1024f, (u, v) =>
+        {
+            float x = u * 1024f;
+            float front = WheatLayer(x, v, 9f, 11, 0.62f, 0.86f, 0.98f);
+            if (front >= 0f)
+                return new Color(front, front, front * 0.94f, 1f);
+            float middle = WheatLayer(x + 4f, v, 11f, 23, 0.7f, 0.97f, 0.8f);
+            if (middle >= 0f && v > 0.1f)
+                return new Color(middle, middle, middle * 0.94f, 1f);
+            float back = WheatLayer(x + 8f, v, 14f, 37, 0.78f, 1f, 0.62f);
+            if (back >= 0f && v > 0.06f)
+                return new Color(back, back, back * 0.94f, 1f);
+            // The crop beneath the ears: stalk stems as dark streaks, reaching the ground.
+            float crop = 0.5f - 0.1f * (1f - v) + (FieldNoise(Mathf.FloorToInt(x / 3f), 0, 5) - 0.5f) * 0.12f;
+            float topOfCrop = 0.55f + 0.2f * FieldNoise(Mathf.FloorToInt(x / 18f), 3, 9);
+            return v < topOfCrop ? new Color(crop, crop, crop * 0.92f, 1f) : Color.clear;
+        });
+
+        const int SheafVariants = 3;
+
+        /// <summary>
+        /// A stook of cut wheat, 256 square, pivot at the bottom centre. Each sheaf is a tapering bundle of straw bound
+        /// with a dark band at the waist, ears splaying out above it, lit from the upper left in three flat values.
+        /// Variant 0 is one sheaf, 1 two leaning together, 2 a stook of three. Near white so a straw tint colours it.
+        /// </summary>
+        static Sprite Sheaf(int variant)
+        {
+            variant = Mathf.Abs(variant) % SheafVariants;
+            // Centre, lean, height, width, drawn back to front.
+            Vector4[] sheaves = variant switch
+            {
+                0 => new[] { new Vector4(0.5f, 0f, 0.92f, 1f) },
+                1 => new[] { new Vector4(0.36f, 0.12f, 0.9f, 0.82f), new Vector4(0.64f, -0.12f, 0.9f, 0.82f) },
+                _ => new[] { new Vector4(0.28f, 0.08f, 0.72f, 0.7f), new Vector4(0.72f, -0.08f, 0.72f, 0.7f), new Vector4(0.5f, 0f, 0.94f, 0.82f) },
+            };
+            return EnsureSprite($"Background/Sheaf{variant}", 256, 256, 256f, (u, v) =>
+            {
+                for (int i = sheaves.Length - 1; i >= 0; i--)
+                {
+                    Vector4 s = sheaves[i];
+                    float height = s.z;
+                    if (v > height)
+                        continue;
+                    float t = v / height;
+                    float centre = s.x + s.y * t * t * 0.7f;
+                    float waist = 0.5f;
+                    float halfWidth = t < waist
+                        ? Mathf.Lerp(0.21f, 0.1f, t / waist)
+                        : Mathf.Lerp(0.1f, 0.14f, Mathf.Sqrt((t - waist) / (1f - waist))) * (t > 0.94f ? 0.5f : 1f);
+                    halfWidth *= s.w;
+                    float edge = (FieldNoise(Mathf.FloorToInt(v * 60f), i, 4 + variant) - 0.5f) * 0.02f;
+                    float across = (u - centre) / Mathf.Max(0.001f, halfWidth + edge);
+                    if (Mathf.Abs(across) > 1f)
+                        continue;
+                    if (Mathf.Abs(across) > 0.88f)
+                        return new Color(0.3f, 0.27f, 0.22f, 1f);
+                    if (t > 0.44f && t < 0.54f)
+                        return new Color(0.4f, 0.32f, 0.22f, 1f);
+                    float streak = FieldNoise(Mathf.FloorToInt((u - centre) * 70f), i, 17) * 0.1f;
+                    float value = across < -0.25f ? 1f : across < 0.35f ? 0.8f : 0.62f;
+                    if (t > 0.6f && FieldNoise(Mathf.FloorToInt((u - centre) * 50f), 3, 8) > 0.55f)
+                        value += 0.08f;
+                    value = Mathf.Clamp01(value - streak);
+                    return new Color(value, value, value * 0.93f, 1f);
+                }
+                return Color.clear;
+            });
+        }
+
+        /// <summary>
+        /// A round bale seen side-on, 256 square, pivot at the bottom centre with the roll touching the bottom row: a
+        /// disc of wound straw whose spiral reads as dark rings, a dark rim, lit from the upper left in flat bands
+        /// with a shaded lower right. Near white, so a straw tint colours it.
+        /// </summary>
+        static Sprite RoundBale() => EnsureSprite("Background/RoundBale", 256, 256, 256f, (u, v) =>
+        {
+            Vector2 d = new Vector2(u - 0.5f, v - 0.46f);
+            float radius = d.magnitude;
+            const float outer = 0.46f;
+            if (radius > outer)
+                return Color.clear;
+            if (radius > outer - 0.035f)
+                return new Color(0.28f, 0.25f, 0.2f, 1f);
+            float angle = Mathf.Atan2(d.y, d.x) / (Mathf.PI * 2f);
+            float spiral = radius * 11f - angle;
+            float ring = spiral - Mathf.Floor(spiral);
+            Vector2 toLight = new Vector2(-0.7f, 0.7f);
+            float lighting = Vector2.Dot(d.normalized, toLight) * (radius / outer);
+            float value = lighting > 0.35f ? 1f : lighting > -0.3f ? 0.84f : 0.66f;
+            if (ring < 0.14f)
+                value *= 0.55f;
+            else if (ring > 0.86f)
+                value *= 0.8f;
+            if (radius < 0.035f)
+                value = 0.45f;
+            return new Color(value, value, value * 0.93f, 1f);
+        });
+
+        /// <summary>
+        /// A haystack, 256 square, pivot at the bottom centre: a squat bell of piled straw with a rounded top and a
+        /// ragged outline, diagonal strokes of straw, a lit left, a mid face and a shaded right, and a dark skirt
+        /// where it meets the ground. Near white, so a straw tint colours it.
+        /// </summary>
+        static Sprite Haystack() => EnsureSprite("Background/Haystack", 256, 256, 256f, (u, v) =>
+        {
+            const float top = 0.9f;
+            if (v > top)
+                return Color.clear;
+            float t = v / top;
+            float halfWidth = 0.47f * Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(t, 2.2f)));
+            halfWidth += (FieldNoise(Mathf.FloorToInt(v * 70f), 1, 31) - 0.5f) * 0.02f * (0.4f + t);
+            float across = (u - 0.5f) / Mathf.Max(0.001f, halfWidth);
+            if (Mathf.Abs(across) > 1f)
+                return Color.clear;
+            if (Mathf.Abs(across) > 0.9f || t > 0.97f)
+                return new Color(0.3f, 0.26f, 0.2f, 1f);
+            // The light edge runs down the bell on a wavering diagonal.
+            float terminator = -0.15f + t * 0.35f + (FieldNoise(Mathf.FloorToInt(v * 24f), 2, 33) - 0.5f) * 0.12f;
+            float value = across < terminator - 0.35f ? 1f : across < terminator + 0.25f ? 0.82f : 0.62f;
+            float stroke = (u * 38f + v * 26f) - Mathf.Floor(u * 38f + v * 26f);
+            if (stroke < 0.16f)
+                value *= 0.82f;
+            if (t < 0.1f)
+                value *= 0.7f;
+            return new Color(value, value, value * 0.93f, 1f);
+        });
+
+        /// <summary>
+        /// A run of post and rail fence, 1024 by 128 pixels, pivot at the bottom centre: eight stout posts with
+        /// slanted tops and two rails, each lit from above, in near-white weathered wood that a tint colours.
+        /// The posts reach the bottom row so the fence stands on the ground.
+        /// </summary>
+        static Sprite FenceRun() => EnsureSprite("Background/FenceRun", 1024, 128, 1024f, (u, v) =>
+        {
+            float x = u * 1024f;
+            // Rails first: in front of the posts, top edge lit.
+            foreach (float rail in new[] { 0.78f, 0.4f })
+            {
+                float into = (rail + 0.07f - v) / 0.14f;
+                if (into >= 0f && into <= 1f)
+                    return into < 0.3f ? new Color(0.95f, 0.93f, 0.88f, 1f) : into < 0.85f ? new Color(0.74f, 0.71f, 0.66f, 1f) : new Color(0.32f, 0.29f, 0.25f, 1f);
+            }
+            float post = (x % 128f) - 64f;
+            int index = Mathf.FloorToInt(x / 128f);
+            float topOfPost = 0.9f + (FieldNoise(index, 0, 41) - 0.5f) * 0.08f - Mathf.Clamp(post, -9f, 9f) * 0.002f;
+            if (Mathf.Abs(post) < 9f && v < topOfPost)
+            {
+                if (post < -6f || v > topOfPost - 0.03f)
+                    return post < -6f ? new Color(1f, 0.98f, 0.93f, 1f) : new Color(0.9f, 0.88f, 0.82f, 1f);
+                return post < 3f ? new Color(0.78f, 0.75f, 0.7f, 1f) : new Color(0.5f, 0.47f, 0.42f, 1f);
+            }
+            return Color.clear;
+        });
+
+        /// <summary>A strip of wheat standing with its foot at the given point, <paramref name="width"/> and <paramref name="height"/> in metres.</summary>
+        internal static SpriteRenderer AddWheatBand(Transform parent, Vector3 foot, float width, float height, Color tint)
+        {
+            SpriteRenderer band = AddSprite(parent, "WheatBand", WheatBand());
+            band.transform.localPosition = foot;
+            band.transform.localScale = new Vector3(width, height / 0.1875f, 1f);
+            band.color = Painted(tint);
+            band.gameObject.isStatic = true;
+            return band;
+        }
+
+        /// <summary>A stook of sheaves, <paramref name="size"/> metres across; the variant follows the position.</summary>
+        internal static SpriteRenderer AddSheaf(Transform parent, Vector3 foot, float size, Color tint)
+        {
+            SpriteRenderer sheaf = AddSprite(parent, "Sheaf", Sheaf(Mathf.Abs((int)(foot.x * 7f + foot.z * 3f)) % SheafVariants));
+            sheaf.transform.localPosition = foot;
+            sheaf.transform.localScale = new Vector3(size, size, 1f);
+            sheaf.color = Painted(tint);
+            sheaf.gameObject.isStatic = true;
+            return sheaf;
+        }
+
+        /// <summary>A round bale on its side, <paramref name="size"/> metres across the sprite square.</summary>
+        internal static SpriteRenderer AddRoundBale(Transform parent, Vector3 foot, float size, Color tint)
+        {
+            SpriteRenderer bale = AddSprite(parent, "RoundBale", RoundBale());
+            bale.transform.localPosition = foot;
+            bale.transform.localScale = new Vector3(size, size, 1f);
+            bale.color = Painted(tint);
+            bale.gameObject.isStatic = true;
+            return bale;
+        }
+
+        /// <summary>A haystack, <paramref name="size"/> metres across the sprite square.</summary>
+        internal static SpriteRenderer AddHaystack(Transform parent, Vector3 foot, float size, Color tint)
+        {
+            SpriteRenderer stack = AddSprite(parent, "Haystack", Haystack());
+            stack.transform.localPosition = foot;
+            stack.transform.localScale = new Vector3(size, size, 1f);
+            stack.color = Painted(tint);
+            stack.gameObject.isStatic = true;
+            return stack;
+        }
+
+        /// <summary>A post and rail fence <paramref name="length"/> metres long (posts stand an eighth of that high).</summary>
+        internal static SpriteRenderer AddFenceRun(Transform parent, Vector3 foot, float length, Color tint)
+        {
+            SpriteRenderer fence = AddSprite(parent, "FenceRun", FenceRun());
+            fence.transform.localPosition = foot;
+            fence.transform.localScale = new Vector3(length, length, 1f);
+            fence.color = Painted(tint);
+            fence.gameObject.isStatic = true;
+            return fence;
+        }
+
         /// <summary>
         /// A long strip of distant woodland in silhouette, pivot at its bottom centre: rounded crowns of different
         /// heights with the odd taller tree and a few lighter tops. For ridges far away, tinted toward the haze.
