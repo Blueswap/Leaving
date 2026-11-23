@@ -217,7 +217,7 @@ namespace Leaving.EditorTools
             for (int i = 0; i < 34; i++)
             {
                 float z = Next(9f, 46f), x = Next(-60f, 70f);
-                float y = ValleyHeight(z);
+                float y = ValleyHeight(x, z);
                 Color colour = autumn[random.Next(autumn.Length)];
                 if (i % 3 == 0)
                 {
@@ -232,7 +232,6 @@ namespace Leaving.EditorTools
             // Hedgerows across the near fields, broken by gates and gaps.
             foreach (float z in new[] { 78f, 118f, 158f })
             {
-                float y = ValleyHeight(z);
                 float t = Mathf.InverseLerp(60f, 450f, z) * 0.5f;
                 // Neighbouring hedges overlap; at one depth their draw order would be arbitrary and flicker.
                 int hedge = 0;
@@ -243,7 +242,7 @@ namespace Leaving.EditorTools
                     if (Mathf.Abs(x - RiverX(z)) < RiverWidth(z) * 0.5f + 2f)
                         continue;
                     Color colour = Color.Lerp(autumn[random.Next(autumn.Length)] * 0.85f, Haze, t);
-                    PaintKit.AddBush(depth, "Hedge", new Vector3(x, y, z + hedge++ % 5 * 0.08f), Next(4f, 6.5f), Next(2.5f, 4.5f), colour, (int)x);
+                    PaintKit.AddBush(depth, "Hedge", new Vector3(x, ValleyHeight(x, z), z + hedge++ % 5 * 0.08f), Next(4f, 6.5f), Next(2.5f, 4.5f), colour, (int)x);
                 }
             }
 
@@ -352,7 +351,7 @@ namespace Leaving.EditorTools
         {
             var house = new GameObject("House");
             house.transform.SetParent(backdrop);
-            house.transform.SetPositionAndRotation(new Vector3(HouseX, ValleyHeight(HouseZ), HouseZ), Quaternion.Euler(0f, -18f, 0f));
+            house.transform.SetPositionAndRotation(new Vector3(HouseX, ValleyHeight(HouseX, HouseZ), HouseZ), Quaternion.Euler(0f, -18f, 0f));
 
             Material wall = EnsureMaterial("HouseWall", new Color(0.88f, 0.80f, 0.66f));
             Material roof = EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f));
@@ -402,7 +401,7 @@ namespace Leaving.EditorTools
                 // Farther woods are paler and closer to the colour of the haze.
                 float distance = Mathf.InverseLerp(186f, 440f, z) * 0.45f;
                 Color colour = Color.Lerp(PaintKit.BaseColour(foliage[random.Next(foliage.Length)]), Haze, distance);
-                AddTree(forest.transform, "Tree", new Vector3(x, ValleyHeight(z), z), width, height, colour, Color.Lerp(TreeBark, Haze, distance));
+                AddTree(forest.transform, "Tree", new Vector3(x, ValleyHeight(x, z), z), width, height, colour, Color.Lerp(TreeBark, Haze, distance));
                 placed++;
             }
         }
@@ -450,9 +449,14 @@ namespace Leaving.EditorTools
             return spot;
         }
 
-        // Valley floor seen from the hill: it drops away behind the hilltop, runs flat,
-        // then rises gently towards the distant hills so the far side faces the camera.
-        static float ValleyHeight(float z)
+        /// <summary>
+        /// The valley floor seen from the hill: it drops away behind the hilltop, runs flat, then rises gently towards
+        /// the distant hills so the far side faces the camera. Beyond the near fields it also rolls, so the patchwork
+        /// of fields lies over swells instead of a billiard table.
+        /// </summary>
+        internal static float ValleyHeight(float x, float z) => ValleyBase(z) + ValleyRoll(x, z);
+
+        static float ValleyBase(float z)
         {
             if (z < 60f)
                 return Mathf.Lerp(-2f, -16f, Mathf.InverseLerp(HillFarZ, 60f, z));
@@ -461,37 +465,75 @@ namespace Leaving.EditorTools
             return Mathf.Lerp(-16f, 0f, Mathf.InverseLerp(110f, 430f, z));
         }
 
+        /// <summary>
+        /// The swells: two octaves of noise at fixed seeds. None on the near slope (the hilltop silhouette and the
+        /// walkable view stay as they were), growing to four metres by z = 140. Faded to nothing beside the river
+        /// (its banks must be level with the water) and across the clearing round the house (the house is flat-footed).
+        /// </summary>
+        static float ValleyRoll(float x, float z)
+        {
+            float amplitude = 4f * Ramp(70f, 140f, z);
+            if (amplitude <= 0f)
+                return 0f;
+
+            float bank = Mathf.Abs(x - RiverX(z)) - (RiverWidth(z) * 0.5f + 12f);
+            float clearing = Mathf.Max(Mathf.Abs(x - HouseX) - 30f, Mathf.Abs(z - HouseZ) - 28f);
+            float fade = Ramp(0f, 20f, bank) * Ramp(0f, 20f, clearing);
+            if (fade <= 0f)
+                return 0f;
+
+            float u = (x + ValleyHalfWidth) / (2f * ValleyHalfWidth), v = z / ValleyEndZ;
+            float broad = Noise(u, v, 26, 11, 31) - 0.5f;
+            float fine = Noise(u, v, 45, 20, 83) - 0.5f;
+            return amplitude * fade * (broad * 1.5f + fine * 0.5f);
+        }
+
+        const float ValleyHalfWidth = 900f, ValleyEndZ = 640f;
+
         // The river winds from the distant hills on the right towards the near left, widening as it comes.
         static float RiverX(float z) =>
             Mathf.Lerp(-170f, 130f, Mathf.InverseLerp(170f, 430f, z)) + 34f * Mathf.Sin(z * 0.035f);
 
         static float RiverWidth(float z) => Mathf.Lerp(30f, 9f, Mathf.InverseLerp(170f, 430f, z));
 
+        /// <summary>
+        /// The valley as a grid, 8 m across and 4 m deep, with the heights from <see cref="ValleyHeight"/>. The near
+        /// slope is two rows (its profile is a straight line from the hill's far edge to z = 60); the rolling part
+        /// starts at 60 so its rows land on whole steps.
+        /// </summary>
         static Mesh EnsureValleyMesh()
         {
-            string path = $"{Root}/Art/Environments/Valley_Greybox.asset";
+            string path = $"{Root}/Art/Environments/Valley_Rolling.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (mesh != null)
                 return mesh;
 
-            float[] stations = { HillFarZ, 60f, 110f, 430f, 640f };
-            const float halfWidth = 900f;
-            var vertices = new Vector3[stations.Length * 2];
-            var triangles = new int[(stations.Length - 1) * 6];
-            for (int i = 0; i < stations.Length; i++)
+            const float stepX = 8f, stepZ = 4f, startRollZ = 60f;
+            int columns = Mathf.RoundToInt(2f * ValleyHalfWidth / stepX) + 1;
+            int rows = 1 + Mathf.RoundToInt((ValleyEndZ - startRollZ) / stepZ) + 1;
+            var vertices = new Vector3[columns * rows];
+            for (int row = 0; row < rows; row++)
             {
-                float y = ValleyHeight(stations[i]);
-                vertices[i * 2] = new Vector3(-halfWidth, y, stations[i]);
-                vertices[i * 2 + 1] = new Vector3(halfWidth, y, stations[i]);
+                float z = row == 0 ? HillFarZ : startRollZ + (row - 1) * stepZ;
+                for (int column = 0; column < columns; column++)
+                {
+                    float x = -ValleyHalfWidth + column * stepX;
+                    vertices[row * columns + column] = new Vector3(x, ValleyHeight(x, z), z);
+                }
             }
-            for (int i = 0; i < stations.Length - 1; i++)
-            {
-                int a = i * 2, b = a + 1, c = a + 2, d = a + 3, t = i * 6;
-                triangles[t] = a; triangles[t + 1] = c; triangles[t + 2] = b;
-                triangles[t + 3] = b; triangles[t + 4] = c; triangles[t + 5] = d;
-            }
+            var triangles = new int[(rows - 1) * (columns - 1) * 6];
+            int t = 0;
+            for (int row = 0; row < rows - 1; row++)
+                for (int column = 0; column < columns - 1; column++)
+                {
+                    int a = row * columns + column, b = a + 1, c = a + columns, d = c + 1;
+                    triangles[t++] = a; triangles[t++] = c; triangles[t++] = b;
+                    triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
+                }
 
-            mesh = new Mesh { name = "Valley_Greybox", vertices = vertices, triangles = triangles };
+            mesh = new Mesh { name = "Valley_Rolling", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             AssetDatabase.CreateAsset(mesh, path);
@@ -512,7 +554,7 @@ namespace Leaving.EditorTools
             for (int i = 0; i < stations; i++)
             {
                 float z = startZ + i * step;
-                float y = ValleyHeight(z) + 0.5f;
+                float y = ValleyHeight(RiverX(z), z) + 0.5f;
                 float half = RiverWidth(z) * 0.5f;
                 vertices[i * 2] = new Vector3(RiverX(z) - half, y, z);
                 vertices[i * 2 + 1] = new Vector3(RiverX(z) + half, y, z);
