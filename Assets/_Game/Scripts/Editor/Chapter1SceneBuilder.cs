@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
@@ -246,6 +247,8 @@ namespace Leaving.EditorTools
                 }
             }
 
+            ScatterFieldProps(backdrop, depth);
+
             // Woods along the crests of the far hills, pale with distance.
             Color hillWoods = Color.Lerp(new Color(0.46f, 0.33f, 0.32f), Haze, 0.45f);
             foreach (Vector4 hill in new[]
@@ -292,6 +295,42 @@ namespace Leaving.EditorTools
             }
 
             AddFallingLeaves(depth);
+        }
+
+        /// <summary>
+        /// Wheat, sheaves, bales, haystacks and fences over the fields from z 70 to 330. Kept off the river and its
+        /// banks, out of the clearing round the house, clear of the hedgerows (a prop half inside a hedge reads as a
+        /// mistake) and of the forest's trunks, and out of the parts of the valley the hill cameras never see.
+        /// </summary>
+        static void ScatterFieldProps(Transform backdrop, Transform depth)
+        {
+            var trunks = new List<Vector2>();
+            Transform forest = backdrop.Find("Forest");
+            if (forest != null)
+                foreach (Transform child in forest)
+                    if (child.name == "TreeTrunk")
+                        trunks.Add(new Vector2(child.localPosition.x, child.localPosition.z));
+
+            bool Blocked(float x, float z)
+            {
+                if (Mathf.Abs(x - RiverX(z)) < RiverWidth(z) * 0.5f + 8f)
+                    return true;
+                if (Mathf.Abs(x - HouseX) < 30f && Mathf.Abs(z - HouseZ) < 28f)
+                    return true;
+                // The hedgerows stand at these depths, spread over a third of a metre.
+                foreach (float hedge in new[] { 78f, 118f, 158f })
+                    if (Mathf.Abs(z - hedge - 0.16f) < 1.6f)
+                        return true;
+                // Outside the widest view from the hill (the cameras range over x -14 to 14, looking along z).
+                if (Mathf.Abs(x) > 50f + 0.8f * z)
+                    return true;
+                foreach (Vector2 trunk in trunks)
+                    if (Mathf.Abs(x - trunk.x) < 3f && Mathf.Abs(z - trunk.y) < 3f)
+                        return true;
+                return false;
+            }
+
+            FieldKit.Scatter(depth, 23, Rect.MinMaxRect(-320f, 70f, 320f, 330f), ValleyHeight, Blocked, Haze);
         }
 
         /// <summary>Maple leaves coming loose from the tree and drifting down past it, a few at a time.</summary>

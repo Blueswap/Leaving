@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using static Leaving.EditorTools.SceneKit;
@@ -23,7 +25,7 @@ namespace Leaving.EditorTools
 
         struct Field
         {
-            public int Row, Column;
+            public int Row, Column, Columns;
             public float ColumnU, RowV;
             public bool Hedge;
         }
@@ -36,6 +38,7 @@ namespace Leaving.EditorTools
             field.RowV = v * FieldRows - field.Row;
             int columns = 3 + (int)(Hash(field.Row, 0, FieldRows, 1, 640) * 3f);
             float shifted = Mathf.Repeat(u + Hash(field.Row, 0, FieldRows, 1, 641), 1f);
+            field.Columns = columns;
             field.Column = Mathf.FloorToInt(shifted * columns);
             field.ColumnU = shifted * columns - field.Column;
             field.Hedge = field.RowV < 0.035f || field.ColumnU < 0.02f;
@@ -135,6 +138,173 @@ namespace Leaving.EditorTools
             colour *= wash;
             colour.a = 1f;
             return colour;
+        }
+
+        // ---------------------------------------------------------------- props standing in the fields
+
+        /// <summary>Depth of one field row in world metres (five rows per texture repeat).</summary>
+        const float RowDepth = 1f / (FieldRows * WorldScale);
+        /// <summary>The hedge line across the near edge of every field row, in metres (RowV below 0.035).</summary>
+        const float HedgeDepth = 0.035f * RowDepth;
+        /// <summary>
+        /// Props are given depths on a grid this fine. Sprites are sorted by depth, and two overlapping sprites at
+        /// the same depth draw in an arbitrary order that flickers; one free slot per prop keeps every depth distinct
+        /// while moving no prop more than a few millimetres.
+        /// </summary>
+        const float DepthSlot = 0.004f;
+
+        static readonly Color Wheat = new Color(0.93f, 0.74f, 0.32f);
+        static readonly Color Straw = new Color(0.94f, 0.82f, 0.54f);
+        static readonly Color BaleStraw = new Color(0.86f, 0.73f, 0.45f);
+        static readonly Color OldStraw = new Color(0.78f, 0.64f, 0.40f);
+        static readonly Color Weathered = new Color(0.56f, 0.46f, 0.37f);
+
+        /// <summary>
+        /// Stands painted props in the fields inside <paramref name="xz"/>, read from the same layout the texture is
+        /// painted from: standing wheat along the near edges of ripe-wheat fields, stooks of sheaves in rows across
+        /// stubble with a few round bales and the odd haystack, and post and rail fences along some hedge lines.
+        /// Nearer props are sharper and come closer together; farther ones are drawn a little larger than true (so they
+        /// still read from the hill), sparser, and paler toward <paramref name="haze"/>, as the forest is.
+        /// Each prop's name carries the kind of ground it stands on (<c>Sheaf_Stubble</c>), so tests reading the built
+        /// scene can check the match. <paramref name="blocked"/> keeps props out of places such as the river.
+        /// </summary>
+        internal static void Scatter(Transform parent, int seed, Rect xz, Func<float, float, float> height, Func<float, float, bool> blocked, Color haze)
+        {
+            var fields = new GameObject("Fields").transform;
+            fields.SetParent(parent, false);
+            var random = new System.Random(seed);
+            float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+
+            // Depths already taken by painted sprites nearby (hedges, trees), in the props' own space.
+            var taken = new HashSet<int>();
+            foreach (SpriteRenderer existing in parent.root.GetComponentsInChildren<SpriteRenderer>(true))
+                taken.Add(Mathf.RoundToInt(fields.InverseTransformPoint(existing.transform.position).z / DepthSlot));
+
+            // Farther props are drawn a little larger than life: at the far end of the valley they would otherwise be
+            // a couple of pixels and read as noise in the texture.
+            float Scale(float z) => 1f + 0.9f * Mathf.InverseLerp(70f, 330f, z);
+            Color Tint(Color colour, float z) => Color.Lerp(colour, haze, Mathf.InverseLerp(186f, 440f, z) * 0.45f);
+
+            // The foot of a sprite on rolling ground: down to the lowest ground under its width so no daylight shows
+            // under the downhill side, but never sunk far below its centre.
+            Vector3 Foot(float x, float z, float halfWidth)
+            {
+                float centre = height(x, z);
+                float lowest = Mathf.Min(centre, Mathf.Min(height(x - halfWidth, z), height(x + halfWidth, z)));
+                int slot = Mathf.RoundToInt(z / DepthSlot);
+                while (!taken.Add(slot))
+                    slot++;
+                return new Vector3(x, Mathf.Max(lowest, centre - 0.2f), slot * DepthSlot);
+            }
+
+            bool Free(float x, float z, float halfWidth) =>
+                z >= xz.yMin && z <= xz.yMax && x - halfWidth >= xz.xMin && x + halfWidth <= xz.xMax &&
+                !blocked(x - halfWidth, z) && !blocked(x, z) && !blocked(x + halfWidth, z);
+
+            FieldKind KindUnder(float x, float z)
+            {
+                Vector2 uv = WorldToUv(x, z);
+                return KindAt(uv.x, uv.y);
+            }
+
+            void Name(SpriteRenderer sprite, string prop, FieldKind kind) => sprite.name = $"{prop}_{kind}";
+
+            int stubbleFields = 0;
+            for (int row = Mathf.FloorToInt(xz.yMin / RowDepth); row * RowDepth < xz.yMax; row++)
+            {
+                float z0 = row * RowDepth, z1 = z0 + RowDepth, middle = z0 + RowDepth * 0.5f;
+                float x = xz.xMin;
+                while (x < xz.xMax)
+                {
+                    Field here = Locate(x * WorldScale, middle * WorldScale);
+                    float width = 1f / (here.Columns * WorldScale);
+                    float x0 = x - here.ColumnU * width, x1 = x0 + width;
+                    x = x1 + 0.01f;
+                    Field field = Locate((x0 + x1) * 0.5f * WorldScale, middle * WorldScale);
+                    FieldKind kind = KindOf(field);
+                    // The field proper, inside the hedges on its near and left edges.
+                    float left = x0 + 0.02f * width, near = z0 + HedgeDepth;
+                    float scale = Scale(middle);
+
+                    // Fences along one hedge line in five, on the near edge of the field, in the nearer valley.
+                    if (z0 < 200f && random.Next(5) == 0)
+                    {
+                        float length = 8f * scale;
+                        for (float fx = left + length * 0.5f; fx + length * 0.5f < x1; fx += length)
+                        {
+                            float fz = z0 + HedgeDepth * 0.5f;
+                            if (!Free(fx, fz, length * 0.5f))
+                                continue;
+                            Name(PaintKit.AddFenceRun(fields, Foot(fx, fz, length * 0.5f), length, Tint(Weathered, fz)), "Fence", KindUnder(fx, fz));
+                        }
+                    }
+
+                    if (kind == FieldKind.RipeWheat && z0 < 160f)
+                    {
+                        // The front of the standing crop, facing the hill, in overlapping strips.
+                        float bandWidth = 6f * scale, bandHeight = 1.1f * scale;
+                        float bz = near + 0.4f;
+                        for (float bx = left + bandWidth * 0.5f; bx + bandWidth * 0.5f < x1; bx += bandWidth * 0.9f)
+                        {
+                            if (!Free(bx, bz, bandWidth * 0.5f) || KindUnder(bx, bz) != FieldKind.RipeWheat)
+                                continue;
+                            Name(PaintKit.AddWheatBand(fields, Foot(bx, bz, bandWidth * 0.5f), bandWidth, bandHeight, Tint(Wheat, bz)), "WheatBand", FieldKind.RipeWheat);
+                        }
+                    }
+
+                    if (kind != FieldKind.Stubble)
+                        continue;
+                    stubbleFields++;
+                    bool InField(float px, float pz, float margin) =>
+                        px > left + margin && px < x1 - margin && pz > near + margin && pz < z1 - margin && KindUnder(px, pz) == FieldKind.Stubble;
+
+                    // Stooks in rows across the stubble. RowAngle is the direction across the stripes, so the rows of
+                    // stooks run at right angles to it, along the cut lines.
+                    if (z0 < 260f)
+                    {
+                        float angle = RowAngle(field);
+                        var across = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                        var along = new Vector2(-across.y, across.x);
+                        var centre = new Vector2((left + x1) * 0.5f, (near + z1) * 0.5f);
+                        float reach = 0.5f * Mathf.Sqrt(width * width + RowDepth * RowDepth);
+                        float rowGap = 8f * scale, spacing = 5f * scale;
+                        for (float a = -reach; a <= reach; a += rowGap)
+                        for (float b = -reach; b <= reach; b += spacing)
+                        {
+                            Vector2 p = centre + across * a + along * b + new Vector2(Next(-0.8f, 0.8f), Next(-0.8f, 0.8f));
+                            float size = 1.6f * scale * Next(0.9f, 1.1f);
+                            if (!InField(p.x, p.y, 2f) || !Free(p.x, p.y, size * 0.5f))
+                                continue;
+                            Name(PaintKit.AddSheaf(fields, Foot(p.x, p.y, size * 0.35f), size, Tint(Straw, p.y)), "Sheaf", FieldKind.Stubble);
+                        }
+                    }
+
+                    // A few round bales left where the baler dropped them.
+                    int bales = 3 + random.Next(4);
+                    for (int i = 0, tries = 0; i < bales && tries < 20; tries++)
+                    {
+                        float bx = Next(left, x1), bz = Next(near, z1), size = 1.25f * scale;
+                        if (!InField(bx, bz, 3f) || !Free(bx, bz, size * 0.5f))
+                            continue;
+                        Name(PaintKit.AddRoundBale(fields, Foot(bx, bz, size * 0.45f), size, Tint(BaleStraw, bz)), "Bale", FieldKind.Stubble);
+                        i++;
+                    }
+
+                    // And one haystack for every four stubble fields. A haystack is big enough to read far off, so it is
+                    // enlarged with distance only a little; fully enlarged it towered over the trees.
+                    if (stubbleFields % 4 == 1)
+                    {
+                        for (int tries = 0; tries < 20; tries++)
+                        {
+                            float hx = Next(left, x1), hz = Next(near, z1), size = 4.2f * Mathf.Lerp(1f, scale, 0.4f);
+                            if (!InField(hx, hz, 5f) || !Free(hx, hz, size * 0.5f))
+                                continue;
+                            Name(PaintKit.AddHaystack(fields, Foot(hx, hz, size * 0.45f), size, Tint(OldStraw, hz)), "Haystack", FieldKind.Stubble);
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
