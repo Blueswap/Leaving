@@ -207,7 +207,13 @@ namespace Leaving.EditorTools
                 return KindAt(uv.x, uv.y);
             }
 
-            void Name(SpriteRenderer sprite, string prop, FieldKind kind) => sprite.name = $"{prop}_{kind}";
+            // Named by the ground actually under the placed prop, read back from where it ended up, so a test that
+            // checks the suffix checks the placement and not merely what the scatter meant to do.
+            void Name(SpriteRenderer sprite, string prop)
+            {
+                Vector3 at = sprite.transform.localPosition;
+                sprite.name = $"{prop}_{KindUnder(at.x, at.z)}";
+            }
 
             int stubbleFields = 0;
             for (int row = Mathf.FloorToInt(xz.yMin / RowDepth); row * RowDepth < xz.yMax; row++)
@@ -235,7 +241,7 @@ namespace Leaving.EditorTools
                             float fz = z0 + HedgeDepth * 0.5f;
                             if (!Free(fx, fz, length * 0.5f))
                                 continue;
-                            Name(PaintKit.AddFenceRun(fields, Foot(fx, fz, length * 0.5f), length, Tint(Weathered, fz)), "Fence", KindUnder(fx, fz));
+                            Name(PaintKit.AddFenceRun(fields, Foot(fx, fz, length * 0.5f), length, Tint(Weathered, fz)), "Fence");
                         }
                     }
 
@@ -248,7 +254,7 @@ namespace Leaving.EditorTools
                         {
                             if (!Free(bx, bz, bandWidth * 0.5f) || KindUnder(bx, bz) != FieldKind.RipeWheat)
                                 continue;
-                            Name(PaintKit.AddWheatBand(fields, Foot(bx, bz, bandWidth * 0.5f), bandWidth, bandHeight, Tint(Wheat, bz)), "WheatBand", FieldKind.RipeWheat);
+                            Name(PaintKit.AddWheatBand(fields, Foot(bx, bz, bandWidth * 0.5f), bandWidth, bandHeight, Tint(Wheat, bz)), "WheatBand");
                         }
                     }
 
@@ -275,7 +281,7 @@ namespace Leaving.EditorTools
                             float size = 1.6f * scale * Next(0.9f, 1.1f);
                             if (!InField(p.x, p.y, 2f) || !Free(p.x, p.y, size * 0.5f))
                                 continue;
-                            Name(PaintKit.AddSheaf(fields, Foot(p.x, p.y, size * 0.35f), size, Tint(Straw, p.y)), "Sheaf", FieldKind.Stubble);
+                            Name(PaintKit.AddSheaf(fields, Foot(p.x, p.y, size * 0.35f), size, Tint(Straw, p.y)), "Sheaf");
                         }
                     }
 
@@ -283,10 +289,10 @@ namespace Leaving.EditorTools
                     int bales = 3 + random.Next(4);
                     for (int i = 0, tries = 0; i < bales && tries < 20; tries++)
                     {
-                        float bx = Next(left, x1), bz = Next(near, z1), size = 1.25f * scale;
+                        float bx = Next(left, x1), bz = Next(near, z1), size = 1.5f * scale;
                         if (!InField(bx, bz, 3f) || !Free(bx, bz, size * 0.5f))
                             continue;
-                        Name(PaintKit.AddRoundBale(fields, Foot(bx, bz, size * 0.45f), size, Tint(BaleStraw, bz)), "Bale", FieldKind.Stubble);
+                        Name(PaintKit.AddRoundBale(fields, Foot(bx, bz, size * 0.45f), size, Tint(BaleStraw, bz)), "Bale");
                         i++;
                     }
 
@@ -299,7 +305,7 @@ namespace Leaving.EditorTools
                             float hx = Next(left, x1), hz = Next(near, z1), size = 4.2f * Mathf.Lerp(1f, scale, 0.4f);
                             if (!InField(hx, hz, 5f) || !Free(hx, hz, size * 0.5f))
                                 continue;
-                            Name(PaintKit.AddHaystack(fields, Foot(hx, hz, size * 0.45f), size, Tint(OldStraw, hz)), "Haystack", FieldKind.Stubble);
+                            Name(PaintKit.AddHaystack(fields, Foot(hx, hz, size * 0.45f), size, Tint(OldStraw, hz)), "Haystack");
                             break;
                         }
                     }

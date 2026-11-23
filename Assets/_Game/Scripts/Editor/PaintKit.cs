@@ -699,31 +699,59 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
-        /// A round bale seen side-on, 256 square, pivot at the bottom centre with the roll touching the bottom row: a
-        /// disc of wound straw whose spiral reads as dark rings, a dark rim, lit from the upper left in flat bands
-        /// with a shaded lower right. Near white, so a straw tint colours it.
+        /// A round bale lying on its curved side, seen mostly side-on, 320 by 256 pixels (one unit wide, 0.8 high),
+        /// pivot at the bottom centre with the roll resting on the bottom row. Its body is a wide rounded block of
+        /// straw with streaks running along it and two bands of twine round it, lit from above in flat values with a
+        /// dark underside where it sits on the stubble. The spiral end shows only as a narrow foreshortened ellipse at
+        /// the right. An earlier version faced its spiral end at the hill and, from there, read as a dart target
+        /// floating over the field. Near white, so a straw tint colours it.
         /// </summary>
-        static Sprite RoundBale() => EnsureSprite("Background/RoundBale", 256, 256, 256f, (u, v) =>
+        static Sprite RoundBale() => EnsureSprite("Background/RoundBale", 320, 256, 320f, (u, v) =>
         {
-            Vector2 d = new Vector2(u - 0.5f, v - 0.46f);
-            float radius = d.magnitude;
-            const float outer = 0.46f;
-            if (radius > outer)
+            float x = u * 320f, y = v * 256f;
+            // The roll: axis across the sprite, radius 127 px so it touches the bottom row; both ends are ellipses
+            // 40 px across, the far one hidden behind the body.
+            const float radius = 127f, centreY = 127.5f, endHalfWidth = 20f, left = 30f, right = 290f, rim = 4f;
+            float dy = y - centreY;
+            if (Mathf.Abs(dy) > radius)
                 return Color.clear;
-            if (radius > outer - 0.035f)
+            float across = Mathf.Sqrt(1f - (dy / radius) * (dy / radius));
+            // Where the silhouette ends at this height: the far end bulges left, the near end right.
+            float leftEdge = left - endHalfWidth * across, rightEdge = right + endHalfWidth * across;
+            if (x < leftEdge || x > rightEdge)
+                return Color.clear;
+            bool outline = Mathf.Abs(dy) > radius - rim || x < leftEdge + rim || x > rightEdge - rim;
+
+            // The near end face: a narrow ellipse with a few rings of the wound straw.
+            float faceX = (x - right) / endHalfWidth, faceY = dy / radius;
+            float face = Mathf.Sqrt(faceX * faceX + faceY * faceY);
+            if (face < 1f && !outline)
+            {
+                if (face > 0.88f)
+                    return new Color(0.3f, 0.27f, 0.22f, 1f);
+                float ring = face * 4.5f - Mathf.Floor(face * 4.5f);
+                float end = dy > radius * 0.2f ? 0.8f : 0.68f;
+                if (ring < 0.18f)
+                    end *= 0.7f;
+                return new Color(end, end, end * 0.93f, 1f);
+            }
+            if (outline)
                 return new Color(0.28f, 0.25f, 0.2f, 1f);
-            float angle = Mathf.Atan2(d.y, d.x) / (Mathf.PI * 2f);
-            float spiral = radius * 11f - angle;
-            float ring = spiral - Mathf.Floor(spiral);
-            Vector2 toLight = new Vector2(-0.7f, 0.7f);
-            float lighting = Vector2.Dot(d.normalized, toLight) * (radius / outer);
-            float value = lighting > 0.35f ? 1f : lighting > -0.3f ? 0.84f : 0.66f;
-            if (ring < 0.14f)
-                value *= 0.55f;
-            else if (ring > 0.86f)
-                value *= 0.8f;
-            if (radius < 0.035f)
-                value = 0.45f;
+
+            // The body: lit along the top, mid on the side, shaded below, darkest where it sits on the ground.
+            float t = dy / radius;
+            float value = t > 0.45f ? 1f : t > -0.3f ? 0.84f : t > -0.82f ? 0.66f : 0.5f;
+            // Straw streaks along the roll.
+            float streak = FieldNoise(Mathf.FloorToInt(y / 5f), Mathf.FloorToInt(x / 37f), 61);
+            if (streak > 0.72f)
+                value *= 0.86f;
+            // Two bands of twine round the roll; each curves with the cylinder like the end does.
+            foreach (float band in new[] { 0.36f, 0.64f })
+            {
+                float bandX = Mathf.Lerp(left, right, band) + endHalfWidth * 0.5f * across;
+                if (Mathf.Abs(x - bandX) < 2.5f)
+                    value *= 0.62f;
+            }
             return new Color(value, value, value * 0.93f, 1f);
         });
 
@@ -805,7 +833,7 @@ namespace Leaving.EditorTools
             return sheaf;
         }
 
-        /// <summary>A round bale on its side, <paramref name="size"/> metres across the sprite square.</summary>
+        /// <summary>A round bale lying on its side, <paramref name="size"/> metres long; it stands 0.8 of that high.</summary>
         internal static SpriteRenderer AddRoundBale(Transform parent, Vector3 foot, float size, Color tint)
         {
             SpriteRenderer bale = AddSprite(parent, "RoundBale", RoundBale());
