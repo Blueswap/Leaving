@@ -22,6 +22,17 @@ namespace Leaving.EditorTools
             SceneLight = new Color(Mathf.Clamp01(mix.r), Mathf.Clamp01(mix.g), Mathf.Clamp01(mix.b), 1f);
         }
 
+        /// <summary>
+        /// A painted thing's tint under the chapter's light, always opaque. Callers darken a colour with
+        /// <c>colour * 0.8f</c>, which scales alpha too and left canopies, hedges and grass see-through.
+        /// </summary>
+        static Color Painted(Color colour)
+        {
+            colour *= SceneLight;
+            colour.a = 1f;
+            return colour;
+        }
+
         // ---------------------------------------------------------------- foliage
 
         const int CanopyVariants = 6;
@@ -187,13 +198,23 @@ namespace Leaving.EditorTools
             static Color Grey(float value) => new Color(Mathf.Min(value, 1f), Mathf.Min(value, 1f), Mathf.Min(value * 0.98f, 1f), 1f);
         }
 
+        /// <summary>
+        /// A bush or hedge standing on the ground at the given foot. The canopy shapes' leaves start 12 to 19 percent
+        /// of the way up, so the shape is sunk by that much; placed by its centre, a bush hovers with daylight under it.
+        /// </summary>
+        internal static SpriteRenderer AddBush(Transform parent, string name, Vector3 foot, float width, float height, Color colour, int variant) =>
+            AddCanopy(parent, name, foot + Vector3.up * height * (0.5f - LeafStart), width, height, colour, variant);
+
+        /// <summary>How far up a canopy shape its leaves begin, as a fraction of its height (the highest of the six).</summary>
+        internal const float LeafStart = 0.19f;
+
         /// <summary>A painted canopy, its centre at the given position, tinted by colour and the chapter's light.</summary>
         internal static SpriteRenderer AddCanopy(Transform parent, string name, Vector3 centre, float width, float height, Color colour, int variant)
         {
             SpriteRenderer canopy = AddSprite(parent, name, Canopy(variant));
             canopy.transform.localPosition = centre - Vector3.up * height * 0.5f;
             canopy.transform.localScale = new Vector3(width, height, 1f);
-            canopy.color = colour * SceneLight;
+            canopy.color = Painted(colour);
             canopy.gameObject.isStatic = true;
             return canopy;
         }
@@ -275,7 +296,7 @@ namespace Leaving.EditorTools
             SpriteRenderer trunk = AddSprite(parent, name, Trunk());
             trunk.transform.localPosition = foot;
             trunk.transform.localScale = new Vector3(width / 2f, height / 4f, 1f);
-            trunk.color = bark * SceneLight;
+            trunk.color = Painted(bark);
             trunk.gameObject.isStatic = true;
             return trunk;
         }
@@ -318,7 +339,7 @@ namespace Leaving.EditorTools
             SpriteRenderer limb = AddSprite(parent, name, Limb());
             limb.transform.localPosition = basePosition;
             limb.transform.localScale = new Vector3((left ? -1f : 1f) * width / 3f, height / 2f, 1f);
-            limb.color = bark * SceneLight;
+            limb.color = Painted(bark);
             limb.gameObject.isStatic = true;
             return limb;
         }
@@ -448,7 +469,7 @@ namespace Leaving.EditorTools
             SpriteRenderer pile = AddSprite(parent, name, LeafPile(variant));
             pile.transform.localPosition = foot;
             pile.transform.localScale = new Vector3(width / 2f, width / 2f, 1f);
-            pile.color = tint * SceneLight;
+            pile.color = Painted(tint);
             pile.gameObject.isStatic = true;
             return pile;
         }
@@ -476,12 +497,80 @@ namespace Leaving.EditorTools
             return Color.clear;
         });
 
+        /// <summary>
+        /// A child's bicycle side-on, pivot at the bottom centre, two units wide at scale one: spoked wheels with dark
+        /// tyres, a blue diamond frame, a grey fork, a brown saddle and upturned bars. Painted in its own colours.
+        /// </summary>
+        internal static Sprite Bicycle() => EnsureSprite("Background/Bicycle", 512, 320, 256f, (u, v) =>
+        {
+            // Work in units: the canvas is 2 wide and 1.25 high.
+            var p = new Vector2(u * 2f, v * 1.25f);
+            float Segment(Vector2 a, Vector2 b)
+            {
+                Vector2 ab = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                return Vector2.Distance(p, a + ab * t);
+            }
+
+            Color tyre = new Color(0.16f, 0.15f, 0.16f), spoke = new Color(0.72f, 0.72f, 0.74f);
+            Color blue = new Color(0.26f, 0.42f, 0.62f), metal = new Color(0.58f, 0.58f, 0.6f), leather = new Color(0.36f, 0.22f, 0.16f);
+            Vector2 rear = new Vector2(0.5f, 0.36f), front = new Vector2(1.5f, 0.36f);
+            Vector2 crank = new Vector2(0.95f, 0.38f), seat = new Vector2(0.8f, 0.8f), head = new Vector2(1.32f, 0.8f), headLow = new Vector2(1.36f, 0.66f);
+
+            // Nearest things first: saddle, bars, frame, fork, chainring, then the wheels behind them.
+            if (Segment(new Vector2(0.68f, 0.88f), new Vector2(0.9f, 0.87f)) < 0.035f)
+                return leather;
+            if (Segment(new Vector2(1.24f, 0.93f), new Vector2(1.42f, 0.9f)) < 0.022f || Segment(head, new Vector2(1.31f, 0.92f)) < 0.018f
+                || Segment(seat, new Vector2(0.79f, 0.87f)) < 0.016f)
+                return metal * 0.8f;
+            float frame = Mathf.Min(Mathf.Min(Segment(seat, crank), Segment(seat, head)), Mathf.Min(Segment(headLow, crank), Segment(head, headLow)));
+            frame = Mathf.Min(frame, Mathf.Min(Segment(rear, crank), Segment(rear, seat)));
+            if (frame < 0.026f)
+                return frame < 0.012f ? blue * 1.12f : blue;
+            if (Segment(headLow, front) < 0.018f)
+                return metal;
+            float toCrank = Vector2.Distance(p, crank);
+            if (toCrank < 0.085f && toCrank > 0.06f || toCrank < 0.025f)
+                return metal * 0.7f;
+
+            foreach (Vector2 hub in new[] { rear, front })
+            {
+                Vector2 d = p - hub;
+                float r = d.magnitude;
+                if (r > 0.3f && r < 0.345f)
+                    return tyre;
+                if (r > 0.285f && r <= 0.3f)
+                    return metal;
+                if (r < 0.03f)
+                    return metal * 0.7f;
+                if (r < 0.285f)
+                {
+                    // Twelve spokes.
+                    float angle = Mathf.Atan2(d.y, d.x) / (Mathf.PI * 2f) * 12f;
+                    if (Mathf.Abs(angle - Mathf.Round(angle)) * (Mathf.PI * 2f / 12f) * r < 0.005f)
+                        return spoke;
+                }
+            }
+            return Color.clear;
+        });
+
+        /// <summary>The bicycle standing side-on with its wheels on the ground at the given point.</summary>
+        internal static SpriteRenderer AddBicycle(Transform parent, string name, Vector3 foot, float scale, bool flip)
+        {
+            SpriteRenderer bicycle = AddSprite(parent, name, Bicycle());
+            bicycle.transform.localPosition = foot;
+            bicycle.transform.localScale = new Vector3(flip ? -scale : scale, scale, 1f);
+            bicycle.color = Painted(Color.white);
+            bicycle.gameObject.isStatic = true;
+            return bicycle;
+        }
+
         internal static SpriteRenderer AddGrassTuft(Transform parent, Vector3 foot, float size, Color colour, bool flip)
         {
             SpriteRenderer tuft = AddSprite(parent, "GrassTuft", GrassTuft());
             tuft.transform.localPosition = foot;
             tuft.transform.localScale = new Vector3(flip ? -size : size, size, 1f);
-            tuft.color = colour * SceneLight;
+            tuft.color = Painted(colour);
             tuft.gameObject.isStatic = true;
             return tuft;
         }

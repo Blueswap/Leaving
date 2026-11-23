@@ -158,16 +158,9 @@ namespace Leaving.EditorTools
                 AddPrimitive(chalk.transform, "Square", PrimitiveType.Cube, new Vector3(-0.75f + i * 0.5f, 0.006f, 0.9f), new Vector3(0.42f, 0.004f, 0.42f), chalkWhite);
 
             GameObject bicycle = AddSpot(area, "Bicycle", 3.2f, 0f, "Look", "Ch3_Bicycle", 0.8f, 1.8f);
-            // Two wheels on edge and a frame, leaning on the fence.
-            foreach (float wheelX in new[] { -0.55f, 0.55f })
-            {
-                GameObject wheel = AddPrimitive(bicycle.transform, "Wheel", PrimitiveType.Cylinder, new Vector3(wheelX, 0.36f, 3f), new Vector3(0.72f, 0.03f, 0.72f), Metal());
-                wheel.transform.localRotation = Quaternion.Euler(78f, 0f, 0f);
-            }
-            AddPrimitive(bicycle.transform, "Frame", PrimitiveType.Cube, new Vector3(0f, 0.62f, 3.08f), new Vector3(1.1f, 0.06f, 0.06f),
-                EnsureMaterial("BicycleBlue", new Color(0.24f, 0.36f, 0.52f)));
-            AddPrimitive(bicycle.transform, "Seat", PrimitiveType.Cube, new Vector3(-0.3f, 0.86f, 3.12f), new Vector3(0.3f, 0.06f, 0.14f), Metal());
-            AddPrimitive(bicycle.transform, "Handlebar", PrimitiveType.Cube, new Vector3(0.5f, 0.92f, 3.12f), new Vector3(0.06f, 0.06f, 0.5f), Metal());
+            // Painted side-on, standing against the fence. (Solid cylinders seen face-on read as two black discs,
+            // and the frame behind them was lost.)
+            PaintKit.AddBicycle(bicycle.transform, "Bicycle", new Vector3(0f, 0f, 3.1f), 0.95f, false);
         }
 
         static Interactable BuildPark(Transform area)

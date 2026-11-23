@@ -269,7 +269,7 @@ namespace Leaving.EditorTools
                     PaintKit.AddCanopy(depth, "SlopeTree", new Vector3(x, y + h * 0.75f, z), h * 0.8f, h * 0.65f, colour, i);
                 }
                 else
-                    PaintKit.AddCanopy(depth, "SlopeBush", new Vector3(x, y + 1f, z), Next(2.5f, 4.5f), Next(1.6f, 2.6f), colour * 0.95f, i);
+                    PaintKit.AddBush(depth, "SlopeBush", new Vector3(x, y, z), Next(2.5f, 4.5f), Next(1.6f, 2.6f), colour * 0.95f, i);
             }
 
             // Hedgerows across the near fields, broken by gates and gaps.
@@ -277,6 +277,8 @@ namespace Leaving.EditorTools
             {
                 float y = ValleyHeight(z);
                 float t = Mathf.InverseLerp(60f, 450f, z) * 0.5f;
+                // Neighbouring hedges overlap; at one depth their draw order would be arbitrary and flicker.
+                int hedge = 0;
                 for (float x = -320f; x < 320f; x += Next(3.5f, 6f))
                 {
                     if (Noise(Mathf.InverseLerp(-320f, 320f, x), z / 450f, 9, 3, 650) < 0.35f)
@@ -284,7 +286,7 @@ namespace Leaving.EditorTools
                     if (Mathf.Abs(x - RiverX(z)) < RiverWidth(z) * 0.5f + 2f)
                         continue;
                     Color colour = Color.Lerp(autumn[random.Next(autumn.Length)] * 0.85f, Haze, t);
-                    PaintKit.AddCanopy(depth, "Hedge", new Vector3(x, y + 1.5f, z), Next(4f, 6.5f), Next(2.5f, 4.5f), colour, (int)x);
+                    PaintKit.AddBush(depth, "Hedge", new Vector3(x, y, z + hedge++ % 5 * 0.08f), Next(4f, 6.5f), Next(2.5f, 4.5f), colour, (int)x);
                 }
             }
 
@@ -441,9 +443,9 @@ namespace Leaving.EditorTools
 
                 float width = Next(6f, 11f), height = Next(7f, 12f);
                 // Farther woods are paler and closer to the colour of the haze.
-                Color colour = Color.Lerp(PaintKit.BaseColour(foliage[random.Next(foliage.Length)]), Haze, Mathf.InverseLerp(186f, 440f, z) * 0.45f);
-                int variant = Mathf.Abs(Mathf.RoundToInt(x * 3.1f + z * 1.7f));
-                PaintKit.AddCanopy(forest.transform, "Tree", new Vector3(x, ValleyHeight(z) + height * 0.5f, z), width * 1.15f, height, colour, variant);
+                float distance = Mathf.InverseLerp(186f, 440f, z) * 0.45f;
+                Color colour = Color.Lerp(PaintKit.BaseColour(foliage[random.Next(foliage.Length)]), Haze, distance);
+                AddTree(forest.transform, "Tree", new Vector3(x, ValleyHeight(z), z), width, height, colour, Color.Lerp(TreeBark, Haze, distance));
                 placed++;
             }
         }

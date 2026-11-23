@@ -380,8 +380,8 @@ namespace Leaving.EditorTools
                 AddPrimitive(set, "BankStone", PrimitiveType.Sphere, new Vector3(Next(-12f, bankEdge - 0.3f), size * 0.12f, Next(1.4f, 4f)),
                     new Vector3(size, size * 0.45f, size * 0.8f), pebbles[random.Next(pebbles.Length)]);
             }
-            PaintKit.AddCanopy(set, "BankBush", new Vector3(-6.5f, 0.45f, 3.4f), 1.6f, 0.9f, new Color(0.50f, 0.48f, 0.22f), 3);
-            PaintKit.AddCanopy(set, "BankBush", new Vector3(-3.4f, 0.35f, 4.2f), 1.1f, 0.7f, new Color(0.78f, 0.42f, 0.16f), 4);
+            PaintKit.AddBush(set, "BankBush", new Vector3(-6.5f, 0f, 3.4f), 1.6f, 0.9f, new Color(0.50f, 0.48f, 0.22f), 3);
+            PaintKit.AddBush(set, "BankBush", new Vector3(-3.4f, 0f, 4.2f), 1.1f, 0.7f, new Color(0.78f, 0.42f, 0.16f), 4);
         }
 
         /// <summary>Moves a group's pivot to a world point without moving any of its children.</summary>
@@ -727,7 +727,7 @@ namespace Leaving.EditorTools
             PaintKit.AddTrunk(tree.transform, "Trunk", new Vector3(0f, -0.15f, 0f), 2.4f, 6.6f, bark);
             // Two limbs carry the side clumps, so a clump that falls (Chapter 5) leaves its limb behind.
             PaintKit.AddLimb(tree.transform, "BranchLeft", new Vector3(-0.1f, 4.1f, 0.05f), 3.8f, 1.4f, true, bark);
-            PaintKit.AddLimb(tree.transform, "BranchRight", new Vector3(0.1f, 4.3f, 0.05f), 3.6f, 1.3f, false, bark);
+            PaintKit.AddLimb(tree.transform, "BranchRight", new Vector3(0.1f, 4.3f, 0.06f), 3.6f, 1.3f, false, bark);
             // Painted clumps, back to front: the darker ones behind, the brighter ones in front.
             Color red = PaintKit.BaseColour(leavesA), orange = PaintKit.BaseColour(leavesB);
             PaintKit.AddCanopy(tree.transform, "Canopy5", new Vector3(1.4f, 7.4f, 0.6f), 4.2f, 3.4f, orange * 0.8f, 4);
@@ -1117,23 +1117,66 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- scenery
 
-        /// <summary>A round tree with no trunk showing, the kind that fills a background.</summary>
-        internal static void AddTree(Transform parent, Vector3 localPosition, float width, float height, Material foliage)
+        /// <summary>A round tree, the kind that fills a background, with its trunk showing below the leaves.</summary>
+        internal static void AddTree(Transform parent, Vector3 localPosition, float width, float height, Material foliage) =>
+            AddTree(parent, "Tree", localPosition, width, height, PaintKit.BaseColour(foliage), TreeBark);
+
+        /// <summary>
+        /// A round tree in a given leaf and bark colour (distant ones tint both toward the haze). Every painted
+        /// background tree goes through here: the canopy's leaves start about a quarter of the way up its shape, so
+        /// without a trunk it floats over the ground. The trunk stands just behind the canopy and reaches up into it.
+        /// </summary>
+        internal static void AddTree(Transform parent, string name, Vector3 localPosition, float width, float height, Color leaves, Color bark)
         {
-            // A painted canopy in the material's colour; which of the shapes it uses follows from where it stands.
+            PaintKit.AddTrunk(parent, name + "Trunk", localPosition + new Vector3(0f, -0.1f, 0.05f), width * 0.34f, height * 0.6f, bark);
+            // Which of the canopy shapes it uses follows from where it stands.
             int variant = Mathf.Abs(Mathf.RoundToInt(localPosition.x * 3.1f + localPosition.z * 1.7f));
-            PaintKit.AddCanopy(parent, "Tree", localPosition + Vector3.up * height * 0.5f, width * 1.15f, height, PaintKit.BaseColour(foliage), variant);
+            PaintKit.AddCanopy(parent, name, localPosition + Vector3.up * height * 0.5f, width * 1.15f, height, leaves, variant);
         }
+
+        internal static readonly Color TreeBark = new Color(0.44f, 0.33f, 0.26f);
 
         /// <summary>Trees scattered over a rectangle on the ground (x and z relative to the parent). Same seed, same trees.</summary>
         internal static void ScatterTrees(Transform parent, int seed, int count, Rect xz, Func<float, float> groundY, Material[] foliage)
         {
             var random = new System.Random(seed);
             float Next(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
+            // Buildings already standing here. A flat canopy whose plane passes through one is cut off by its walls.
+            // Ground slabs (no taller than the ground the tree stands on) and the big distant hills don't count.
+            var solids = new System.Collections.Generic.List<MeshRenderer>();
+            foreach (MeshRenderer solid in parent.GetComponentsInChildren<MeshRenderer>())
+            {
+                Vector3 size = solid.bounds.size;
+                if (size.y > 1.5f && size.y < 30f && size.z < 20f && solid.sharedMaterial != null && solid.sharedMaterial.renderQueue < 2500)
+                    solids.Add(solid);
+            }
             for (int i = 0; i < count; i++)
             {
                 float x = Next(xz.xMin, xz.xMax), z = Next(xz.yMin, xz.yMax);
-                AddTree(parent, new Vector3(x, groundY(x), z), Next(4f, 7f), Next(6f, 10f), foliage[random.Next(foliage.Length)]);
+                float width = Next(4f, 7f), height = Next(6f, 10f);
+                Material leaves = foliage[random.Next(foliage.Length)];
+                Vector3 foot = new Vector3(x, groundY(x), z);
+                // Step back behind any solid the canopy would slice through.
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    Vector3 world = parent.TransformPoint(foot);
+                    float halfWidth = width * 1.15f * 0.5f * parent.lossyScale.x;
+                    bool moved = false;
+                    foreach (MeshRenderer solid in solids)
+                    {
+                        Bounds b = solid.bounds;
+                        if (world.z > b.min.z - 0.1f && world.z < b.max.z + 0.1f
+                            && world.x + halfWidth > b.min.x && world.x - halfWidth < b.max.x
+                            && b.max.y > world.y + 1f && world.y + height > b.min.y)
+                        {
+                            foot.z += (b.max.z + 0.5f - world.z) / Mathf.Max(parent.lossyScale.z, 0.0001f);
+                            moved = true;
+                        }
+                    }
+                    if (!moved)
+                        break;
+                }
+                AddTree(parent, foot, width, height, leaves);
             }
         }
 

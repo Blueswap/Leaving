@@ -163,8 +163,9 @@ namespace Leaving.EditorTools
 
             GameObject willow = AddSpot(area, "Willow", -9f, BankHeight(-9f), "Look", "Ch2_Willow", 1.2f, 2.6f);
             Material willowLeaves = EnsureMaterial("WillowGreen", new Color(0.58f, 0.60f, 0.30f));
-            AddPrimitive(willow.transform, "Trunk", PrimitiveType.Cylinder, new Vector3(0f, 1.8f, 2.2f), new Vector3(0.6f, 1.8f, 0.6f),
-                EnsureMaterial("Bark", new Color(0.33f, 0.22f, 0.16f), EnsureTexture("Bark", 256, 256, PaintBark), 2f));
+            // A painted trunk, like the maple's, between the back curtain and the crown. (A solid cylinder here put its
+            // front face at the crown's own depth and pushed through the leaves.)
+            PaintKit.AddTrunk(willow.transform, "Trunk", new Vector3(0f, -0.1f, 2.3f), 1.7f, 4.6f, new Color(0.42f, 0.31f, 0.24f));
             // Painted like the maple: a crown, and long hanging curtains of leaves, darker behind.
             Color green = PaintKit.BaseColour(willowLeaves);
             PaintKit.AddCanopy(willow.transform, "DroopBack", new Vector3(0.3f, 3.2f, 2.6f), 2.6f, 4.4f, green * 0.8f, 2);
