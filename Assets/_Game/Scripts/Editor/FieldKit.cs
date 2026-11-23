@@ -359,12 +359,19 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
+        /// Version of the field layout and painting. It is part of the patchwork texture asset name. Props read
+        /// Locate, KindOf and RowWave live, but the PNG is written only once, so bump this whenever Paint, Locate,
+        /// KindOf or RowWave change; otherwise the texture and the props silently drift apart.
+        /// </summary>
+        const int PaintVersion = 2;
+
+        /// <summary>
         /// The far-field ground material: the patchwork texture applied in world space (u = x * scale). Shared by
         /// every chapter that shows distant farmland so the fields match from one chapter to the next.
         /// </summary>
         internal static Material PatchworkMaterial()
         {
-            Texture2D fields = EnsureTexture("ValleyPatchwork2", 1024, 1024, Paint);
+            Texture2D fields = EnsureTexture("ValleyPatchwork" + PaintVersion, 1024, 1024, Paint);
             // The fields are seen at a grazing angle; anisotropic filtering keeps their rows from blurring away.
             var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(fields));
             if (importer != null && importer.anisoLevel < 8)
