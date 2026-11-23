@@ -168,7 +168,7 @@ namespace Leaving.EditorTools
             var backdrop = new GameObject("Backdrop");
             backdrop.transform.SetParent(environment);
 
-            AddMesh(backdrop.transform, "Valley", EnsureValleyMesh(), Vector3.zero, Vector3.one, ValleyPatchwork());
+            AddMesh(backdrop.transform, "Valley", EnsureValleyMesh(), Vector3.zero, Vector3.one, FieldKit.PatchworkMaterial());
             AddMesh(backdrop.transform, "River", EnsureRiverMesh(), Vector3.zero, Vector3.one,
                 EnsureWaterMaterial("RiverValley", new Color(0.92f, 0.70f, 0.52f), new Color(1f, 0.84f, 0.62f),
                     new Color(0.80f, 0.60f, 0.44f), new Color(0.3f, 0.3f, 0.3f), 1f, 150f, 450f, 0f));
@@ -196,49 +196,6 @@ namespace Leaving.EditorTools
         }
 
         static readonly Color Haze = new Color(0.98f, 0.76f, 0.62f);
-
-        /// <summary>
-        /// Fields seen from above, for the valley floor: strips and blocks of stubble, pasture, ploughed earth and
-        /// pale wheat between dark hedge lines, so the valley reads as farmland rather than one flat colour.
-        /// </summary>
-        static Material ValleyPatchwork()
-        {
-            Texture2D fields = EnsureTexture("ValleyPatchwork", 512, 512, PaintPatchwork);
-            Material material = EnsureMaterial("ValleyPatchwork", Color.white, fields);
-            if (!Mathf.Approximately(material.GetFloat("_WorldScale"), 1f / 150f))
-            {
-                material.SetFloat("_WorldScale", 1f / 150f);
-                EditorUtility.SetDirty(material);
-            }
-            return material;
-        }
-
-        static Color PaintPatchwork(float u, float v)
-        {
-            Color[] crops =
-            {
-                new Color(0.74f, 0.60f, 0.30f), new Color(0.62f, 0.56f, 0.28f), new Color(0.80f, 0.70f, 0.40f),
-                new Color(0.52f, 0.36f, 0.24f), new Color(0.56f, 0.54f, 0.30f), new Color(0.70f, 0.50f, 0.26f)
-            };
-            const int rows = 5;
-            int row = Mathf.FloorToInt(v * rows);
-            float rowV = v * rows - row;
-            int columns = 3 + (int)(Hash(row, 0, rows, 1, 640) * 3f);
-            float shifted = Mathf.Repeat(u + Hash(row, 0, rows, 1, 641), 1f);
-            int column = Mathf.FloorToInt(shifted * columns);
-            float colU = shifted * columns - column;
-            // Hedges between the fields.
-            if (rowV < 0.035f || colU < 0.02f)
-                return new Color(0.36f, 0.34f, 0.18f) * (0.85f + 0.3f * Noise(u, v, 128, 128, 642));
-            int kind = (int)(Hash(column, row, 8, rows, 643) * crops.Length);
-            Color colour = crops[kind];
-            // Ploughed fields have furrows; others a soft mottle.
-            if (kind == 3 && Mathf.Repeat(colU * 18f + rowV * 3f, 1f) < 0.4f)
-                colour *= 0.82f;
-            colour *= 0.92f + 0.14f * Noise(u, v, 64, 64, 644);
-            colour.a = 1f;
-            return colour;
-        }
 
         /// <summary>
         /// What makes the view deep (after the guides on painting depth: several layers, each farther one paler,
