@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Leaving.Core;
 using Leaving.Dialogue;
-using Leaving.Minigames.MapTracing;
 using Leaving.UI;
 using Leaving.World;
 using TMPro;
@@ -27,6 +26,8 @@ namespace Leaving.EditorTools
         const string MenuPath = Root + "/Scenes/MainMenu.unity";
         const string ProloguePath = Root + "/Scenes/Prologue.unity";
         const string EpiloguePath = Root + "/Scenes/Epilogue.unity";
+
+        const float HillX = 1000f;
 
         static readonly Color WinterLight = new Color(0.84f, 0.86f, 0.96f);
 
@@ -208,9 +209,9 @@ namespace Leaving.EditorTools
             return parts;
         }
 
-        static ChapterRig BuildBookend(InputActionAsset input, string id, Area kitchen, string nextScene, string card, string openingNode)
+        static ChapterRig BuildBookend(InputActionAsset input, string id, Area[] areas, Area kitchen, string nextScene, string card, string openingNode)
         {
-            ChapterRig rig = BuildChapterRig(input, id, new Vector3(4.6f, 0f, 0f), new[] { kitchen }, kitchen, nextScene, card);
+            ChapterRig rig = BuildChapterRig(input, id, new Vector3(4.6f, 0f, 0f), areas, kitchen, nextScene, card);
             var opening = rig.Chapter.gameObject.AddComponent<OpeningDialogue>();
             Set(opening, "bridge", rig.Bridge);
             Set(opening, "node", openingNode);
@@ -230,7 +231,7 @@ namespace Leaving.EditorTools
             var areas = new GameObject("Areas");
             Area kitchen = AddArea(areas.transform, "Kitchen", "A kitchen", 0f, -9f, 9f);
             BuildWinterKitchen(kitchen.transform, true);
-            BuildBookend(input, "Prologue", kitchen, "Chapter1", "The first autumn", "Prologue_Start");
+            BuildBookend(input, "Prologue", new[] { kitchen }, kitchen, "Chapter1", "The first autumn", "Prologue_Start");
 
             MoodKit.Apply(MoodKit.Winter);
             CharacterKit.TintCharacters(WinterLight);
@@ -256,29 +257,26 @@ namespace Leaving.EditorTools
             AddPrimitive(kitchen.transform, "TinProp", PrimitiveType.Cylinder, new Vector3(0.1f, 1f, 1.6f), new Vector3(0.22f, 0.13f, 0.22f),
                 EnsureMaterial("TeaTin", new Color(0.24f, 0.36f, 0.30f)));
 
-            ChapterRig rig = BuildBookend(input, "Epilogue", kitchen, PauseMenu.TitleScene, "Leaving", "Epi_Start");
-            MapTracingConfig config = EnsureEpilogueMapConfig();
-            MapTracingMinigame map = BuildMapTracing(rig, input, config);
-            Set(rig.Controller, "minigame", map);
-            Set(rig.Controller, "config", config);
+            // The hill above the house, under snow, with Pip under the bare maple.
+            Area hill = AddArea(areas.transform, "Hill", "The hill", HillX, -14f, 14f);
+            var lightWindows = new List<Renderer>(parts.Windows);
+            Chapter5SceneBuilder.BuildHill(hill.transform, lightWindows, true);
+            float H(float x) => Chapter1SceneBuilder.HillHeight(x);
+            float pipX = Chapter1SceneBuilder.TreeX - 1.9f;
+            StreetKit.AddNeighbour(hill.transform, CharacterKit.Pip, new Vector3(pipX, H(pipX), 0.5f), true, "Epi_Pip", 0.95f);
+
+            ChapterRig rig = BuildBookend(input, "Epilogue", new[] { kitchen, hill }, kitchen, PauseMenu.TitleScene, "Leaving", "Epi_Start");
+            BattleArt.Build(rig, BattleArt.EnsureEpilogueConfig(), "battle_pip");
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
-            AddHouseLights(rig, parts.Windows, parts.Lamps, parts.Glows);
+            AddHouseLights(rig, lightWindows, parts.Lamps, parts.Glows);
+            AddExit(rig.Areas, kitchen, 7.4f, 0f, "Go up the hill", hill, -8f);
+            AddExit(rig.Areas, hill, -10f, H(-10f), "Go down to the house", kitchen, 6f);
+            AudioKit.AddAmbience(hill.transform, AudioKit.Wind(), 0.5f);
 
             MoodKit.Apply(MoodKit.Winter);
             CharacterKit.TintCharacters(WinterLight);
             FinishScene(scene, EpiloguePath);
             AddToBuildSettingsAfter(EpiloguePath, Root + "/Scenes/Chapter5.unity");
-        }
-
-        static MapTracingConfig EnsureEpilogueMapConfig()
-        {
-            string path = $"{Root}/Data/Minigames/MapTracing_Epilogue.asset";
-            var config = AssetDatabase.LoadAssetAtPath<MapTracingConfig>(path);
-            if (config != null)
-                return config;
-            config = MapTracingConfig.CreateEpilogue();
-            AssetDatabase.CreateAsset(config, path);
-            return config;
         }
 
         /// <summary>Every scene in the game, in play order.</summary>

@@ -15,7 +15,6 @@ namespace Leaving.Dialogue
     {
         const string MinigameWonVariable = "$minigame_won";
         const string ChapterFinishedVariable = "$chapter_finished";
-        const string MapAccuracyVariable = "$map_accuracy";
         const string StepResultVariable = "$step_result";
         const string StepScoreVariable = "$step_score";
         const string MinigameOverVariable = "$minigame_over";
@@ -141,9 +140,6 @@ namespace Leaving.Dialogue
             if (this == null || runner == null)
                 return;
             runner.VariableStorage.SetValue(MinigameWonVariable, minigames.LastWon);
-            // The epilogue's closing lines depend on how closely the map was traced.
-            if (minigames.Minigame is Minigames.MapTracing.MapTracingMinigame map)
-                runner.VariableStorage.SetValue(MapAccuracyVariable, map.Accuracy);
             player.MovementEnabled = false;
         }
 

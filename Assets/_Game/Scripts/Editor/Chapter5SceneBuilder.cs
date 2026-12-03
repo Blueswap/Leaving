@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Leaving.World;
 using UnityEditor;
 using UnityEngine;
@@ -76,7 +77,8 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- areas
 
-        static void BuildHill(Transform area, List<Renderer> lightWindows)
+        /// <param name="snowy">The epilogue's hill: white ground, a bare maple, and none of Chapter 5's own interactables.</param>
+        internal static void BuildHill(Transform area, List<Renderer> lightWindows, bool snowy = false)
         {
             Chapter1SceneBuilder.BuildEnvironment(area);
             float H(float x) => Chapter1SceneBuilder.HillHeight(x);
@@ -90,7 +92,8 @@ namespace Leaving.EditorTools
             GameObject branch = AddPrimitive(area, "FallenLimb", PrimitiveType.Cylinder, new Vector3(1.4f, H(1.4f) + 0.25f, 2.4f), new Vector3(0.35f, 2.2f, 0.35f), bark);
             branch.transform.localRotation = Quaternion.Euler(0f, 18f, 84f);
             // The fallen limb's leaves, heaped where it came down, browner now.
-            PaintKit.AddLeafPile(area, "FallenLeaves", new Vector3(-0.4f, H(-0.4f), 2.6f), 3f, 1, new Color(0.82f, 0.72f, 0.62f));
+            if (!snowy)
+                PaintKit.AddLeafPile(area, "FallenLeaves", new Vector3(-0.4f, H(-0.4f), 2.6f), 3f, 1, new Color(0.82f, 0.72f, 0.62f));
             AddPrimitive(area, "Wound", PrimitiveType.Sphere, new Vector3(-0.22f, 4.1f, -0.36f) + maple.localPosition, new Vector3(0.26f, 0.2f, 0.04f),
                 EnsureMaterial("Heartwood", new Color(0.86f, 0.76f, 0.56f)));
 
@@ -101,6 +104,19 @@ namespace Leaving.EditorTools
                 var renderer = house.Find(window).GetComponent<Renderer>();
                 renderer.sharedMaterial = DarkWindow();
                 lightWindows.Add(renderer);
+            }
+
+            if (snowy)
+            {
+                // Winter: every leaf gone from the maple and its foot, and the grass under snow.
+                foreach (Transform child in maple.Cast<Transform>().ToList())
+                    if (child.name.StartsWith("Canopy") || child.name.StartsWith("FallenLeaves"))
+                        Object.DestroyImmediate(child.gameObject);
+                var ground = area.Find("Environment/Hill").GetComponent<MeshRenderer>();
+                Material[] materials = ground.sharedMaterials;
+                materials[0] = EnsureMaterial("SnowGround", new Color(0.93f, 0.95f, 0.99f));
+                ground.sharedMaterials = materials;
+                return;
             }
 
             var spots = new GameObject("Interactables");

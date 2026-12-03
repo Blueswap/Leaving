@@ -213,7 +213,7 @@ namespace Leaving.EditorTools
             AddExit(manager, bedroom, BedroomDoorX, 0f, "Go downstairs", street, FromRoomX);
         }
 
-        static void AddNeighbour(Transform area, CharacterKit.Neighbour who, Vector3 position, bool facingLeft, string node, float scale)
+        internal static void AddNeighbour(Transform area, CharacterKit.Neighbour who, Vector3 position, bool facingLeft, string node, float scale)
         {
             var holder = new GameObject(who.Name);
             holder.transform.SetParent(area, false);

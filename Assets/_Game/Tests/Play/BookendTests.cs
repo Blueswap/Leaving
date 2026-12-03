@@ -100,7 +100,15 @@ namespace Leaving.Tests
         }
 
         [UnityTest]
-        public IEnumerator Epilogue_LightsTheHouse_AndReturnsToTheTitle()
+        public IEnumerator Epilogue_LightsTheHouse_AndReturnsToTheTitle() => EpilogueEnds("Epi_Lights");
+
+        [UnityTest]
+        public IEnumerator Epilogue_Close_EndsOnTheLeavingCard() => EpilogueEnds("Epi_Close");
+
+        [UnityTest]
+        public IEnumerator Epilogue_Far_EndsOnTheLeavingCard() => EpilogueEnds("Epi_Far");
+
+        static IEnumerator EpilogueEnds(string endingNode)
         {
             yield return Load("Epilogue");
             var lights = Object.FindAnyObjectByType<HouseLights>();
@@ -116,7 +124,7 @@ namespace Leaving.Tests
                     runner.RequestNextLine();
                 yield return null;
             }
-            bridge.StartNode("Epi_Lights");
+            bridge.StartNode(endingNode);
             bool sawLit = false;
             deadline = Time.realtimeSinceStartup + 30f;
             while (SceneManager.GetActiveScene().name != PauseMenu.TitleScene && Time.realtimeSinceStartup < deadline)

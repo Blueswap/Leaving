@@ -251,7 +251,18 @@ namespace Leaving.EditorTools
         /// The minigame, outside every area, and its slip of paper in the top corner of the canvas: the moon, the die and
         /// the doodle across the top; Someone's hearts, then yours, underneath.
         /// </summary>
-        internal static MoonBattleMinigame Build(ChapterRig rig, MoonBattleConfig config)
+        internal static MoonBattleConfig EnsureEpilogueConfig()
+        {
+            const string path = Root + "/Data/Minigames/MoonBattle_Epilogue.asset";
+            var config = AssetDatabase.LoadAssetAtPath<MoonBattleConfig>(path);
+            if (config != null)
+                return config;
+            config = MoonBattleConfig.CreateEpilogue();
+            AssetDatabase.CreateAsset(config, path);
+            return config;
+        }
+
+        internal static MoonBattleMinigame Build(ChapterRig rig, MoonBattleConfig config, string id = "battle")
         {
             Transform canvas = rig.Canvas.transform;
             var viewObject = new GameObject("MoonBattleView", typeof(RectTransform));
@@ -306,7 +317,7 @@ namespace Leaving.EditorTools
             var gameObject = new GameObject("MoonBattle");
             var minigame = gameObject.AddComponent<MoonBattleMinigame>();
             Set(minigame, "view", view);
-            ValleyKit.AddNamed(rig.Controller, "battle", minigame, config);
+            ValleyKit.AddNamed(rig.Controller, id, minigame, config);
             return minigame;
         }
 
