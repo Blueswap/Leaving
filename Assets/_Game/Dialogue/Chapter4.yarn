@@ -470,7 +470,7 @@ title: Ch4_Stones_Done
     -> Leave it.
         <<act Someone sigh>>
         Someone: All right. Some years the river wins.
-        <<set $ch4_stones_done = true>>
+        // Not done: only a win sets $ch4_stones_done. The river is still there to come back to.
 <<endif>>
 ===
 // Asides: Someone, while the stone is in the air or has stopped. See AsideChannel.

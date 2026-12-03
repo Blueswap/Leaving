@@ -246,6 +246,10 @@ namespace Leaving.Minigames.StoneSkipping
             onStage = false;
             Ready = false;
             phase = Phase.Idle;
+            StopAllCoroutines();
+            scores = new int[StoneSkippingConfig.ThrowCount];
+            TotalSkips = 0;
+            ThrowNumber = 0;
             ShowAimLine(false);
             if (fader != null)
                 yield return fader.FadeOut();
