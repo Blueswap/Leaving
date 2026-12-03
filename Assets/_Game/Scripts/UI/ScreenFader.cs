@@ -52,16 +52,19 @@ namespace Leaving.UI
         IEnumerator Fade(float target, float seconds)
         {
             int fade = ++latestFade;
+            // The scene can unload mid-fade (a chapter opening over black, a test ending); stop quietly.
+            if (group == null)
+                yield break;
             float start = group.alpha;
             for (float time = 0f; time < seconds; time += Time.unscaledDeltaTime)
             {
                 // A newer fade has taken over; leave the alpha to it.
-                if (fade != latestFade)
+                if (fade != latestFade || group == null)
                     yield break;
                 group.alpha = Mathf.Lerp(start, target, time / seconds);
                 yield return null;
             }
-            if (fade == latestFade)
+            if (fade == latestFade && group != null)
                 group.alpha = target;
         }
     }
