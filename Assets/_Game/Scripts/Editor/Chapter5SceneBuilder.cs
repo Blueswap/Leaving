@@ -67,6 +67,8 @@ namespace Leaving.EditorTools
 
             AddEstablishingShot(new Vector3(4004f, 5f, -22f), new Vector3(6f, 0f, 0f), rig.Player.Movement);
 
+            EdgeKit.MarkEdges();
+            MoodKit.Apply(MoodKit.Grief);
             CharacterKit.TintCharacters(new Color(1f, 0.88f, 0.84f));
             FinishScene(scene, ScenePath);
             AddToBuildSettingsAfter(ScenePath, Chapter4ScenePath);

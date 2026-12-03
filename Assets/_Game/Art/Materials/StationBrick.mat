@@ -110,9 +110,13 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
+    - _FadeDepth: 0
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _Grime: 0.28
+    - _GrimeHeight: 1.1
+    - _LipWidth: 0
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
@@ -135,6 +139,8 @@ Material:
     - _BaseColor: {r: 0.47999996, g: 0.31999996, b: 0.27999997, a: 1}
     - _Color: {r: 0.47999996, g: 0.31999996, b: 0.27999997, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FadeColor: {r: 0.079999976, g: 0.049999982, b: 0.04, a: 1}
+    - _LipColor: {r: 0.35999998, g: 0.39999998, b: 0.19999996, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

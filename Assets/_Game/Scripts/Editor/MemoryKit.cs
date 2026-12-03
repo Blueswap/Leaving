@@ -340,6 +340,9 @@ namespace Leaving.EditorTools
 
                 var target = new RenderTexture(Width, Height, 24);
                 camera.targetTexture = target;
+                // Memories are drawn plain, whatever mood the open scene has set for its characters.
+                Shader.SetGlobalFloat("_CharMood", 0f);
+                Shader.SetGlobalFloat("_CharLamp", 0f);
                 camera.Render();
                 RenderTexture.active = target;
                 var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);

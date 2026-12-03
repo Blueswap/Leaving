@@ -86,6 +86,8 @@ namespace Leaving.EditorTools
             AudioKit.AddAmbience(bedroom.transform, AudioKit.Room(), 0.4f);
             AudioKit.AddMusic(rig, AudioKit.MusicNeighborhood(), 0.3f);
 
+            EdgeKit.MarkEdges();
+            MoodKit.Apply(MoodKit.Dusk);
             CharacterKit.TintCharacters(new Color(0.80f, 0.80f, 0.94f));
             FinishScene(scene, ScenePath);
             AddToBuildSettingsAfter(ScenePath, Chapter2ScenePath);

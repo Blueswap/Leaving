@@ -512,6 +512,7 @@ namespace Leaving.EditorTools
         internal static Rig BuildWren(Transform parent, int sortingBase = 10)
         {
             Rig rig = NewRig(parent, sortingBase);
+            rig.Root.GetComponent<Leaving.World.CharacterLight>().Height = 1.0f;
             Dictionary<string, Part> p = Index(WrenParts(Wren));
             const string who = "Wren";
             int o = sortingBase;
@@ -576,7 +577,22 @@ namespace Leaving.EditorTools
             rig.Root.SetParent(parent, false);
             var group = rig.Root.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
             group.sortingOrder = sortingBase;
+            // The scene's light falls over the whole character as one (see the Leaving/Character shader).
+            rig.Root.gameObject.AddComponent<Leaving.World.CharacterLight>();
             return rig;
+        }
+
+        /// <summary>Every part's material: the sprite lit by the scene's mood and its lamps (Leaving/Character).</summary>
+        static Material CharacterMaterial()
+        {
+            string path = $"{Root}/Art/Materials/Character.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Leaving/Character"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            return material;
         }
 
         /// <summary>Places a part with its pivot at a point given in the parent part's own units.</summary>
@@ -591,6 +607,7 @@ namespace Leaving.EditorTools
             go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = EnsurePart(character, spec);
+            renderer.sharedMaterial = CharacterMaterial();
             renderer.sortingOrder = order;
             // The back limbs sit a shade darker, which reads as depth without any outline.
             if (tinted)
@@ -603,6 +620,7 @@ namespace Leaving.EditorTools
                 outline.transform.SetParent(go.transform, false);
                 var silhouette = outline.AddComponent<SpriteRenderer>();
                 silhouette.sprite = EnsureSilhouette(character, spec);
+                silhouette.sharedMaterial = renderer.sharedMaterial;
                 silhouette.sortingOrder = SilhouetteOrder;
                 silhouette.color = renderer.color;
             }

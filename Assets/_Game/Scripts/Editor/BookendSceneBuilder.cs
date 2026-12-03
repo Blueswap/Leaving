@@ -53,6 +53,7 @@ namespace Leaving.EditorTools
             var deer = new GameObject("Someone");
             deer.transform.position = new Vector3(treeX - 1.6f, H(treeX - 1.6f), 0.6f);
             CharacterKit.BuildDeer(deer.transform).Root.localScale = new Vector3(-1f, 1f, 1f);
+            MoodKit.Apply(MoodKit.Golden);
             CharacterKit.TintCharacters(new Color(1f, 0.93f, 0.84f));
 
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -231,6 +232,7 @@ namespace Leaving.EditorTools
             BuildWinterKitchen(kitchen.transform, true);
             BuildBookend(input, "Prologue", kitchen, "Chapter1", "The first autumn", "Prologue_Start");
 
+            MoodKit.Apply(MoodKit.Winter);
             CharacterKit.TintCharacters(WinterLight);
             FinishScene(scene, ProloguePath);
             AddToBuildSettingsAfter(ProloguePath, MenuPath);
@@ -262,6 +264,7 @@ namespace Leaving.EditorTools
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
             AddHouseLights(rig, parts.Windows, parts.Lamps, parts.Glows);
 
+            MoodKit.Apply(MoodKit.Winter);
             CharacterKit.TintCharacters(WinterLight);
             FinishScene(scene, EpiloguePath);
             AddToBuildSettingsAfter(EpiloguePath, Root + "/Scenes/Chapter5.unity");

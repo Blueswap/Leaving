@@ -908,22 +908,20 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- walls
 
-        /// <summary>A pale plank texture: faint horizontal boards with a little grain, tinted by the wall colour.</summary>
-        internal static Texture2D Planks() => EnsureTexture("Planks", 256, 256, (u, v) =>
-        {
-            float board = Mathf.Repeat(v * 9f, 1f);
-            float shade = board < 0.08f ? 0.8f : 0.94f + Noise(u, v * 9f, 8, 9, 5) * 0.06f;
-            if (board > 0.08f && board < 0.2f)
-                shade += 0.03f;
-            return new Color(shade, shade, shade, 1f);
-        });
+        /// <summary>The clapboard siding every wooden house wears (SurfaceKit's Planks), tinted by the wall colour.</summary>
+        internal static Texture2D Planks() => SurfaceKit.Texture("Planks");
 
-        /// <summary>Gives a wall material the plank texture, keeping its colour. A texture set by hand is kept.</summary>
+        /// <summary>
+        /// Gives a wall material the clapboard texture at the siding's size, keeping its colour. A texture set by hand
+        /// is kept; the old faint plank texture ("Planks") is replaced.
+        /// </summary>
         internal static void Plank(Material wall)
         {
-            if (wall.GetTexture("_BaseMap") != null)
+            Texture current = wall.GetTexture("_BaseMap");
+            if (current != null && current.name != "Planks")
                 return;
             wall.SetTexture("_BaseMap", Planks());
+            wall.SetFloat("_WorldScale", 0.45f);
             EditorUtility.SetDirty(wall);
         }
 

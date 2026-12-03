@@ -27,6 +27,8 @@ namespace Leaving.EditorTools
             ["HouseWall"] = ("Planks", 0.45f), ["HouseWallBlue"] = ("Planks", 0.45f), ["HouseWallSage"] = ("Planks", 0.45f),
             ["HouseWallGrey"] = ("Planks", 0.45f), ["KitchenWall"] = ("WallpaperCheck", 0.7f), ["BedroomWall"] = ("Wallpaper", 0.6f),
             ["ShopPlaster"] = ("Plaster", 0.25f), ["ShopBrick"] = ("Brick", 0.55f), ["StationBrick"] = ("Brick", 0.55f),
+            // Glass that is not lit from inside: dark panes and the bus shelter.
+            ["WindowDark"] = ("GlassDark", 0.6f), ["ShelterGlass"] = ("GlassDark", 0.5f),
             ["ShopFront"] = ("Panels", 0.7f), ["Splashback"] = ("Tiles", 1.6f),
             // Ground
             ["KitchenTiles"] = ("Tiles", 0.7f), ["Pavement"] = ("Paving", 0.35f), ["Kerb"] = ("Concrete", 0.6f),
@@ -83,9 +85,43 @@ namespace Leaving.EditorTools
                 material.SetColor("_FadeColor", section.FadeColour);
                 changed = true;
             }
+            float grime = Grimes.TryGetValue(name, out float amount) ? amount : 0f;
+            if (material.HasProperty("_Grime") && material.GetFloat("_Grime") != grime)
+            {
+                material.SetFloat("_Grime", grime);
+                material.SetFloat("_GrimeHeight", 1.1f);
+                changed = true;
+            }
             if (changed)
                 EditorUtility.SetDirty(material);
         }
+
+        /// <summary>
+        /// Outside walls that darken toward the ground in uneven streaks, where rain splashes up and dirt collects
+        /// (Leaving/World's grime), by material name, with how dark it gets at the foot.
+        /// </summary>
+        static readonly Dictionary<string, float> Grimes = new Dictionary<string, float>
+        {
+            ["HouseWall"] = 0.32f, ["HouseWallBlue"] = 0.32f, ["HouseWallSage"] = 0.32f, ["HouseWallGrey"] = 0.32f,
+            ["ShopBrick"] = 0.28f, ["StationBrick"] = 0.28f, ["ShopPlaster"] = 0.3f, ["ShopFront"] = 0.25f,
+            ["FencePaint"] = 0.25f
+        };
+
+        /// <summary>
+        /// A lit window pane, one per face: warm room light brightest in the middle and a little toward the top,
+        /// shadowed toward the frame, with two diagonal sheens across the glass. Tints the window's glow colour.
+        /// </summary>
+        internal static Texture2D WindowPane() => EnsureTexture("Surface_WindowPane", 256, 256, (u, v) =>
+        {
+            float dx = Mathf.Abs(u - 0.5f) * 2f, dy = Mathf.Abs(v - 0.55f) * 2f;
+            float room = 0.9f - 0.16f * Mathf.Pow(Mathf.Max(dx, dy), 3f) - 0.05f * (1f - v);
+            float frame = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
+            room *= Mathf.Lerp(0.72f, 1f, Mathf.Clamp01(frame / 0.07f));
+            float d = Mathf.Repeat(u + v * 0.65f, 1.3f);
+            float sheen = (d > 0.38f && d < 0.5f ? 0.12f : 0f) + (d > 0.56f && d < 0.6f ? 0.08f : 0f);
+            float shade = Mathf.Clamp01(room + sheen);
+            return new Color(shade, shade, shade, 1f);
+        });
 
         /// <summary>
         /// The faces cut through the ground (the near edge of every area's strip): how fast they sink into shadow, and
@@ -108,7 +144,7 @@ namespace Leaving.EditorTools
             ["Brick"] = Brick, ["Plaster"] = Plaster, ["Wallpaper"] = Wallpaper, ["WallpaperCheck"] = WallpaperCheck,
             ["Tiles"] = Tiles, ["Paving"] = Paving, ["Concrete"] = Concrete, ["Asphalt"] = Asphalt, ["Gravel"] = Gravel,
             ["Turf"] = Turf, ["RoofTiles"] = RoofTiles, ["Check"] = Check, ["Weave"] = Weave, ["Metal"] = Metal,
-            ["Stone"] = StoneTexture, ["Shutter"] = Shutter, ["Spines"] = Spines
+            ["Stone"] = StoneTexture, ["Shutter"] = Shutter, ["Spines"] = Spines, ["GlassDark"] = GlassDark
         };
 
         internal static Texture2D Texture(string name)
@@ -141,11 +177,45 @@ namespace Leaving.EditorTools
             return board + Mathf.Sin((rows * 3f + N(u, v, 8, 6)) * 6.28f) * 0.03f + (N(u, v, 40, 7) - 0.5f) * 0.05f;
         }
 
+        /// <summary>
+        /// Clapboard siding: each board overlaps the one below, so a dark shadow line runs under it and its lower lip
+        /// catches the light, shading back toward the top where the next board covers it. Boards differ a little in
+        /// tone, have butt joints at random places, grain and the odd knot, and the paint is weathered in patches.
+        /// </summary>
         static float PlanksGrey(float u, float v)
         {
-            float board = Mathf.Repeat(v * 8f, 1f);
-            float shade = board < 0.07f ? 0.72f : 0.93f + N(u, v * 8f, 10, 5) * 0.06f;
-            return board > 0.07f && board < 0.18f ? shade + 0.03f : shade;
+            const int boards = 8;
+            float rows = v * boards;
+            int row = Mathf.FloorToInt(rows);
+            float y = rows - row;
+            if (y < 0.07f)
+                return 0.5f + y * 3f;
+            float shade = y < 0.15f ? 1f : Mathf.Lerp(0.92f, 0.8f, (y - 0.15f) / 0.85f);
+            shade += (Hash(row, 0, boards, 1, 40) - 0.5f) * 0.1f;
+            // Butt joints where two lengths of board meet.
+            float joint = Mathf.Repeat(u + Hash(row, 1, boards, 2, 41), 1f);
+            if (joint < 0.008f)
+                return 0.6f;
+            // Grain along the board, a knot now and then.
+            shade += (Noise(u, v, 6, boards * 8, 42) - 0.5f) * 0.07f;
+            float kx = Mathf.Repeat(u * 2f + Hash(row, 3, boards, 4, 43), 1f) - 0.5f, ky = y - 0.55f;
+            if (Hash(row, 5, boards, 6, 44) > 0.6f && kx * kx * 40f + ky * ky * 18f < 0.25f)
+                shade -= 0.12f;
+            // Weathered paint.
+            shade += (N(u, v, 5, 45) - 0.5f) * 0.08f;
+            return shade;
+        }
+
+        /// <summary>Dark glass: reflections of the sky in diagonal streaks over the dark room behind.</summary>
+        static float GlassDark(float u, float v)
+        {
+            float d = Mathf.Repeat(u + v * 0.7f, 1f);
+            float shade = 0.72f + (N(u, v, 6, 46) - 0.5f) * 0.1f;
+            if (d > 0.1f && d < 0.2f)
+                shade += 0.22f;
+            else if (d > 0.26f && d < 0.29f)
+                shade += 0.15f;
+            return shade;
         }
 
         static float Panels(float u, float v)
@@ -161,12 +231,23 @@ namespace Leaving.EditorTools
             float rows = v * 8f;
             int row = Mathf.FloorToInt(rows);
             float x = u * 4f + (row % 2) * 0.5f;
-            if (Line(rows, 0.12f) > 0f || Line(x, 0.05f) > 0f)
-                return 0.97f;
-            return 0.74f + (Hash(Mathf.FloorToInt(x), row, 4, 8, 9) - 0.5f) * 0.18f + (N(u, v, 48, 10) - 0.5f) * 0.08f;
+            float my = Mathf.Repeat(rows, 1f), mx = Mathf.Repeat(x, 1f);
+            // Recessed mortar, pale, with a shadow along the top of each joint.
+            if (my < 0.12f || mx < 0.05f)
+                return my > 0.09f && my < 0.12f ? 0.7f : 0.98f;
+            int brick = Mathf.FloorToInt(x);
+            float tone = 0.66f + (Hash(brick, row, 4, 8, 9) - 0.5f) * 0.3f;
+            // Now and then a darker, burnt brick.
+            if (Hash(brick, row, 4, 8, 47) > 0.88f)
+                tone -= 0.14f;
+            // Edges a little worn and rounded, a fine speckle over the face.
+            float edge = Mathf.Min(Mathf.Min(my - 0.12f, 1f - my), Mathf.Min(mx - 0.05f, 1f - mx) * 0.5f);
+            tone *= Mathf.Lerp(0.88f, 1f, Mathf.Clamp01(edge / 0.06f));
+            return tone + (N(u, v, 64, 10) - 0.5f) * 0.12f;
         }
 
-        static float Plaster(float u, float v) => 0.88f + (N(u, v, 6, 11) - 0.5f) * 0.1f + (N(u, v, 40, 12) - 0.5f) * 0.05f;
+        /// <summary>Rendered plaster: broad patches of damp and repair, and a fine trowelled texture.</summary>
+        static float Plaster(float u, float v) => 0.86f + (N(u, v, 4, 11) - 0.5f) * 0.16f + (N(u, v, 40, 12) - 0.5f) * 0.08f;
 
         static float Wallpaper(float u, float v)
         {
@@ -198,8 +279,9 @@ namespace Leaving.EditorTools
             float rows = v * 2f;
             float x = u * 2f + Mathf.Floor(rows) * 0.5f;
             if (Line(rows, 0.03f) > 0f || Line(x, 0.03f) > 0f)
-                return 0.7f;
-            return 0.86f + (Hash(Mathf.FloorToInt(x), Mathf.FloorToInt(rows), 2, 2, 16) - 0.5f) * 0.08f + (N(u, v, 60, 17) - 0.5f) * 0.1f;
+                return 0.58f;
+            return 0.84f + (Hash(Mathf.FloorToInt(x), Mathf.FloorToInt(rows), 2, 2, 16) - 0.5f) * 0.16f + (N(u, v, 60, 17) - 0.5f) * 0.12f
+                   + (N(u, v, 8, 48) - 0.5f) * 0.08f;
         }
 
         static float Concrete(float u, float v) => 0.85f + (N(u, v, 20, 18) - 0.5f) * 0.08f + (N(u, v, 80, 19) - 0.5f) * 0.1f;
@@ -214,7 +296,13 @@ namespace Leaving.EditorTools
             float x = Mathf.Repeat(u * 6f + Mathf.Floor(rows) * 0.5f, 1f) - 0.5f;
             // Rounded lower edges, a shadow under each row.
             float edge = 0.18f + x * x * 0.6f;
-            return y < edge ? 0.62f : 0.9f + (N(u, v, 30, 26) - 0.5f) * 0.08f;
+            if (y < edge)
+                return 0.52f;
+            // Each tile a little different, lit along its lower edge, with lichen speckle.
+            int tile = Mathf.FloorToInt(u * 6f + Mathf.Floor(rows) * 0.5f);
+            float tone = 0.86f + (Hash(tile, Mathf.FloorToInt(rows), 6, 6, 49) - 0.5f) * 0.16f;
+            tone += (y < edge + 0.1f ? 0.08f : 0f) - (y - edge) * 0.1f;
+            return tone + (N(u, v, 30, 26) - 0.5f) * 0.1f - (N(u, v, 90, 50) > 0.8f ? 0.08f : 0f);
         }
 
         static float Check(float u, float v)

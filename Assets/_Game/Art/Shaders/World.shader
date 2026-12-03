@@ -18,6 +18,9 @@ Shader "Leaving/World"
         _FadeColor ("Section fade colour", Color) = (0.08, 0.05, 0.04, 1)
         _LipColor ("Lip colour", Color) = (0.36, 0.40, 0.20, 1)
         _LipWidth ("Lip width", Float) = 0
+        // Outside walls: darker toward the ground in uneven streaks, where rain splashes up and dirt collects.
+        _Grime ("Grime at the foot (0 = off)", Range(0, 1)) = 0
+        _GrimeHeight ("Grime height", Float) = 1.1
     }
 
     SubShader
@@ -54,6 +57,8 @@ Shader "Leaving/World"
                 half4 _FadeColor;
                 half4 _LipColor;
                 float _LipWidth;
+                half _Grime;
+                float _GrimeHeight;
             CBUFFER_END
 
             struct Attributes
@@ -132,6 +137,15 @@ Shader "Leaving/World"
                         albedo *= 0.45;
                     else if (below < lip + _LipWidth * 3.0)
                         albedo *= lerp(0.55, 1.0, saturate((below - lip) / (_LipWidth * 3.0)));
+                }
+
+                if (_Grime > 0.0)
+                {
+                    // Streaks of uneven height along the wall, fading up from the ground.
+                    float x = input.positionWS.x;
+                    float reach = _GrimeHeight * (0.55 + 0.6 * Noise1(x * 4.3) + 0.35 * Noise1(x * 15.7 + 2.0));
+                    float g = 1.0 - saturate(input.positionWS.y / max(reach, 0.01));
+                    albedo *= 1.0 - _Grime * g * g;
                 }
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);

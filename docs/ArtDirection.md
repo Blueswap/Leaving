@@ -56,6 +56,20 @@ Sprites are unlit, so each chapter tints its characters to its light: warm at su
 | 4 The house with the lights | Night | Cold blue, one warm kitchen |
 | 5 The second cup | Sunset, faded | Rose sky, a dark house that lights up at the end |
 
+### Mood
+
+Each scene's light is graded to how the visit should feel (`MoodKit`, profiles in `Data/Moods/`). A global post-processing volume sets white balance, split toning (cool shadows, warm light), contrast, saturation and a soft vignette. Bloom only catches the lights: the threshold is 1, and the window and lamp materials are pushed just past it in amber, so lit windows glow against the dusk without the sky or faces blooming. No tonemapping: the world is painted in display colours.
+
+| Mood | Scenes | Feeling |
+| --- | --- | --- |
+| Golden | Title, Chapters 1 and 2 | Warm late afternoon, long golden light, shadows a little blue |
+| Dusk | Chapter 3 | Blue settling into the shadows, the lamps coming on |
+| Night | Chapter 4 | Deep blue night, every warm window glowing against it |
+| Grief | Chapter 5 | The same hill drained of colour, warmth faded |
+| Winter | Prologue, epilogue | Cold blue outside, the kitchen's light warm |
+
+Characters stand in that light (`Leaving/Character` shader, `CharacterMood`, `CharacterLight`): over the whole character, not part by part, the colour falls from a light head colour to a darker, cooler foot colour, and lamps, bulbs and windows warm them as they pass.
+
 ## Surfaces and light
 
 - **One texture density everywhere.** Every built surface uses the `Leaving/World` shader (`Art/Shaders/World.shader`), which projects its texture from world space. A ten-metre wall and a thirty-centimetre shelf show their grain, mortar or boards at the same size, and a texture runs on unbroken across neighbouring blocks. It lights with the sun (with shadows), every lamp (Forward+), ambient light and fog, with a little wrap so shadow sides stay soft.
@@ -63,6 +77,7 @@ Sprites are unlit, so each chapter tints its characters to its light: warm at su
 - **A lamp is one thing.** Every lamp has its glowing bulb, a real light at that bulb in the shared lamp colour, and a soft painted cone where the light falls (`InteriorKit.AddBulbLight`, `StreetKit.AddStreetLamp`). Interior lamps cast no hard shadows, so a shade never throws a black disc across the wall.
 - **Water is painted and moves** (`Leaving/Water`, unlit, colours chosen per place and light): ripple strokes, glints, sky colour toward the far shore, the far bank reflected; from the side, depth, light shafts and a bright surface line.
 - **The ground is a cut-away.** Each area's near face sinks into shadow with depth; soil shows layers and stones, with the turf hanging over its edge in a ragged lip with roots.
+- **Every area's ends are shown, never invisible.** The camera stops at an area's ends, so the walk ends near the screen edge, and the world gives an everyday reason the way is shut, never a wall that appears from nowhere: roadworks on roads and lanes, a footpath closed for repair outdoors, a railing and a no-access sign at the end of a platform, and a signpost where there is a way on (`EdgeKit`, `AreaCameraBounds`).
 - **Rooms are closed.** Each room ends in walls just past where the player can walk; beyond them the house is cut away in the same dark section as under the floor, like a doll's house. Roofs have an underside, so an overhang never shows sky through it.
 - **Prompts are notes.** The "E: Look" prompt is a crooked slip of the conversation box's notepaper with an inked key, the action in handwriting and a small tail pointing down; it sizes itself to its words.
 - **Rooms are furnished.** The narrator's room above the shop: wainscot, a beam under the sloping ceiling, wallpaper, curtains, a painted night view with stars, the hill and the valley house, a radiator, an iron bed with a check quilt, a rug, a desk with drawers, a chair and the lamp, books, a wardrobe, the scarf on its hook. Wren's kitchen: wainscot, a tiled splashback, wall cupboards, hob rings, curtains, a rug, a calendar stopped at October.

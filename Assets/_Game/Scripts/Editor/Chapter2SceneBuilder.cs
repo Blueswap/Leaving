@@ -75,6 +75,8 @@ namespace Leaving.EditorTools
             // The fader was added before the HUD; it must stay on top of it.
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
 
+            EdgeKit.MarkEdges();
+            MoodKit.Apply(MoodKit.Golden);
             CharacterKit.TintCharacters(new Color(1f, 0.95f, 0.88f));
             FinishScene(scene, ScenePath);
             AddToBuildSettingsAfter(ScenePath, Chapter1ScenePath);

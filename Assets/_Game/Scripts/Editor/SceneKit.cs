@@ -795,6 +795,8 @@ namespace Leaving.EditorTools
             ScreenFader fader = BuildFader(canvas.transform, true);
             Set(manager, "fader", fader);
             Set(manager, "cameraTarget", player.CameraTarget);
+            // The camera stops at the ends of each area, so the screen edge is where the walk ends.
+            Set(follow.gameObject.AddComponent<AreaCameraBounds>(), "manager", manager);
 
             var transition = systems.AddComponent<ChapterTransition>();
             Set(transition, "nextScene", nextScene);
