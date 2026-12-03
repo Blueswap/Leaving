@@ -22,6 +22,7 @@ title: Ch4_Variables
 <<declare $ch4_tea_done = false>>
 <<declare $ch4_told = false>>
 <<declare $ch4_told_choice = false>>
+<<declare $ch4_revealed = false>>
 <<declare $ch4_tea_cup = 1>>
 <<declare $ch4_stones_done = false>>
 <<declare $ch4_goodbye = false>>
@@ -175,7 +176,10 @@ title: Ch4_Tea_Cup2
 <<endif>>
 <<set $ch4_tea_cup = 2>>
 <<minigame_step tea 2>>
-<<if not $ch4_told_choice>>
+// The answer comes only once the news has been told (a cup that spilled while pouring never raised it), and only
+// once the aside has finished speaking.
+<<if $ch4_revealed and not $ch4_told_choice>>
+    <<wait_asides>>
     <<set $ch4_told_choice = true>>
     -> I won't be able to come back next autumn.
         <<act Someone nod>>
@@ -258,7 +262,8 @@ Someone: The river first. Then I'll walk you to the train.
 title: Ch4_Tea_L2_steeping
 tags: aside must
 ---
-<<if not visited("Ch4_Tea_L2_steeping")>>
+<<if not $ch4_revealed>>
+    <<set $ch4_revealed = true>>
     Me: I've got a job.
     Someone: That's good.
     Me: It's a long way away. Overseas.

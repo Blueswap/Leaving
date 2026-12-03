@@ -70,6 +70,12 @@ title: Test_Plain
 ---
 Someone: Not an aside, still a node.
 ===
+title: Test_Wait
+---
+Someone: Before.
+<<wait_asides>>
+Someone: After.
+===
 title: Test_Main
 ---
 Someone: Choose.
@@ -275,6 +281,60 @@ Someone: Choose.
             options.Choose = true;
             for (int i = 0; i < 5; i++)
                 yield return null;
+        }
+
+        // <<wait_asides>> through a real bridge on the test's runners.
+        Leaving.Dialogue.DialogueBridge BuildBridge(out UnityEngine.GameObject extra)
+        {
+            extra = new GameObject("BridgeParts");
+            extra.transform.SetParent(host.transform);
+            extra.SetActive(false);
+            var chapter = extra.AddComponent<Leaving.Core.ChapterState>();
+            var controller = extra.AddComponent<Leaving.Minigames.MinigameController>();
+            var playerObject = new GameObject("Player");
+            playerObject.SetActive(false);
+            playerObject.transform.SetParent(extra.transform);
+            var player = playerObject.AddComponent<Leaving.Player.PlayerMovement>();
+            SetField(player, "actions", UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>("Assets/_Game/Input/LeavingInput.inputactions"));
+            playerObject.SetActive(true);
+            var bridge = extra.AddComponent<Leaving.Dialogue.DialogueBridge>();
+            SetField(bridge, "runner", mainRunner);
+            SetField(bridge, "player", player);
+            SetField(bridge, "minigames", controller);
+            SetField(bridge, "chapter", chapter);
+            SetField(bridge, "asides", channel);
+            extra.SetActive(true);
+            return bridge;
+        }
+
+        [UnityTest]
+        public IEnumerator WaitAsides_WhenIdle_ReturnsAtOnce()
+        {
+            BuildBridge(out _);
+            mainRunner.StartDialogue("Test_Wait").Forget();
+            float deadline = Time.realtimeSinceStartup + 1f;
+            while (mainRunner.IsDialogueRunning && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(mainRunner.IsDialogueRunning, "Nothing was playing, so there was nothing to wait for.");
+        }
+
+        [UnityTest]
+        public IEnumerator WaitAsides_WaitsWhileAMustAsidePlays_AndWhileOneIsQueued()
+        {
+            BuildBridge(out _);
+            channel.Say("Test_Chatter");
+            channel.Say("Test_Must");               // queued behind the chatter
+            yield return null;
+            mainRunner.StartDialogue("Test_Wait").Forget();
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.IsTrue(mainRunner.IsDialogueRunning, "Still waiting for the asides.");
+            Assert.IsFalse(channel.IsIdle);
+
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (mainRunner.IsDialogueRunning && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(mainRunner.IsDialogueRunning);
+            Assert.IsTrue(channel.IsIdle, "It returned only once the asides, queued ones too, were done.");
         }
     }
 }

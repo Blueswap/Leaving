@@ -38,6 +38,7 @@ namespace Leaving.Dialogue
             runner.AddCommandHandler("start_minigame", (Func<string, YarnTask>)RunMinigame);
             runner.AddCommandHandler("minigame_step", (Func<string, int, string, YarnTask>)RunStep);
             runner.AddCommandHandler("end_minigame", (Func<YarnTask>)EndMinigame);
+            runner.AddCommandHandler("wait_asides", (Func<YarnTask>)WaitAsides);
             runner.AddCommandHandler("dialogue_complete", (Action)MarkDialogueComplete);
             runner.AddCommandHandler("skip_minigame", (Action)SkipMinigame);
             runner.AddCommandHandler("sleep", (Action)Sleep);
@@ -195,6 +196,21 @@ namespace Leaving.Dialogue
                     case int whole: storage.SetValue(name, (float)whole); break;
                     case float number: storage.SetValue(name, number); break;
                     case double number: storage.SetValue(name, (float)number); break;
+                }
+            }
+        }
+
+        // <<wait_asides>>: holds the conversation until every aside has finished speaking, so what is said next never
+        // lands before news the asides are still telling.
+        async YarnTask WaitAsides()
+        {
+            while (asides != null && !asides.IsIdle)
+            {
+                await YarnTask.Yield();
+                if (this == null || runner == null)
+                {
+                    await Abandon();
+                    return;
                 }
             }
         }

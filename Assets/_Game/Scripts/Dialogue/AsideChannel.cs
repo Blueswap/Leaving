@@ -22,6 +22,8 @@ namespace Leaving.Dialogue
 
         public bool IsPlaying => busy;
         public int QueuedCount => queue.Count;
+        /// <summary>Nothing is playing and nothing is waiting to.</summary>
+        public bool IsIdle => !busy && queue.Count == 0;
 
         void OnEnable() => runner.onDialogueComplete.AddListener(HandleComplete);
         void OnDisable()

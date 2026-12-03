@@ -89,35 +89,69 @@ namespace Leaving.Tests
             }
         }
 
-        [UnityTest]
-        public IEnumerator Ch4_Cup2Retry_ChoiceOnce_RevealOnce()
+        // Pours every cup to full and lets go, waits a moment (a real player would be steeping for seconds, and the talk
+        // needs a moment to start), then steeps and lifts.
+        IEnumerator BrewSlowly(float steep)
+        {
+            foreach (TeaCup _ in minigame.Cups.ToList())
+            {
+                minigame.PourFor(2f);
+                minigame.ReleasePour();
+            }
+            yield return new WaitForSecondsRealtime(0.6f);
+            minigame.SteepFor(steep);
+            for (int i = 0; i < minigame.Cups.Count && minigame.StepRunning; i++)
+            {
+                minigame.Select(i);
+                minigame.LiftLeaves();
+            }
+        }
+
+        int choiceSets;
+        int cup2Attempts;
+        int lastLevel;
+        readonly List<string> events = new List<string>();
+
+        // Reads Ch4_Tea through, playing each cup as `brew` says (level, attempt); notes the order of the news and the choice.
+        IEnumerator PlayCh4(System.Func<int, int, IEnumerator> brew)
         {
             yield return Load("Chapter4");
-            int choiceSets = 0, cup2Attempts = 0;
-            bool choiceShowing = false;
-            int lastLevel = 0;
+            choiceSets = cup2Attempts = lastLevel = 0;
+            events.Clear();
+            bool choiceShowing = false, stepHandled = false;
+            var attempts = new Dictionary<int, int>();
             bridge.StartNode("Ch4_Tea");
 
-            float deadline = Time.realtimeSinceStartup + 120f;
-            bool stepHandled = false;
+            float deadline = Time.realtimeSinceStartup + 150f;
             while (Time.realtimeSinceStartup < deadline && (runner.IsDialogueRunning || controller.IsRunning))
             {
+                int before = asideLines.Count;
                 WatchAsides();
+                for (int i = before; i < asideLines.Count; i++)
+                {
+                    if (asideLines[i].Contains("I've got a job."))
+                        events.Add("reveal_start");
+                    if (asideLines[i].Contains("It starts in January"))
+                        events.Add("reveal_end");
+                }
                 OptionItem told = FindOption("I don't know when I'll be back");
                 if (told != null && !choiceShowing)
+                {
                     choiceSets++;
+                    events.Add("choice");
+                }
                 choiceShowing = told != null;
 
                 if (minigame.StepRunning && !stepHandled)
                 {
                     stepHandled = true;
                     int level = minigame.Level;
+                    attempts[level] = attempts.TryGetValue(level, out int n) ? n + 1 : 1;
                     if (level == 2)
                         cup2Attempts++;
                     lastLevel = level;
-                    // Let a moment pass so the talk has begun, then play the cup: cup 2 is spoiled the first time.
                     yield return new WaitForSecondsRealtime(0.4f);
-                    BrewCurrent(level == 2 && cup2Attempts == 1 ? 1f : 4f);
+                    yield return brew(level, attempts[level]);
                     continue;
                 }
                 if (!minigame.StepRunning)
@@ -127,7 +161,6 @@ namespace Leaving.Tests
                 if (option != null)
                 {
                     yield return new WaitForSecondsRealtime(0.6f);
-                    // Retry the failed cup; take either answer to the reveal.
                     OptionItem pick = FindOption("Again") ?? FindOption("I don't know when I'll be back") ?? FindAnyOption();
                     if (pick != null)
                         pick.InvokeOptionSelected();
@@ -138,15 +171,59 @@ namespace Leaving.Tests
                     runner.RequestNextLine();
                 yield return null;
             }
-
             Assert.IsFalse(runner.IsDialogueRunning, "The conversation never finished.");
-            Assert.AreEqual(2, cup2Attempts, "Cup 2 was retried once.");
             Assert.AreEqual(3, lastLevel);
-            Assert.AreEqual(1, choiceSets, "The choice is asked once, not again on the retry.");
-            Assert.AreEqual(1, asideLines.Count(l => l.Contains("I've got a job.")), "The reveal is not replayed on the retry.");
             Assert.IsTrue(runner.VariableStorage.TryGetValue("$ch4_told", out bool told2) && told2);
             Assert.IsTrue(runner.VariableStorage.TryGetValue("$ch4_tea_done", out bool done) && done);
             Assert.IsTrue(chapter.MinigameComplete);
+        }
+
+        [UnityTest]
+        public IEnumerator Ch4_Cup2Retry_ChoiceOnce_RevealOnce()
+        {
+            // Cup 2 is spoiled (too pale) the first time, after the news has begun.
+            yield return PlayCh4((level, attempt) => BrewSlowly(level == 2 && attempt == 1 ? 1f : 4f));
+            Assert.AreEqual(2, cup2Attempts, "Cup 2 was retried once.");
+            Assert.AreEqual(1, choiceSets, "The choice is asked once, not again on the retry.");
+            Assert.AreEqual(1, events.Count(e => e == "reveal_start"), "The reveal is not replayed on the retry.");
+            Assert.Less(events.IndexOf("reveal_end"), events.IndexOf("choice"), "The news is told before the answer.");
+        }
+
+        [UnityTest]
+        public IEnumerator Ch4_Cup2SpillsFirst_NoChoiceUntilTheNewsIsTold()
+        {
+            // Cup 1 over-poured and steadied, so the hoof's one save is gone; cup 2 then spills while pouring, before
+            // anything was said.
+            yield return PlayCh4((level, attempt) =>
+            {
+                if (level == 1)
+                    return OverPourThenLift();
+                if (level == 2 && attempt == 1)
+                    return Spill();
+                return BrewSlowly(4f);
+            });
+            Assert.AreEqual(2, cup2Attempts);
+            Assert.AreEqual(1, choiceSets, "The choice is asked exactly once.");
+            Assert.AreEqual(1, events.Count(e => e == "reveal_start"), "The news is told exactly once.");
+            Assert.AreEqual(1, events.Count(e => e == "reveal_end"));
+            Assert.AreEqual(new[] { "reveal_start", "reveal_end", "choice" }, events.ToArray(),
+                "The news, all of it, and only then the answer.");
+        }
+
+        IEnumerator OverPourThenLift()
+        {
+            minigame.PourFor(3f);
+            Assert.IsTrue(minigame.Cups[0].Steadied);
+            minigame.SteepFor(4f);
+            minigame.LiftLeaves();
+            yield break;
+        }
+
+        IEnumerator Spill()
+        {
+            minigame.PourFor(3f);
+            Assert.AreEqual(CupResult.Spilled, minigame.Cups[0].Result);
+            yield break;
         }
 
         [UnityTest]
