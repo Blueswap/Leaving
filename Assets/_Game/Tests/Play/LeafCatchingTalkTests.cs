@@ -22,6 +22,7 @@ namespace Leaving.Tests
         Gamepad pad;
         InputActionAsset input;
         InputSettings.EditorInputBehaviorInPlayMode oldBehavior;
+        InputSettings.BackgroundBehavior oldBackground;
         List<string> talked;
 
         /// <summary>Builds the minigame; the catch zone sits at zoneX (the canopy is at x = 0), with the given width.</summary>
@@ -70,9 +71,12 @@ namespace Leaving.Tests
             config.timeLimit = timeLimit;
             config.companionCalloutsEnabled = callouts;
 
-            // Queued presses must reach the game even when the editor window is not focused.
+            // Queued presses must reach the game whether or not the editor window has focus: route all input to the
+            // game view and keep devices enabled when the application loses focus (the default disables a gamepad then).
             oldBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            oldBackground = InputSystem.settings.backgroundBehavior;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             pad = InputSystem.AddDevice<Gamepad>();
             talked = new List<string>();
             minigame.OnTalk += talked.Add;
@@ -89,6 +93,7 @@ namespace Leaving.Tests
             {
                 InputSystem.RemoveDevice(pad);
                 InputSystem.settings.editorInputBehaviorInPlayMode = oldBehavior;
+                InputSystem.settings.backgroundBehavior = oldBackground;
             }
             Object.Destroy(root);
             Object.Destroy(input);
