@@ -63,11 +63,11 @@ Someone: So this is where you grew up.
     Someone: Everything was.
 <<act Someone reach>>
 Someone: I brought something. Hold out your hands.
-<<jump Ch3_MapTracing>>
+<<jump Ch3_Map>>
 ===
 
 // The map is a gift now, not a test.
-title: Ch3_MapTracing
+title: Ch3_Map
 ---
 <<act Me reach>>
 A sheet of paper, folded in four and soft at the creases.

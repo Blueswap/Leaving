@@ -5,7 +5,6 @@ using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
 using Leaving.Minigames.LeafCatching;
-using Leaving.Minigames.MapTracing;
 using Leaving.Minigames.StoneSkipping;
 using Leaving.Player;
 using Leaving.UI;
@@ -177,29 +176,9 @@ namespace Leaving.EditorTools
                 c.companionCalloutsEnabled = false;
             });
 
-        // ---------------------------------------------------------------- map-tracing
+        // ---------------------------------------------------------------- shared colours
 
         static readonly Color PencilGrey = new Color(0.33f, 0.31f, 0.30f);
-
-        internal static MapTracingConfig EnsureMapConfig()
-        {
-            string path = $"{Root}/Data/Minigames/MapTracing_Ch3.asset";
-            var config = AssetDatabase.LoadAssetAtPath<MapTracingConfig>(path);
-            if (config != null)
-                return config;
-
-            config = MapTracingConfig.CreateChapter3();
-            AssetDatabase.CreateAsset(config, path);
-            return config;
-        }
-
-        /// <summary>
-        /// The minigame (outside every area) and its HUD on the chapter canvas: a dimmed backdrop, the map sheet
-        /// with its dotted guide, the pencil, the meter, the timer, a hint and the result.
-        /// </summary>
-        /// <summary>The map-tracing screen: see MapArt for the children's map and the desk it lies on.</summary>
-        internal static MapTracingMinigame BuildMapTracing(ChapterRig rig, InputActionAsset input, MapTracingConfig config) =>
-            MapArt.Build(rig, input, config);
 
         internal static void Stretch(RectTransform rect)
         {
@@ -1640,34 +1619,7 @@ namespace Leaving.EditorTools
                 UnityEngine.Object.DestroyImmediate(asset);
                 AssetDatabase.ImportAsset(InputPath);
             }
-            AddMouseActions();
             return AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
-        }
-
-        /// <summary>Adds the mouse pointer and button that map-tracing draws with, to an asset made before they existed.</summary>
-        static void AddMouseActions()
-        {
-            var asset = InputActionAsset.FromJson(File.ReadAllText(InputPath));
-            InputActionMap map = asset.FindActionMap("Player", true);
-            bool changed = false;
-            if (map.FindAction("Point") == null)
-            {
-                InputAction point = map.AddAction("Point", InputActionType.Value);
-                point.expectedControlType = "Vector2";
-                point.AddBinding("<Mouse>/position");
-                changed = true;
-            }
-            if (map.FindAction("Draw") == null)
-            {
-                map.AddAction("Draw", InputActionType.Button).AddBinding("<Mouse>/leftButton");
-                changed = true;
-            }
-            if (changed)
-            {
-                File.WriteAllText(InputPath, asset.ToJson());
-                AssetDatabase.ImportAsset(InputPath);
-            }
-            UnityEngine.Object.DestroyImmediate(asset);
         }
 
         internal static InputActionReference FindActionReference(string actionName)

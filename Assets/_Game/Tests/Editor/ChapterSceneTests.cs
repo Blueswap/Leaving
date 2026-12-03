@@ -382,7 +382,7 @@ namespace Leaving.Tests
     }
 
     /// <summary>Chapter 3's moon battle and its Halloween props, as built.</summary>
-    public class MapTracingSceneTests
+    public class Chapter3BattleSceneTests
     {
         const string ScenePath = "Assets/_Game/Scenes/Chapter3.unity";
         Scene scene;
@@ -406,7 +406,6 @@ namespace Leaving.Tests
             Object config = entry.FindPropertyRelative("config").objectReferenceValue;
             Assert.IsInstanceOf<Leaving.Minigames.MoonBattle.MoonBattleConfig>(config);
             Assert.AreEqual("MoonBattle_Ch3", config.name);
-            Assert.AreEqual(0, SceneTestUtility.Find<Leaving.Minigames.MapTracing.MapTracingMinigame>(scene).Count, "No map-tracing in this chapter.");
         }
 
         [Test]
@@ -437,14 +436,6 @@ namespace Leaving.Tests
                 Assert.IsNotNull(root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Pumpkin"), $"{area} has a pumpkin.");
                 Assert.IsNotNull(root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "PaperBats"), $"{area} has paper bats.");
             }
-        }
-
-        [Test]
-        public void Input_HasPointAndDraw()
-        {
-            string json = System.IO.File.ReadAllText("Assets/_Game/Input/LeavingInput.inputactions");
-            StringAssert.Contains("\"name\": \"Point\"", json);
-            StringAssert.Contains("\"name\": \"Draw\"", json);
         }
 
         [Test]

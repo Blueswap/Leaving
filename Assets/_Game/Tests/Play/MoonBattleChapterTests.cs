@@ -6,7 +6,6 @@ using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
 using Leaving.Minigames.LeafCatching;
-using Leaving.Minigames.MapTracing;
 using Leaving.Minigames.MoonBattle;
 using Leaving.World;
 using NUnit.Framework;
@@ -87,14 +86,13 @@ namespace Leaving.Tests
         }
 
         [UnityTest]
-        public IEnumerator Ch3_Scene_HasBattle_NotMapTracing()
+        public IEnumerator Ch3_Scene_HasBattle()
         {
             Assert.IsInstanceOf<MoonBattleMinigame>(controller.Find("battle"));
             Assert.IsNull(controller.Find("map_tracing"), "Chapter 3 no longer traces the map.");
             Assert.IsInstanceOf<LeafCatchingMinigame>(controller.Find(null), "Leaf-catching stays the default.");
             Assert.IsInstanceOf<MoonBattleConfig>(controller.ConfigFor(battle));
             Assert.AreEqual("Ch3_Battle", controller.ConfigFor(battle).talkPrefix);
-            Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<MapTracingMinigame>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
             yield break;
         }
 

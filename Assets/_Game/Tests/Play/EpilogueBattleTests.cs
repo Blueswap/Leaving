@@ -5,7 +5,6 @@ using System.Linq;
 using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
-using Leaving.Minigames.MapTracing;
 using Leaving.Minigames.MoonBattle;
 using Leaving.Player;
 using Leaving.World;
@@ -70,13 +69,12 @@ namespace Leaving.Tests
         }
 
         [UnityTest]
-        public IEnumerator Epilogue_HasHillWithPip_AndNoMapTracing()
+        public IEnumerator Epilogue_HasHillWithPip()
         {
             Assert.IsInstanceOf<MoonBattleMinigame>(battle, "The epilogue has the battle under the name battle_pip.");
             var config = (MoonBattleConfig)controller.ConfigFor(battle);
             Assert.AreEqual("Epi_Battle", config.talkPrefix);
             Assert.AreEqual("Pip", config.opponent);
-            Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<MapTracingMinigame>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
 
             var manager = UnityEngine.Object.FindAnyObjectByType<AreaManager>();
             Area hill = manager.Areas.FirstOrDefault(a => a.name == "Hill");
