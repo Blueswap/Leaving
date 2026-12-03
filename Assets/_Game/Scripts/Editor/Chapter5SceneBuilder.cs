@@ -187,6 +187,15 @@ namespace Leaving.EditorTools
             // The letter, propped on the table where it can't be missed.
             AddPrimitive(area, "LetterProp", PrimitiveType.Cube, new Vector3(0.2f, 0.98f, 1.9f), new Vector3(0.3f, 0.22f, 0.02f),
                 EnsureMaterial("Paper", new Color(0.93f, 0.90f, 0.82f))).transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            // The daughter's card on the door frame, and the row of light switches by the door.
+            Material paper = EnsureMaterial("Paper", new Color(0.93f, 0.90f, 0.82f));
+            AddPrimitive(area, "DoorCardProp", PrimitiveType.Cube, new Vector3(6.4f, 2.0f, KitchenWallZ - 0.1f), new Vector3(0.45f, 0.6f, 0.02f), paper);
+            Material plate = EnsureMaterial("SwitchPlate", new Color(0.82f, 0.78f, 0.68f));
+            for (int i = 0; i < 3; i++)
+                AddPrimitive(area, "SwitchPlate" + i, PrimitiveType.Cube, new Vector3(4.7f + i * 0.3f, 1.4f, KitchenWallZ - 0.1f), new Vector3(0.16f, 0.26f, 0.03f), plate);
+            // The tin, brought down to the table beside the second cup.
+            AddPrimitive(area, "TinOnTable", PrimitiveType.Cylinder, new Vector3(0.9f, 0.98f, 1.9f), new Vector3(0.28f, 0.13f, 0.28f),
+                EnsureMaterial("TeaTin", new Color(0.24f, 0.36f, 0.30f)));
             return parts;
         }
     }
