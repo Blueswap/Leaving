@@ -91,7 +91,8 @@ namespace Leaving.EditorTools
                 Paint = p =>
                 {
                     float cx = w + 0.08f;
-                    bool Body(Vector2 q) => RoundBox(q, cx, 0.3f, w, 0.27f, 0.13f) || Ellipse(q, cx, 0.12f, w + 0.03f, 0.12f);
+                    // One pear shape: narrow shoulders under the neck, flaring to the hem.
+                    bool Body(Vector2 q) => Taper(q, cx, 0.44f, cx, 0.16f, w * 0.62f, w * 0.95f) || Ellipse(q, cx, 0.12f, w + 0.03f, 0.11f);
                     Color col = Tone(p, Body, c.Cloth, c.ClothShade, clear, 0.04f);
                     if (!Body(p))
                         return col;
@@ -123,7 +124,9 @@ namespace Leaving.EditorTools
                 Name = "Head", Width = 0.56f, Height = 0.5f, Pivot = new Vector2(0.24f / 0.56f, 0.05f / 0.5f),
                 Paint = p =>
                 {
-                    Color col = clear;
+                    // A high collar in the coat's colour, widening into the shoulders, so the head sits on the body
+                    // instead of floating above it and the clothes run up to the chin in one shape.
+                    Color col = Over(clear, Taper(p, 0.25f, 0.0f, 0.24f, 0.14f, 0.1f, 0.065f), c.Cloth);
                     if (who.Face == Face.Sheep)
                     {
                         // A cloud of wool around a dark, long face.
@@ -228,8 +231,7 @@ namespace Leaving.EditorTools
         /// <summary>A neighbour, feet at the parent's origin, facing right; idle with a breath, a head tilt and a blink.</summary>
         internal static Rig BuildNeighbour(Transform parent, Neighbour who, int sortingBase = 10)
         {
-            var rig = new Rig { Root = new GameObject("Rig").transform };
-            rig.Root.SetParent(parent, false);
+            Rig rig = NewRig(parent, sortingBase);
             Dictionary<string, Part> p = Index(NeighbourParts(who));
             string name = who.Name;
             int o = sortingBase;

@@ -14,8 +14,8 @@ namespace Leaving.EditorTools
     /// the character never changes shape between frames.
     ///
     /// The narrator is a hare in a navy coat and mustard scarf; Someone is a young deer, no antlers, in a rust
-    /// sweater with a band of leaves. Art direction: flat colour, two tones per shape (a darker crescent on the
-    /// lower back edge), small dark accents, no outlines. See docs/ArtDirection.md.
+    /// sweater with a band of leaves. Art direction: flat colour, each
+    /// character one whole shape, small dark accents, a faint line round the outside only. See docs/ArtDirection.md.
     ///
     /// Parts and clips are generated once and kept, like every other generated asset. To repaint, use
     /// Leaving > Build > Repaint Characters, which deletes them and rebuilds every chapter.
@@ -85,14 +85,14 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
-        /// Two-tone fill: the base colour, with a darker crescent where the shape's lower back edge is, as if lit
-        /// from the upper front.
+        /// Flat fill. Parts used to carry their own darker crescent, but shading each part on its own drew a seam
+        /// wherever two parts met, so the character read as blocks glued together. A character is now flat colour
+        /// throughout: parts of the same colour merge into one shape, and depth comes from the back limbs' tint and
+        /// the faint line round the outside. The shade and depth arguments are kept so the shapes read the same.
         /// </summary>
         static Color Tone(Vector2 p, Func<Vector2, bool> shape, Color fill, Color shade, Color under, float depth = 0.028f)
         {
-            if (!shape(p))
-                return under;
-            return shape(p + new Vector2(-depth, -depth * 1.2f)) ? fill : shade;
+            return shape(p) ? fill : under;
         }
 
         static Color Over(Color under, bool inside, Color colour) => inside ? colour : under;
@@ -110,28 +110,101 @@ namespace Leaving.EditorTools
         }
 
         /// <summary>
-        /// Takes the machine-perfect edge off a painted part, the way cut paper and gouache look: every edge wanders
-        /// a little (the shapes are sampled through a slow, small warp), the silhouette carries a slightly darker line
-        /// where the brush ended, and the flat colour gets a faint grain.
+        /// Takes the machine-perfect edge off a painted part: every edge wanders a little (the shapes are sampled
+        /// through a slow, small warp). The colour stays clean and flat, with no grain: a grain painted per part
+        /// restarted at every joint and showed where the parts met. No line of its own either: a part laid over
+        /// another shows no edge but its colour. The faint line round the whole character comes from the silhouettes
+        /// behind it (<see cref="EnsureSilhouette"/>).
         /// </summary>
         static Color HandFinish(Part part, float u, float v)
         {
-            const float wander = 0.006f, rim = 0.0065f;
+            const float wander = 0.004f;
             int cellsX = Mathf.Max(2, Mathf.RoundToInt(part.Width * 22f)), cellsY = Mathf.Max(2, Mathf.RoundToInt(part.Height * 22f));
-            Color Sample(float su, float sv)
+            float x = u * part.Width + (Noise(u, v, cellsX, cellsY, 51) - 0.5f) * wander * 2f;
+            float y = v * part.Height + (Noise(u, v, cellsX, cellsY, 52) - 0.5f) * wander * 2f;
+            return part.Paint(new Vector2(x, y));
+        }
+
+        // The faint line round a character: how far it reaches past the edge, in pixels, and how much darker than
+        // the colour at that edge it is.
+        const float SilhouetteWidth = 2.2f, SilhouetteShade = 0.74f;
+        const int SilhouetteMargin = 4;
+
+        /// <summary>
+        /// Every part's shape grown by a couple of pixels and filled with a darker shade of its own edge colour.
+        /// A rig draws all its silhouettes behind all its parts, so the parts cover each other's silhouettes and the
+        /// line shows only round the outside of the whole character, never where an arm crosses the body.
+        /// The sprite is the part's size plus a margin, with the pivot moved to match, so it lines up with the part.
+        /// </summary>
+        static Sprite EnsureSilhouette(string character, Part part)
+        {
+            string path = $"{Root}/Art/Sprites/{SpriteFolder}/{character}_{part.Name}_Silhouette.png";
+            if (!File.Exists(path))
             {
-                float x = su * part.Width + (Noise(su, sv, cellsX, cellsY, 51) - 0.5f) * wander * 2f;
-                float y = sv * part.Height + (Noise(su, sv, cellsX, cellsY, 52) - 0.5f) * wander * 2f;
-                return part.Paint(new Vector2(x, y));
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                int partW = Mathf.CeilToInt(part.Width * PixelsPerUnit), partH = Mathf.CeilToInt(part.Height * PixelsPerUnit);
+                const int m = SilhouetteMargin;
+                int width = partW + m * 2, height = partH + m * 2;
+
+                // The finished part, one sample per pixel, on the grown grid.
+                var shape = new Color[width * height];
+                for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        float u = (x - m + 0.5f) / partW, v = (y - m + 0.5f) / partH;
+                        shape[y * width + x] = u < 0f || u > 1f || v < 0f || v > 1f ? Color.clear : HandFinish(part, u, v);
+                    }
+
+                var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                int reach = Mathf.CeilToInt(SilhouetteWidth + 1f);
+                for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        // The nearest painted pixel decides the colour; the distance to it gives a soft outer edge.
+                        float nearest = float.MaxValue;
+                        Color colour = Color.clear;
+                        for (int dy = -reach; dy <= reach; dy++)
+                            for (int dx = -reach; dx <= reach; dx++)
+                            {
+                                int sx = x + dx, sy = y + dy;
+                                if (sx < 0 || sy < 0 || sx >= width || sy >= height)
+                                    continue;
+                                Color c = shape[sy * width + sx];
+                                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                                if (c.a >= 0.5f && d < nearest)
+                                {
+                                    nearest = d;
+                                    colour = c;
+                                }
+                            }
+                        float alpha = Mathf.Clamp01(SilhouetteWidth + 0.5f - nearest);
+                        texture.SetPixel(x, y, alpha <= 0f ? Color.clear
+                            : new Color(colour.r * SilhouetteShade, colour.g * SilhouetteShade, colour.b * SilhouetteShade, alpha));
+                    }
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(path);
+                var pivot = new Vector2((part.Pivot.x * partW + m) / width, (part.Pivot.y * partH + m) / height);
+                ImportPart(path, pivot);
             }
-            Color colour = Sample(u, v);
-            if (colour.a < 0.5f)
-                return colour;
-            float du = rim / part.Width, dv = rim / part.Height;
-            bool edge = Sample(u + du, v).a < 0.5f || Sample(u - du, v).a < 0.5f || Sample(u, v + dv).a < 0.5f || Sample(u, v - dv).a < 0.5f;
-            float grain = 0.965f + 0.07f * Noise(u, v, cellsX * 6, cellsY * 6, 53);
-            float shade = (edge ? 0.8f : 1f) * grain;
-            return new Color(colour.r * shade, colour.g * shade, colour.b * shade, colour.a);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static void ImportPart(string path, Vector2 pivot)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = PixelsPerUnit;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
         }
 
         static Sprite EnsurePart(string character, Part part)
@@ -142,19 +215,7 @@ namespace Leaving.EditorTools
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 int width = Mathf.CeilToInt(part.Width * PixelsPerUnit), height = Mathf.CeilToInt(part.Height * PixelsPerUnit);
                 WritePng(path, width, height, (u, v) => HandFinish(part, u, v));
-                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.spritePixelsPerUnit = PixelsPerUnit;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = false;
-                var settings = new TextureImporterSettings();
-                importer.ReadTextureSettings(settings);
-                settings.spriteAlignment = (int)SpriteAlignment.Custom;
-                settings.spritePivot = part.Pivot;
-                settings.spriteMeshType = SpriteMeshType.FullRect;
-                importer.SetTextureSettings(settings);
-                importer.SaveAndReimport();
+                ImportPart(path, part.Pivot);
             }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
@@ -178,8 +239,8 @@ namespace Leaving.EditorTools
 
             Color Torso(Vector2 p)
             {
-                // A short duffel coat: rounded, wider at the hem, with toggles and a hem line.
-                bool Coat(Vector2 q) => RoundBox(q, 0.28f, 0.30f, 0.20f, 0.27f, 0.14f) || Ellipse(q, 0.28f, 0.12f, 0.24f, 0.12f);
+                // A short duffel coat, one pear shape: narrow shoulders flaring to a wide hem, with toggles and a hem line.
+                bool Coat(Vector2 q) => Taper(q, 0.28f, 0.45f, 0.28f, 0.17f, 0.13f, 0.21f) || Ellipse(q, 0.28f, 0.12f, 0.24f, 0.11f);
                 Color col = Tone(p, Coat, c.Cloth, c.ClothShade, clear, 0.04f);
                 if (Coat(p))
                 {
@@ -282,7 +343,7 @@ namespace Leaving.EditorTools
             Color Torso(Vector2 p)
             {
                 // A loose sweater, ribbed at the hem, with a band of small leaves across the chest.
-                bool Knit(Vector2 q) => RoundBox(q, 0.25f, 0.30f, 0.19f, 0.28f, 0.12f);
+                bool Knit(Vector2 q) => Taper(q, 0.25f, 0.46f, 0.25f, 0.16f, 0.13f, 0.19f) || Ellipse(q, 0.25f, 0.12f, 0.2f, 0.1f);
                 Color col = Tone(p, Knit, c.Cloth, c.ClothShade, clear, 0.04f);
                 if (!Knit(p))
                     return col;
@@ -450,8 +511,7 @@ namespace Leaving.EditorTools
         /// <summary>Wren Hollis: a small round wren in a sage cardigan and spectacles. Feet at the parent's origin, facing right.</summary>
         internal static Rig BuildWren(Transform parent, int sortingBase = 10)
         {
-            var rig = new Rig { Root = new GameObject("Rig").transform };
-            rig.Root.SetParent(parent, false);
+            Rig rig = NewRig(parent, sortingBase);
             Dictionary<string, Part> p = Index(WrenParts(Wren));
             const string who = "Wren";
             int o = sortingBase;
@@ -502,6 +562,23 @@ namespace Leaving.EditorTools
             public Part Part;
         }
 
+        // Below every part's order in a rig, so all silhouettes draw first.
+        const int SilhouetteOrder = -100;
+
+        /// <summary>
+        /// An empty rig under the parent. A sorting group makes the whole character draw as one: another character
+        /// overlapping it is wholly in front or wholly behind (by sortingBase, then by depth), never with its arm
+        /// between this one's body and head. The parts' orders only sort them within the group.
+        /// </summary>
+        static Rig NewRig(Transform parent, int sortingBase)
+        {
+            var rig = new Rig { Root = new GameObject("Rig").transform };
+            rig.Root.SetParent(parent, false);
+            var group = rig.Root.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
+            group.sortingOrder = sortingBase;
+            return rig;
+        }
+
         /// <summary>Places a part with its pivot at a point given in the parent part's own units.</summary>
         static Joint Attach(Rig rig, string character, Dictionary<string, Part> parts, Joint parent, string name, string part,
             Vector2 atParentUnits, float angle, int order, bool tinted = false)
@@ -518,6 +595,17 @@ namespace Leaving.EditorTools
             // The back limbs sit a shade darker, which reads as depth without any outline.
             if (tinted)
                 renderer.color = new Color(0.82f, 0.80f, 0.84f);
+
+            // The part's silhouette, behind every part of the rig (the eyelid lies inside the head and needs none).
+            if (part != "Lid")
+            {
+                var outline = new GameObject("Silhouette");
+                outline.transform.SetParent(go.transform, false);
+                var silhouette = outline.AddComponent<SpriteRenderer>();
+                silhouette.sprite = EnsureSilhouette(character, spec);
+                silhouette.sortingOrder = SilhouetteOrder;
+                silhouette.color = renderer.color;
+            }
 
             string path = parent != null ? parent.Path + "/" + name : name;
             rig.Rest[path] = go.transform.localPosition;
@@ -536,8 +624,7 @@ namespace Leaving.EditorTools
         /// <summary>The narrator: a hare. Feet at the parent's origin, facing right.</summary>
         internal static Rig BuildHare(Transform parent, int sortingBase = 10)
         {
-            var rig = new Rig { Root = new GameObject("Rig").transform };
-            rig.Root.SetParent(parent, false);
+            Rig rig = NewRig(parent, sortingBase);
             Dictionary<string, Part> p = Index(HareParts(Hare));
             const string who = "Hare";
             int o = sortingBase;
@@ -564,8 +651,7 @@ namespace Leaving.EditorTools
         /// <summary>Someone: a young deer. Feet at the parent's origin, facing right.</summary>
         internal static Rig BuildDeer(Transform parent, int sortingBase = 10)
         {
-            var rig = new Rig { Root = new GameObject("Rig").transform };
-            rig.Root.SetParent(parent, false);
+            Rig rig = NewRig(parent, sortingBase);
             Dictionary<string, Part> p = Index(DeerParts(Deer));
             const string who = "Deer";
             int o = sortingBase;

@@ -9,7 +9,7 @@ The proposal names Night in the Woods (Infinite Fall) as a reference. A handful 
 | Technique | In Night in the Woods | In Leaving |
 | --- | --- | --- |
 | Cut-out characters | Characters are flat parts (head, body, arms, legs) moved in engine | The hare and the deer are painted parts on a joint hierarchy, animated by rotating joints |
-| Flat colour, two tones | Base colour and one darker shade, no body outlines | Same: each shape has a darker crescent on its lower back edge, as if lit from the upper front |
+| Flat colour, one whole shape | Clothes and body read as one silhouette; no lines inside the character | Every part is one flat colour with no per-part shading or grain, so parts of the same colour merge (a sleeve into the coat, a collar into the head). Clothes are one pear shape from collar to hem. Back limbs sit a shade darker; a faint line, a darker shade of the edge colour, runs round the outside of the whole character only |
 | Small dark accents | Glasses, ties, shoes carry the detail | Ear tips, eyes, noses, hooves; knitted ribs on the scarf and sweater |
 | Masked foliage | Tree canopies are white masks tinted in engine | Every tree, the maple and the willow are painted canopy shapes: clumps in three or four solid values with a leafy terminator, leaf-tipped edges, stray leaves and sky gaps, tinted by their colour and the chapter's light |
 | Painted light | Streetlights cast a gradient cone sprite | Street and platform lamps cast soft cones; Wren's pendant cone comes on with `<<lights_on>>` |
