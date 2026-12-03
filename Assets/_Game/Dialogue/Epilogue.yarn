@@ -246,12 +246,13 @@ You stay a long time, the two of you, talking.
 ===
 title: Epi_Far
 ---
+// Reached after a straight fight, won or lost, so the opening says nothing about who won.
 <<act Me shake>>
-Me: I'd forgotten how loud a hill is when someone's winning.
+Me: I'd forgotten how loud a hill gets when there's a moon to argue over.
 <<act Pip excited>>
-Pip: I won fair! No rules!
+Pip: It's worth being loud about!
 <<act Me nod>>
-Me: Fair and square. That's the only way to win it.
+Me: It is. Nothing but the moon's own rules. That's the only way I'd want to settle it now.
 You look at the stone under its cap of snow. Three sets of initials, and a lot of room.
 <<act Pip look_up>>
 Pip: Aren't you going to stay? Sit with me?

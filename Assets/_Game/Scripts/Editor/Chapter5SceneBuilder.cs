@@ -116,6 +116,7 @@ namespace Leaving.EditorTools
                 Material[] materials = ground.sharedMaterials;
                 materials[0] = EnsureMaterial("SnowGround", new Color(0.93f, 0.95f, 0.99f));
                 ground.sharedMaterials = materials;
+                WinterBackdrop(area.Find("Environment/Backdrop"));
                 return;
             }
 
@@ -129,6 +130,48 @@ namespace Leaving.EditorTools
             AddSpot(s, "Waiting", Chapter1SceneBuilder.TreeX - 2.2f, H(Chapter1SceneBuilder.TreeX - 2.2f), "Wait", "Ch5_Wait", 0.8f, 2.2f);
             AddSpot(s, "Maple", Chapter1SceneBuilder.TreeX, H(Chapter1SceneBuilder.TreeX), "Look", "Ch5_Maple", 0.8f, 2.4f);
             AddSpot(s, "HouseView", -5.5f, H(-5.5f), "Look at the house", "Ch5_HouseView", 1.2f, 2.1f);
+        }
+
+        static readonly Color SnowGrey = new Color(0.86f, 0.89f, 0.95f);
+
+        /// <summary>
+        /// Takes the autumn out of the view from the hill: the valley, river, hills and forest go white-grey and the
+        /// painted trees and bushes are snow-tinted. The sun and its glow are dropped. The house keeps its colours.
+        /// Works on what the shared builder made, so Chapter 1 and Chapter 5 are untouched.
+        /// </summary>
+        static void WinterBackdrop(Transform backdrop)
+        {
+            Transform house = backdrop.Find("House");
+            foreach (var renderer in backdrop.GetComponentsInChildren<Renderer>(true))
+            {
+                if (house != null && renderer.transform.IsChildOf(house))
+                    continue;
+                if (renderer is SpriteRenderer sprite)
+                {
+                    if (sprite.name == "Sun" || sprite.name == "SunGlow")
+                    {
+                        sprite.gameObject.SetActive(false);
+                        continue;
+                    }
+                    Color tint = Color.Lerp(sprite.color, SnowGrey, 0.8f);
+                    tint.a = sprite.color.a;
+                    sprite.color = tint;
+                    continue;
+                }
+                Material[] materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    Material original = materials[i];
+                    if (original == null)
+                        continue;
+                    Color snowy = Color.Lerp(original.HasProperty("_BaseColor") || original.HasProperty("_Color") ? PaintKit.BaseColour(original) : Color.white, SnowGrey, 0.8f);
+                    // The river is a little darker than the snow around it.
+                    if (renderer.name == "River")
+                        snowy = Color.Lerp(snowy, new Color(0.62f, 0.68f, 0.78f), 0.6f);
+                    materials[i] = EnsureMaterial("Winter_" + original.name, snowy);
+                }
+                renderer.sharedMaterials = materials;
+            }
         }
 
         static KitchenParts BuildKitchen(Transform area)

@@ -28,6 +28,8 @@ namespace Leaving.Tests
         MinigameController controller;
         MoonBattleMinigame battle;
         readonly List<string> nodes = new List<string>();
+        // Every line of text that was on screen, so a test can check what was said.
+        readonly HashSet<string> seen = new HashSet<string>();
 
         // The die: mine and theirs alternate, my roll first.
         int mine = 6, theirs = 1;
@@ -37,6 +39,7 @@ namespace Leaving.Tests
         public IEnumerator Load()
         {
             nodes.Clear();
+            seen.Clear();
             mine = 6;
             theirs = 1;
             theirTurn = false;
@@ -123,6 +126,8 @@ namespace Leaving.Tests
             Assert.IsTrue(nodes.Contains("Epi_Far"), "Winning without bending leads to the far ending.");
             Assert.IsFalse(nodes.Contains("Epi_Close"));
             Assert.IsTrue(controller.LastWon);
+            Assert.IsTrue(seen.Any(t => t.Contains("You win")), "The test is reading the dialogue text.");
+            Assert.IsFalse(seen.Any(t => t.Contains("I won fair")), "The narrator won; the ending must not have Pip claim the win.");
         }
 
         [UnityTest]
@@ -155,6 +160,9 @@ namespace Leaving.Tests
             float pickAt = 0f;
             while (!condition() && Time.realtimeSinceStartup < deadline)
             {
+                foreach (TMPro.TMP_Text shown in UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None))
+                    if (shown.isActiveAndEnabled && !string.IsNullOrEmpty(shown.text))
+                        seen.Add(shown.text);
                 OptionItem[] options = UnityEngine.Object.FindObjectsByType<OptionItem>(FindObjectsSortMode.None)
                     .Where(o => o.isActiveAndEnabled && o.interactable).ToArray();
                 if (options.Length > 0)
