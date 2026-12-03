@@ -31,7 +31,7 @@ namespace Leaving.EditorTools
         // the epilogue kitchen moves aside instead.
         const float HillX = 0f, EpilogueKitchenX = 1000f;
         // The last card: the title, then the credit for the music, smaller beneath it.
-        const string EndCard = "Leaving\n\n<size=38%>Music by Maren Ashdown</size>";
+        const string EndCard = "Leaving\n\n<size=38%>Music by Maren Carter</size>";
 
         static readonly Color WinterLight = new Color(0.84f, 0.86f, 0.96f);
 
