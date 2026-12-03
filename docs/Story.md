@@ -4,7 +4,7 @@ The full story of the game, chapter by chapter, with the sub-plot and the memori
 
 ## In one paragraph
 
-Every autumn, for one week, the narrator comes back to the town they left as a child and climbs the hill to the maple tree, where Someone is always waiting. They catch leaves, skip stones, trace an old map, brew tea. Each year the visits are a little shorter and Someone a little quieter. Down in the valley there is a house whose lights are always on, and nobody ever seems to be home. The narrator thinks the story is about them leaving. It turns out to be about who stays, who keeps the lights on for the people who go, and what you owe them. In the last autumn it is Someone who is gone, and the narrator becomes the one who leaves a light on.
+Every autumn, for one week, the narrator comes back to the town they left as a child and climbs the hill to the maple tree, where Someone is always waiting. They catch leaves, skip stones, fight a pretend battle over the moon, brew tea. Each year the visits are a little shorter and Someone a little quieter. Down in the valley there is a house whose lights are always on, and nobody ever seems to be home. The narrator thinks the story is about them leaving. It turns out to be about who stays, who keeps the lights on for the people who go, and what you owe them. In the last autumn it is Someone who is gone, and the narrator becomes the one who leaves a light on.
 
 ## The people
 
@@ -24,7 +24,7 @@ Every autumn the narrator rents the same room above Mrs Pell's corner shop, on t
 | --- | --- | --- |
 | Mrs Pell | A ewe; shopkeeper and landlady, Wren's oldest friend | Carries Wren into the present: Wren asks after "the hare child" (Ch2), Wren's name comes back (Ch3), Wren has gone to the city and the lights are out (Ch4), and the news of her death (Ch5) |
 | Mr Brock | A badger; the postman | Letters in copperplate come back "return to sender" year after year (Ch2, Ch3). In Chapter 5 he hands the narrator the bundle: Wren wrote to "the hare child" at the family's old address for twelve years. The top one says "I left the lights on again tonight. In case." |
-| Pip | A young red squirrel, six in Chapter 1 | Grows up one autumn at a time; sees "your friend" wave from the hill (Ch3), starts climbing the hill alone to talk to the tree (Ch4, Ch5). Pip is the child the epilogue sees under the maple |
+| Pip | A young red squirrel, six in Chapter 1 | Grows up one autumn at a time; sees "your friend" wave from the hill (Ch3), starts climbing the hill alone to talk to the tree (Ch4, Ch5). Pip is who the narrator finds under the maple in the epilogue, and the opponent in its battle |
 
 ## How it is told: not in a straight line
 
@@ -33,7 +33,7 @@ The autumns play in order, one chapter each, because each one is a single visit.
 1. **It starts at the end.** The game opens years later, in winter, in a kitchen full of moving boxes, the narrator finding a folded map in an old tea tin. Three lines, then the first autumn. The player does not yet know whose kitchen it is. They find out in Chapter 4, when they walk into it.
 2. **Memories, in any order.** The keepsakes in the bedroom open short memories of childhood when the player looks at them at night: the photo, Someone's drawing, the pressed leaf, the skipping stone, the bus ticket, the tea tin, the map. Each chapter's bedroom offers the ones the narrator owns by then. They can be read in any order, more than once, or skipped. Read together they tell the story of Wren and of the day the narrator left, which the present-day scenes never say outright.
 3. **The memories disagree with the present.** In Chapter 2 Someone teaches the narrator to skip a stone; the stone's memory has the narrator teaching him. The photo shows two children; by Chapter 5 the sun has faded one of them to nothing. Players who read the memories notice the cracks. Players who skip them get a simpler, still complete story.
-4. **The ending has two shades.** The final map is traced from memory. How closely the player remembers the route decides which of two closing passages plays. The events are the same; what the narrator makes of them is not.
+4. **The ending has two shades.** The last game is a pretend moon battle with Pip on the snowy hill. Whether the player plays along, making up a rule the way Someone once did, or fights it straight decides which of two closing passages plays. The events are the same; what the narrator makes of them is not.
 
 This keeps the design pillar that choices colour the story without changing the ending (see Game.md, Pillar 4).
 
@@ -78,7 +78,7 @@ What the hill shows, and what it seeds:
 
 *A year later. Stone-skipping.*
 
-The narrator takes the path down instead of up. Someone is on the river bank, as promised. He demonstrates a throw, then lets the narrator try. Down here it is louder than it looks from the top.
+The narrator takes the path down instead of up. Someone is on the river bank, as promised. He demonstrates a throw, then lets the narrator try three, each over a different stretch of river (a rock, then drifting logs, then a sunken branch), with a remark from him on each. Down here it is louder than it looks from the top.
 
 **Sub-plot.** The narrator walks all the way to the lit house for the first time. Nobody comes to the window. On the jetty there is a flask and two clean cups with a note under them: *For the two on the hill. — W.* The narrator decides it must be for somebody else. Someone, asked about it, only says "Two is the right number of cups."
 
@@ -86,9 +86,13 @@ The narrator takes the path down instead of up. Someone is on the river bank, as
 
 ## Chapter 3 — The Neighborhood
 
-*A year later. Map-tracing; leaf-catching returns.*
+*A year later, on Halloween. The moon battle; leaf-catching returns.*
 
-For the first time Someone comes into the narrator's world: the bus stop, the street they grew up on, the park with its own small maple. He brings a hand-drawn map of the neighborhood and asks the narrator to trace the way from the bus stop to the park, "the way you used to walk it." The leaves come again in the park, but the wind is up and Someone does not call them out. "I'm listening. I'm just listening more."
+For the first time Someone comes into the narrator's world: the bus stop, the street they grew up on, the park with its own small maple. It is Halloween, the light is going, and there are pumpkins on the steps and paper bats on a string. Someone brings a hand-drawn map of the neighborhood and gives it to the narrator ("Hold out your hands."): a keepsake, not a test. "It was in my coat. It's been in a lot of coats." The narrator does not remember drawing it.
+
+Under the maple they argue about the moon. Someone says somebody has taken a bite out of it; the narrator says it is only the sun, lighting it from a different side each night. "That's what they tell you." The argument escalates, and since it is Halloween it becomes a duel: three hearts each, a moon that changes shape every round and says whose moves are strong, made-up weapons (Lunar Spear, Pumpkin Shield, Shadow Step), a die. Someone bends the rules ("Nope. Cloak of moon-proofing."). If the narrator loses, there is a dramatic death and "Best of three." When the narrator wins, Someone gives up a little too easily, and then they make up. "We were both wrong." "Good. A draw."
+
+The leaves come again in the park, but the wind is up and Someone says almost nothing. "I'm listening. I'm just listening more."
 
 **Sub-plot.** The dark house with the gate. The narrator knows who lived there and cannot find the name. On the mailbox, under the rust: *W. HOLLIS*. The name comes back with everything attached: the afternoons, the tea, the photo. The narrator realises the woman from their childhood street and the lights in the valley might be the same person, and that they have not thought of her in ten years.
 
@@ -104,7 +108,7 @@ The narrator arrives at dusk and the valley is dark. For the first time, the hou
 
 Someone is waiting not under the maple but at the house's gate. The door is unlocked. On the kettle is a note in the handwriting from the jetty: *Gone to stay with my daughter in the city for the winter. Kettle's the noisy one. Tea's where it always was. Two good cups make a conversation. — Wren.* On the shelf is a tin with both children's names on the lid.
 
-They make tea in Wren's kitchen. Two good cups in a row, as she always insisted. While it steeps, the narrator finally says it: they have taken a job overseas. This is the last autumn they can come for a while. Maybe a long while.
+They make tea in Wren's kitchen. Three cups, each one right or poured out and made again, as she always insisted; Someone's hoof slides each cup across the table, taps while it waits and, the first time the narrator pours too much, steadies the cup. While the second cup steeps, the narrator finally says it, a line at a time, without looking up: they have taken a job overseas. This is the last autumn they can come for a while. Maybe a long while. Someone takes it quietly ("That's good." "Ah."). The narrator answers his question after the cup, either "I won't be able to come back next autumn" or "I don't know when I'll be back," and the third cup is two at once, his and theirs.
 
 > Someone: Then we should do it properly.
 
@@ -141,10 +145,12 @@ Before leaving, the narrator turns every light in the house on.
 
 The prologue's kitchen, now recognisable: Wren's house. The narrator bought it. The boxes are theirs. They have come back to stay.
 
-They unfold the children's map from the tea tin and trace the way from memory, with no guide and no timer.
+They unfold the children's map from the tea tin, and do not need it: left at the mailbox, past the gate, up. Then they put on a coat and climb the hill in the snow. The maple is bare. Under it is Pip, grown, in a coat that has been let down twice, who comes up most evenings to talk to the tree. Pip says the moon is half, that somebody has taken a bite, and the narrator hears who said it first. "Pulled over, then. By something very large, in a cloak." Pip is ready to defend that, and a moon battle begins, three hearts each. This time the narrator is the one who can bend the rules: a fourth move, "Make up a rule", skips the roll and always lands. There is no loss loop here; winning or losing makes no difference to the story.
 
-- **Close to the route:** "I still knew the way. My hands did, anyway." The narrator walks up the hill in the snow. The maple is bare. The stone has three sets of initials. They stand there a long time, talking.
-- **Far from the route:** "I'd got half of it wrong. The roads have changed. The tree hasn't." The narrator does not climb the hill. From the kitchen window they see a child at the top, under the maple, talking to someone the narrator cannot see from this far away.
+How the narrator played decides the closing shade (`$epi_played_along`):
+
+- **Played along** (made up a rule at least once, Someone's way): "There's a rule that says you can't lose to someone who's made up a rule." Pip laughs, and so does the narrator, for the first time on that hill in years. "Who taught you to cheat?" "Somebody. A long time ago. They gave me a great many things." The narrator crouches by the stone with its three sets of initials, passes on a little of what Someone gave, and they stay a long time, talking.
+- **Played it straight:** "I'd forgotten how loud a hill gets when there's a moon to argue over." Pip asks the narrator to stay and sit. The narrator has grown up past it: "It's your tree. You'll want to talk to it without me listening." Somebody will come for Pip, not the narrator and not yet. The narrator goes back down the hill and does not look back.
 
 Both end the same way: the narrator switches on the kitchen light, then the hall, then every window facing the hill, and leaves them on.
 
@@ -172,10 +178,10 @@ Each activity returns changed, so the player feels the change in their hands bef
 
 | Activity | First | Return | What the change says |
 | --- | --- | --- | --- |
-| Leaf-catching | Ch1, Someone calls out every leaf | Ch3, wind, fewer leaves, silence | He is still there but no longer helping |
-| Stone-skipping | Ch2, five stones, a demonstration | Ch4, three stones, fast water, no demonstration | "You know how." He is preparing the narrator to do it alone |
-| Tea-steeping | Ch4, two good cups in a row, together | Ch5, two cups laid out, one needed | The second cup is the person who isn't there |
-| Map-tracing | Ch3, a guide line and a timer | Epilogue, no guide, no timer, no loss | Finding the way back is something only memory can do |
+| Leaf-catching | Ch1, Someone calls out every leaf | Ch3, wind, fewer leaves, one line at the halfway mark | He is still there but no longer helping |
+| Stone-skipping | Ch2, three throws, a demonstration, a remark on each | Ch4, three throws, fast water, no demonstration, a few words | "You know how." He is preparing the narrator to do it alone |
+| Tea-steeping | Ch4, three cups together, his hoof in frame, the news told while one steeps | Ch5, alone, one cup made and a second laid out | The second cup is the person who isn't there |
+| Moon battle | Ch3, Halloween, Someone bends the rules | Epilogue, Pip, and the narrator bends them | What Someone gave the narrator is passed on, or is left on the hill |
 
 ## Tone
 

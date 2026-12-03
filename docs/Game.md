@@ -30,10 +30,10 @@ Six sequential chapters: five autumn chapters and an epilogue set years later. T
 | --- | --- | --- |
 | 1 | Leaf-catching | |
 | 2 | Stone-skipping | |
-| 3 | Map-tracing | Leaf-catching |
+| 3 | Moon battle | Leaf-catching |
 | 4 | Tea-steeping | Stone-skipping |
 | 5 | | Tea-steeping |
-| Epilogue | | Map-tracing |
+| Epilogue | | Moon battle |
 
 Known locations: the hillside with the maple tree (Chapter 1), the river below it (Chapter 2), the neighborhood the main character grew up in (Chapter 3), and a train station for the departure scene in Chapters 4 and 5.
 
@@ -87,47 +87,72 @@ Jumping is an addition to the proposal, which only asks for standard 2D/2.5D mov
 
 ## Minigames
 
-Each has clear rules, a visible goal and a win/loss state. The returning version runs the same code with a different config asset.
+Each has clear rules, a visible goal and a win/loss state. The returning version runs the same code with a different config asset. The characters talk while the player plays: see "Talking while playing" below.
+
+### Talking while playing
+
+Two mechanisms put the story inside the games. Both are written in Yarn.
+
+**Steps.** A stepped minigame is played one step at a time from dialogue. `<<minigame_step id index [choice]>>` starts the minigame if it is not running, plays that one step (a throw, a cup, a round of the battle) and waits for it to end. The minigame stays set up between steps, so ordinary conversation, with choices, happens in the dialogue box between them. When a step ends it sets:
+
+| Variable | Meaning |
+| --- | --- |
+| `$step_result` | `"great"`, `"ok"` or `"fail"` |
+| `$step_score` | the step's score: skips in a throw, damage dealt in a round, 1 for a cup made and 0 for one that went wrong |
+| `$minigame_over` | the minigame is no longer running |
+| `$minigame_won` | the minigame ended in a win |
+
+Each stepped minigame also sets its own variables (`StepVariables`): the battle sets `$moon_phase`, `$my_roll`, `$their_roll`, `$their_move`, `$hearts_me`, `$hearts_them`, `$cancelled` and `$played_along`; tea sets `$tea_verdict` (`"good"`, or `"weak"`, `"strong"` or `"spilled"` for the cup that went wrong). `<<end_minigame>>` tears the minigame down (camera and overlay put back) and clears any asides, so the closing conversation happens in the normal scene. The optional `choice` argument passes a Yarn choice to the minigame: the battle takes the move's id, stone-skipping takes `known` to skip Someone's demonstration. Leaf-catching is not stepped; it still runs with `<<start_minigame>>`.
+
+**Asides.** Short lines spoken during play that never pause it. A minigame raises a named event (`Talk("flying")`); `MinigameTalk` turns it into the Yarn node `{talkPrefix}_{event}`, with the event verbatim and lowercase, and a second Yarn runner speaks that node as a subtitle-style line out of the way of the play area. A node is an aside if its header says `tags: aside`; with `tags: aside must` it queues behind the aside that is playing instead of being dropped. Only one plays at a time. A missing node is silent, so a writer adds a line without touching code. Asides have no choices (a test enforces it), so the player only ever answers at pauses. `<<wait_asides>>` holds the conversation until no aside is playing or queued, so news told in asides is finished before the next line. The events each minigame raises are in [DevNotes.md](DevNotes.md).
 
 ### Leaf-catching
 
-Chapter 1. Leaves fall from the maple tree for about 60 seconds. The player moves left and right and presses interact to catch a leaf inside the catch zone. HUD shows leaves caught against a target of 10 and a countdown timer. Win by reaching the target in time; otherwise lose, with a retry. The companion calls out leaves as they fall.
+Chapter 1. Leaves fall from the maple tree for about 60 seconds. The player moves left and right and presses interact to catch a leaf inside the catch zone. HUD shows leaves caught against a target of 10 and a countdown timer. Win by reaching the target in time; otherwise lose, with a retry. The companion calls out leaves as they fall, and after every third catch and at the halfway point; these are asides (`Ch1_Leaves_*`).
 
-Chapter 3 version: fewer leaves, a sideways wind, smaller target and timer, and no callouts from the companion.
+Chapter 3 version: fewer leaves, a sideways wind, smaller target and timer, and no callouts from the companion apart from one line at the halfway point (`Ch3_Leaves_halfway`, a `must` aside).
 
 Implementation: `LeafSpawner` instantiates pooled leaf prefabs at random positions across the canopy width. `LeafMotion` applies downward velocity, sine-wave sway and a constant wind vector. Leaves below the ground line return to the pool. The catch zone is a trigger collider in front of the player.
 
-Config: `spawnInterval`, `fallSpeed`, `windStrength`, `targetCount`, `timeLimit`, `companionCalloutsEnabled`.
+Config: `spawnInterval`, `fallSpeed`, `windStrength`, `targetCount`, `timeLimit`, `companionCalloutsEnabled`, `talkPrefix`.
 
 ### Stone-skipping
 
-Chapter 2. Someone throws one stone to show how; then the player has five. Up and down tilt the throw between 5° and 45°; holding interact builds power, which stops at full; releasing throws. Around 15° skips best; steeper throws arc higher but skip less. The stone skips along the river in shrinking arcs. A rock or a log of driftwood drifting with the current stops a stone that lands on it, and a sunken branch knocks down one that passes too low. Only the skips before an obstacle count. Win when total skips reach 12 or any single throw reaches 4. Lose when the stones run out, with a retry.
+Chapters 2 and 4. Three throws, one step each, and every throw has its own layout of the river. Someone throws one stone to show how before the player's first throw in Chapter 2, unless the player says they already know. Up and down tilt the throw between 5° and 45°; holding interact builds power, which stops at full; releasing throws. Around 15° skips best; steeper throws arc higher but skip less. The stone skips along the river in shrinking arcs. A rock or a log of driftwood drifting with the current stops a stone that lands on it, and a sunken branch knocks down one that passes too low. Only the skips before an obstacle count.
 
-Chapter 4 version: faster, choppier river (higher `waterSpeed`), a narrower good angle (`angleTolerance`), three stones, more obstacles, no demonstration.
+Chapter 2 (`stones`): throw 1 has one rock, throw 2 two logs of driftwood, throw 3 a sunken branch and two rocks. Win when the three throws add up to 7 skips or any single throw reaches 4. A throw of 4 or more is a "great" step, any skips are "ok", none is "fail". If the three throws fall short, Someone says "Again?" and all three start over.
 
-Implementation: no water physics. `SkipThrow` gives quality from the angle and skips = round(power × quality × `maxSkips`). `StonePath` lays out the arcs (each `decay` times shorter and lower than the last, the first one's length set by power and its height by angle) and walks them against the obstacles. `StoneFlight` animates the result with a splash at each touch. A fixed wide camera holds the whole flight.
+Chapter 4 version (`stones_fast`): a faster, choppier river (higher `waterSpeed`), a narrower good angle (`angleTolerance`), one more obstacle in each layout, a target of 6, and no demonstration. A loss offers "Again." or "Leave it."; leaving it counts as done.
 
-Config: `maxSkips`, `targetTotal`, `singleThrowWin`, `stoneCount`, angle range and ideal, `angleTolerance`, `powerFillRate`, arc lengths, `decay`, `waterSpeed`, the obstacle list, `companionDemo`.
+Implementation: no water physics. `SkipThrow` gives quality from the angle and skips = round(power × quality × `maxSkips`). `StonePath` lays out the arcs (each `decay` times shorter and lower than the last, the first one's length set by power and its height by angle) and walks them against the obstacles. `StoneFlight` animates the result with a splash at each touch. A fixed wide camera holds the whole flight, and stays for the talk after the last throw until `<<end_minigame>>`.
 
-### Map-tracing
+Config: `maxSkips`, `targetTotal`, `singleThrowWin`, angle range and ideal, `angleTolerance`, `powerFillRate`, arc lengths, `decay`, `waterSpeed`, `throws` (three `ThrowSetup`s, each a list of obstacles), `companionDemo`, `talkPrefix`.
 
-Chapter 3. A hand-drawn childhood map with a dotted guide line between landmarks. The player holds the mouse button or gamepad trigger and traces the route. An accuracy meter fills while the trace stays near the guide. Win by finishing with at least 70% accuracy before the timer ends. Unlimited retries.
+### Moon battle
 
-Epilogue version: faded map, no guide line, no timer, no loss state. The player traces from memory, and the accuracy selects which of two short closing dialogue variations plays.
+Chapter 3 (`battle`) and the epilogue (`battle_pip`). A pretend fantasy battle, played one round per step from dialogue, with a crayon-drawn overlay on the real scene: the moon in its phase, the die, hearts and the moves.
 
-Implementation: the map is a UI Image. The route is an ordered list of Vector2 waypoints in map space. Each frame while tracing, the pointer position is sampled, appended to the trace (LineRenderer) and measured against the nearest route segment. Accuracy is the fraction of samples inside `tolerance`. The route is finished when the trace has passed within tolerance of every waypoint in order. The epilogue compares final accuracy to one threshold to choose a Yarn node, so no earlier trace needs saving.
+Each side has 3 hearts. The moon changes phase every round (new, crescent, half, full, and round again) and each move suits one phase. On the player's turn, a Yarn choice of three made-up moves (Lunar Spear, Pumpkin Shield, Shadow Step) rolls a d6, plus 2 when the move suits the phase. 4 or more hits for 1 heart and 7 or more for 2. The opponent then picks the move that suits the phase (Bat Swarm, Harvest Glare, Cloak of Leaves; under a crescent, the first) and rolls the same way. A round's step result is "great" for 2 hearts dealt, "ok" for 1 and "fail" for none.
 
-Config: `tolerance`, `timeLimit`, `guideVisible`, `hasLossState`, `mapFadeAmount`.
+Chapter 3: the opponent is Someone, who cancels the first of the player's hits ("Nope. Cloak of moon-proofing."). The battle loops on a loss ("Best of three.", hearts and moon reset, a different line each time), so the chapter's battle always ends on a win, and the making-up follows: "We were both wrong." "Good. A draw." Leaf-catching follows in the same park.
+
+Epilogue version: the opponent is Pip on the snowy hill, who does not cancel anything. A fourth move, "Make up a rule", skips the roll and always hits for 1; choosing it at least once sets `$played_along`. There is no loss loop: win or lose, `$epi_played_along` picks the closing passage (see [Story.md](Story.md)).
+
+Implementation: `BattleRules` holds the rules (rounds, hearts, rolls) with no scene and takes its die as a function so tests can fix the rolls. `MoonBattleMinigame` plays a round as a step and `MoonBattleView` shows it. `BattleArt` paints the overlay.
+
+Config: `hearts`, `dieSides`, `phaseBonus`, `hitOn`, `critOn`, `playerMoves`, `opponentMoves` (each a `BattleMove`: id, label, the phase it suits, whether it bends the rules), `opponentBends`, `loopOnLoss`, `seed`, `opponent`, `talkPrefix`.
 
 ### Tea-steeping
 
-Chapter 4. Hold a button to pour until the cup is full, watch the tea darken, press to remove the leaves. A cup succeeds if the steep time lands in the target window shown by the tea's colour. Two cups in a row must succeed; a miss on either restarts the pair.
+Chapters 4 and 5. A close view of Wren's kitchen table. Hold interact to pour (the narrator's paws tilt the kettle), watch the tea darken, press interact to lift the leaves out. A cup succeeds if the steep time lands in the window shown by the tea's colour. Pouring past full by more than `spillMargin` spills the cup. Leaving the leaves in for `overSteepTime` judges the cup too strong without a press.
 
-Chapter 5 version: the player brews alone. Two cups are laid out but only one must succeed. The colour cue is subtler and the window slightly shorter. The second cup is left untouched, which the story treats as the scene's ending, not a failure.
+Chapter 4 is three cups in one sitting, one step each. Someone's hoof slides each cup in, taps the table while it waits, and steadies the narrator's cup the first time they over-pour, which counts as saved; after that an over-pour spills. Cups 1 and 2 are single cups with a steep window of 3 to 5 seconds. Cup 3 is two cups at once, his and the narrator's, with windows of 3 to 5 and 3.4 to 4.8 seconds; left and right choose the cup and interact acts on it. A cup that goes wrong is poured again on its own, and earlier cups stay done, so the game is never lost. The news of the job overseas is told in asides while cup 2 steeps; the answer is asked at the pause after it (see [Story.md](Story.md)).
 
-Implementation: per cup, a sequence of Pouring, Steeping (colour interpolated with `Color.Lerp`, scaled by `colorCueStrength`) and Judged.
+Chapter 5 version: the player brews alone, with no hoof, so nobody steadies a spill. There is one level, a single cup with a window of 3.4 to 4.8 seconds and a subtler colour cue (`colorCueStrength` 0.6). Two cups are laid out (`cupsShown`) but only one is made. The second cup is left untouched, which the story treats as the scene's ending, not a failure.
 
-Config: `pourRate`, `steepWindowMin`, `steepWindowMax`, `timerScale`, `cupsRequired`, `cupsShown`, `colorCueStrength`. Chapter 5 sets `cupsRequired` to 1 and keeps `cupsShown` at 2.
+Implementation: per cup, a sequence of Pouring, Steeping (colour interpolated with `Color.Lerp`, scaled by `colorCueStrength`) and Judged. `TeaCup` holds a cup's rules, `TeaHands` the paws and the hoof.
+
+Config: `pourRate`, `spillMargin`, `overSteepTime`, `timerScale`, `levels` (each a `TeaLevel`: the steep window, and an optional second cup with its own window), `cupsShown`, `companionHands`, `hoofSavesSpill`, `colorCueStrength`, `darkestAt`, `talkPrefix`.
 
 ## User interface
 
@@ -135,7 +160,8 @@ Kept minimal so the environment and characters fill the screen.
 
 - Dialogue box with selectable choices
 - Context prompts that appear only when needed
-- Minigame HUD: timer, target count or accuracy meter as required
+- Minigame HUD: timer, target count, hearts or cups as required
+- Asides: a small line of speech near the speaker, out of the play area, that advances by itself
 - Pause menu with settings and chapter select
 - Under consideration: adjustable text speed and a colourblind-friendly palette
 
@@ -191,7 +217,7 @@ Assets/_Game/
 │   ├── Materials/        greybox colours; Sky and SkyDusk
 │   ├── Sprites/          Leaf; Characters/ (player and companion frames); Background/ (sun, glow); UI/ (panel)
 │   └── Textures/         generated Grass, Earth, Bark, Sky, SkyDusk
-├── Data/Minigames/       LeafCatching_Ch1, LeafCatching_Ch3, LeafCatching_TestQuick, StoneSkipping_Ch2
+├── Data/Minigames/       LeafCatching_Ch1, LeafCatching_Ch3, LeafCatching_TestQuick, StoneSkipping_Ch2, StoneSkipping_Ch4, TeaSteeping_Ch4, TeaSteeping_Ch5, MoonBattle_Ch3, MoonBattle_Epilogue
 ├── Dialogue/             Leaving.yarnproject, Shared.yarn (variables every chapter uses), Chapter1.yarn, Chapter2.yarn, Chapter3.yarn
 ├── Input/                LeavingInput.inputactions (Move, Jump, Interact)
 ├── Prefabs/Minigames/    Leaf
@@ -201,12 +227,14 @@ Assets/_Game/
 ├── Scripts/
 │   ├── Camera/           EstablishingShot, DialogueCamera
 │   ├── Core/             ChapterState, ChapterProgress, ChapterTransition (opening fade-in; sleep and load the next chapter)
-│   ├── Dialogue/         DialogueBridge
+│   ├── Dialogue/         DialogueBridge, AsideChannel, AsidePresenter
 │   ├── Editor/           SceneKit, Chapter1SceneBuilder, Chapter2SceneBuilder, Chapter3SceneBuilder
 │   ├── Minigames/
-│   │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig, MinigameTestRunner
+│   │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig, MinigameTalk, StepResult, MinigameTestRunner
 │   │   ├── LeafCatching/ LeafCatchingMinigame, LeafSpawner, LeafMotion, LeafCatchingHud, LeafCatchingConfig
-│   │   └── StoneSkipping/ StoneSkippingMinigame, StoneSkippingConfig, Obstacle, SkipThrow, StonePath, ThrowAim, StoneFlight, StoneSkippingHud
+│   │   ├── StoneSkipping/ StoneSkippingMinigame, StoneSkippingConfig, ThrowSetup, Obstacle, SkipThrow, StonePath, ThrowAim, StoneFlight, StoneSkippingHud
+│   │   ├── TeaSteeping/  TeaSteepingMinigame, TeaSteepingConfig, TeaLevel, TeaCup, TeaHands, TeaSteepingHud
+│   │   └── MoonBattle/   MoonBattleMinigame, MoonBattleConfig, BattleRules, BattleMove, MoonPhase, MoonBattleView
 │   ├── Player/           PlayerMovement, PlayerAnimation, Interactor, Interactable
 │   ├── UI/               InteractPrompt, ScreenFader
 │   └── World/            Area, AreaExit, AreaManager
@@ -249,8 +277,11 @@ Each chapter restores the choices saved from earlier chapters when it opens (`$c
 
 Yarn commands available in dialogue:
 
-- `<<start_minigame>>` runs the chapter's minigame, waits for it to end, and sets `$minigame_won`.
-- `<<skip_minigame>>` stands in for a minigame that is not built yet: sets `$minigame_won` and the chapter's minigame-complete flag. Used for stone-skipping in Chapter 2 and map-tracing in Chapter 3.
+- `<<start_minigame>>` runs the chapter's minigame (or a named one, `<<start_minigame battle>>`), waits for it to end, and sets `$minigame_won`. Used for leaf-catching.
+- `<<minigame_step id index [choice]>>` plays one step of a stepped minigame and sets `$step_result`, `$step_score`, `$minigame_over`, `$minigame_won` and the minigame's own variables.
+- `<<end_minigame>>` puts a stepped minigame away and clears the asides.
+- `<<wait_asides>>` waits until no aside is playing or queued.
+- `<<skip_minigame>>` stands in for a minigame that is not built: sets `$minigame_won` and the chapter's minigame-complete flag. No chapter uses it now.
 - `<<dialogue_complete>>` sets the chapter's dialogue-complete flag.
 
 ### Planned layout
@@ -291,7 +322,7 @@ Assets/
     │   │   ├── Framework/    MinigameBase, MinigameController, MinigameConfig
     │   │   ├── LeafCatching/
     │   │   ├── StoneSkipping/
-    │   │   ├── MapTracing/
+    │   │   ├── MoonBattle/
     │   │   └── TeaSteeping/
     │   ├── Camera/
     │   └── UI/
@@ -314,7 +345,7 @@ Budget: about 166 hours over thirteen weeks, 12 to 15 hours a week.
 | Checkpoint | Date | Demonstrates |
 | --- | --- | --- |
 | 1 | Oct 1, 2026 | Chapter 1 hillside, moving and interacting with the maple tree and one other object. Opening conversation in Yarn Spinner with a branch. Leaf-catching, one win and one loss. |
-| 2 | Oct 22, 2026 | Chapters 1 to 3 as one connected build. Stone-skipping and map-tracing in their chapters. Two Cinemachine setups in a Chapter 2 scene. |
+| 2 | Oct 22, 2026 | Chapters 1 to 3 as one connected build. Stone-skipping in Chapter 2 and the moon battle in Chapter 3 (originally planned as map-tracing). Two Cinemachine setups in a Chapter 2 scene. |
 | 3 | Nov 12, 2026 | Chapters 4 and 5 including the train-station departure. Both versions of tea-steeping back to back. Ambient sound and music in at least three chapters. |
 | 4 | Dec 3, 2026 | Full playthrough to the end of the epilogue. Save, quit, reopen, chapter select. All four minigames and six chapters free of blocking bugs. |
 

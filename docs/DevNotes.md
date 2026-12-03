@@ -48,7 +48,46 @@ Poses and turns clear by themselves when the conversation ends. `ActingTests` fa
 
 ## Running the tests from outside the editor
 
-Play mode reloads the domain, so a test-runner callback registered from a one-off command is lost. What worked: a temporary `[InitializeOnLoad]` editor class that registers `TestRunnerApi` callbacks and writes the result to a file, run EditMode and PlayMode separately, then delete the class. EditMode: 171 tests. PlayMode: 77.
+Play mode reloads the domain, so a test-runner callback registered from a one-off command is lost. What worked: a temporary `[InitializeOnLoad]` editor class that registers `TestRunnerApi` callbacks and writes the result to a file, run EditMode and PlayMode separately, then delete the class. EditMode: 189 tests. PlayMode: 140. The menu **Leaving > Tests** (`TestMenu`) does the same job and writes the summary to `Library/LeavingTestResults.txt`.
+
+**A virtual input device needs `IgnoreFocus`.** The Input System drops a virtual device's input when the editor loses focus, so a PlayMode test (or the autopilot) that presses keys through one must set `InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus`, or it passes while the editor is in front and fails while it is in the background. `LeafCatchingTalkTests`, `TeaSteepingTests` and `Autopilot` do.
+
+## Steps and asides
+
+Minigames talk while the player plays, in two ways. How they look in play is in [Game.md](Game.md), "Talking while playing"; this is how to write for them.
+
+**Steps** (`DialogueBridge`, `MinigameBase`). `<<minigame_step id index [choice]>>` finds the minigame named `id` in the chapter's `MinigameController` (the default, or a named entry added by the scene builder), starts it if it is not running, waits until it is `Ready`, plays step `index` and waits for it. Afterwards `$step_result` ("great", "ok", "fail"), `$step_score`, `$minigame_over`, `$minigame_won` and the minigame's `StepVariables()` are set. A step the minigame rejects (not stepped, already over, a step running) logs an error and comes back as "fail". `<<end_minigame>>` runs the minigame's `Teardown()` and clears the asides. The ids in use: `stones` (Ch2), `stones_fast` (Ch4), `tea` (Ch4), `tea_alone` (Ch5), `battle` (Ch3), `battle_pip` (epilogue). An unknown id logs an error from the controller; nothing in the tests checks the names in Yarn against the scenes yet.
+
+**Asides** (`MinigameTalk`, `AsideChannel`, `AsidePresenter`). A minigame calls `Talk("event")`; `MinigameTalk` asks the `AsideChannel` to say the node `<talkPrefix>_<event>`, where `talkPrefix` is a field of the minigame's config asset and the event is exactly the string passed to `Talk`, lowercase. The channel owns a second `DialogueRunner` with its own `AsidePresenter` and the main runner's variable storage, so an aside can read and set `$ch4_revealed` and the like.
+
+To add an aside line, add a node to the chapter's `.yarn` file:
+
+```
+title: Ch2_Stones_flying
+tags: aside
+---
+Someone: Go on, go on.
+===
+```
+
+- The name is `<talkPrefix>_<event>`. A node that does not exist is silent, so lines can be added or removed without touching code.
+- The header `tags: aside` marks it as an aside. Without it the node is ordinary dialogue. A test fails if an aside holds a choice (`->`), and `Talk` never waits for an answer.
+- With `tags: aside` only, the line is dropped if another aside is already playing. With `tags: aside must` it joins a queue and plays in turn. Use `must` for a line that carries the story; the reveal in `Ch4_Tea_L2_steeping` and `Ch3_Leaves_halfway` are `must`.
+- Reimport `Dialogue/Leaving.yarnproject` if a new node is not found.
+- Asides are cleared when a minigame finishes and by `<<end_minigame>>`. To hold the conversation until the last aside has been said, use `<<wait_asides>>`.
+
+The prefixes, and the events each minigame raises:
+
+| Minigame | Prefix | Events (the node is `<prefix>_<event>`) |
+| --- | --- | --- |
+| Leaf-catching | `Ch1_Leaves`, `Ch3_Leaves` | `left`, `right` (a leaf spawns on that side, 40% of the time; never when callouts are off), `caught` (every third catch), `halfway` |
+| Stone-skipping | `Ch2_Stones`, `Ch4_Stones` | `aiming`, `flying`, `landed` (the stone sank), `stopped` (it hit something) |
+| Tea-steeping | `Ch4_Tea`, `Ch5_Tea` | `idle` (3 s without input), `steadied` (the hoof saved a spill), and per level `L1_` to `L3_` followed by `pouring` (first pour), `steeping`, `good`, `weak`, `strong`, `spilled`; for example `Ch4_Tea_L2_steeping` |
+| Moon battle | `Ch3_Battle`, `Epi_Battle` | `rolled`, `cancelled` (Someone cancelled a hit), `hit_me`, `missed_me` |
+
+Most of these have no node yet. Whatever exists is in the `.yarn` files; `grep "tags: aside"` lists them.
+
+Config assets are made by the scene builders (`EnsureLeafConfig`, `EnsureConfig`, `MoonBattleConfig.CreateChapter3`). Each sets its `talkPrefix`, and an older asset without one is given it on rebuild. Tuning for the three-throw layouts (`StoneSkippingConfig.throws`), the tea levels (`TeaSteepingConfig.levels`) and the battle moves and numbers (`MoonBattleConfig`) lives in those assets.
 
 ## Not yet seen, or open
 

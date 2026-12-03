@@ -95,6 +95,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries
 - Areas ended at an invisible limit: the player stopped mid-street with the world carrying on past them. The follow camera now stops at each area's ends (`AreaCameraBounds`), so the walk ends near the edge of the screen, and every dead end gives an everyday reason the way is shut (`EdgeKit`): roads and lanes are up for roadworks (striped barriers with blinking amber lamps, `BlinkingLamp`, traffic cones, a ROAD CLOSED sign, a dug-up heap with a shovel), footpaths on the hill, the river and in the park are closed for repair (barrier, FOOTPATH CLOSED, cones, gravel), and a platform ends at a railing with NO PUBLIC ACCESS BEYOND THIS POINT. An end with a way on has a signpost pointing to it. Rooms already end in walls.
 - Characters standing in front of one another no longer interleave (one's arm between the other's body and head): each rig is a `SortingGroup`, so a character draws as one, in front or behind by depth.
 
+## 2026-12-03
+
+### Added
+
+- Minigames you talk through. **Steps:** `<<minigame_step id index [choice]>>` plays one step of a minigame from Yarn (a throw, a cup, a round) and sets `$step_result` ("great", "ok", "fail"), `$step_score`, `$minigame_over`, `$minigame_won` and the minigame's own variables (`MinigameBase.PlayStep`, `StepVariables`); `<<end_minigame>>` puts the minigame away. **Asides:** a second Yarn runner (`AsideChannel`, `AsidePresenter`) speaks short lines during play without pausing it. A minigame's `Talk("event")` becomes the node `<talkPrefix>_<event>` (`MinigameTalk`); a node tagged `aside` is dropped if another is playing, `aside must` queues; a missing node is silent; asides have no choices (`AsideNodes_HaveNoChoices`). `<<wait_asides>>` waits for them to finish.
+- Stone-skipping is three throws, each with its own obstacle layout (`ThrowSetup`), one step each, in Chapter 2 (`stones`) and Chapter 4 (`stones_fast`). Win at 7 skips in total (6 in Chapter 4) or 4 in one throw; if all three fall short, Someone says "Again?" and the round starts over. The demonstration can be skipped (`known`).
+- Tea-steeping is three cups in Chapter 4 (`tea`): the narrator's paws pour and lift the strainer, and Someone's hoof slides cups across, taps while waiting and steadies the first over-pour. Pouring past full spills (`spillMargin`). Cup 3 is two cups at once, chosen with left and right. A failed cup is poured again on its own. The news of the job overseas is told in asides while cup 2 steeps (`$ch4_revealed`), and `<<wait_asides>>` holds the answer until it is finished. Chapter 5 (`tea_alone`) is one cup, alone, with a second cup untouched. `TeaLevel`, `TeaHands`.
+- The moon battle (`Minigames/MoonBattle`): a Halloween argument about the moon becomes a pretend battle in Chapter 3 (`battle`) and, with Pip on the snowy hill, in the epilogue (`battle_pip`). Three hearts each, a moon that changes phase every round, a d6 plus 2 when the move suits the phase, and Someone cancels one hit ("Nope. Cloak of moon-proofing."). A loss loops back with "Best of three."; a win leads to "We were both wrong." / "Good. A draw." The epilogue adds "Make up a rule", which always lands and sets `$played_along`. `BattleRules`, `BattleArt` (the crayon overlay). Pumpkins and paper bats on Chapter 3's street.
+- Leaf-catching's callouts are asides (`Ch1_Leaves_*`; `Ch3_Leaves_halfway`, a `must` aside) instead of text in the code.
+- Tests: the three-throw rules, the tea levels and spills, the battle rules, the aside channel, stepped minigames, and each chapter's minigame in the built scene. EditMode 189, PlayMode 140.
+
+### Changed
+
+- Chapter 3's map is Someone's gift ("Hold out your hands."); there is no tracing. It still hangs on the bedroom wall from Chapter 4 and opens `Mem_Map`.
+- The epilogue's closing shade is chosen by how the battle with Pip is played, not by a map: `$epi_played_along` (made up a rule at least once) picks `Epi_Close`, otherwise `Epi_Far`. Both are rewritten around the battle and go to `Epi_Lights`.
+- `docs/Game.md`, `Story.md` and `DevNotes.md` describe the above; DevNotes has a section on writing aside lines. The comment examples for named minigames now use `battle`.
+
+### Removed
+
+- Map-tracing: `Scripts/Minigames/MapTracing/`, its tests, config assets, HUD, `MapArt` and its wiring in the scene builders; `$map_accuracy` and `$epi_traced`. The history of it below stays as it was.
+
 ## 2026-10-22
 
 ### Added

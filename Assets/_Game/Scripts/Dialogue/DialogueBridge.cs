@@ -121,7 +121,7 @@ namespace Leaving.Dialogue
             chapter.MarkMinigameComplete();
         }
 
-        // <<start_minigame>> runs the chapter's default minigame; <<start_minigame map_tracing>> runs a named one.
+        // <<start_minigame>> runs the chapter's default minigame; <<start_minigame battle>> runs a named one.
         async YarnTask RunMinigame(string id = null)
         {
             minigames.Begin(id);

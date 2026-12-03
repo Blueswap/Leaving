@@ -24,7 +24,7 @@ namespace Leaving.Minigames
         [SerializeField] MinigameBase minigame;
         [SerializeField] MinigameConfig config;
         [SerializeField] ChapterState chapter;
-        [Tooltip("Further minigames this chapter starts by name, as in <<start_minigame map_tracing>>.")]
+        [Tooltip("Further minigames this chapter starts by name, as in <<start_minigame battle>>.")]
         [SerializeField] List<MinigameEntry> named = new List<MinigameEntry>();
 
         MinigameBase current;

@@ -90,12 +90,11 @@ The neighbours are cut-out rigs from one parametric body (`CharacterKit.Neighbou
 
 ## The children's map
 
-Map-tracing's map is a real object, built from two kinds of reference: research on children's sketch maps of their own neighbourhood (drawn from memory as a route, streets straightened into near right angles, personal landmarks drawn far too big, only what mattered to the child), and paper-map games such as Carto and Firewatch (paper grain, visible hand-drawn line weight, low saturation, the interface treated as the paper itself).
+The children's map is a real object (Someone's gift in Chapter 3, on the bedroom wall from Chapter 4, and what the epilogue unfolds; it is no longer a minigame, and the painted map sheet from the old map-tracing game was removed with it). The look it had, and the one to return to if the map is drawn again, was built from two kinds of reference: research on children's sketch maps of their own neighbourhood (drawn from memory as a route, streets straightened into near right angles, personal landmarks drawn far too big, only what mattered to the child), and paper-map games such as Carto and Firewatch (paper grain, visible hand-drawn line weight, low saturation, the interface treated as the paper itself).
 
 - **The paper:** the back of a school-play poster, folded in four (creases with a light ridge), yellowed toward the worn, torn edges, a mug ring, the poster's type showing through faintly.
 - **Two hands:** the narrator's pencil (thin, wobbly, slightly overshooting corners; roads, houses with hatched windows, the shop with its striped awning, Mrs Hollis's gate, the side street to the school, footprints, the pond outlined) and Someone's crayon (waxy diagonal streaks: the enormous maple in orange and red, the pond in blue, a yellow sun in the corner, a red leaf for a signature).
 - **Labels** in a child's capitals: BUS, MRS PELLS, post, MRS HOLLIS, SCHOOL, ducks, park, OUR TREE in red, "start here", "this way ...".
-- **On the desk:** wooden boards under a lamp, two pieces of tape, the sheet a little crooked. A yellow pencil is the cursor and leaves a graphite line; a sticky note shows how close the line is (shaded in pencil, a red mark at the target) and the time.
 
 ## Menus
 
