@@ -40,6 +40,7 @@ namespace Leaving.Dialogue
             runner.AddCommandHandler("train_leave", (Func<YarnTask>)TrainLeave);
             runner.AddCommandHandler("lights_on", (Action)LightsOn);
             runner.AddCommandHandler("wait_seconds", (Func<float, YarnTask>)WaitSeconds);
+            runner.AddCommandHandler("fade_black", (Func<YarnTask>)FadeBlack);
             if (memoryTint != null)
                 memoryTint.alpha = 0f;
         }
@@ -83,6 +84,36 @@ namespace Leaving.Dialogue
         {
             if (lights != null)
                 lights.Set(true);
+        }
+
+        /// <summary>
+        /// Fades the screen to black and lifts the conversation box above the fade, so the lines after boarding a
+        /// train are read over black. The departure that follows fades from black to black and loads the next scene.
+        /// </summary>
+        async YarnTask FadeBlack()
+        {
+            var fader = FindAnyObjectByType<Leaving.UI.ScreenFader>();
+            Canvas box = runner != null ? runner.GetComponentInChildren<Canvas>(true) : null;
+            if (box == null && runner != null)
+                box = runner.GetComponentInParent<Canvas>();
+            if (fader == null)
+                return;
+            bool done = false;
+            StartCoroutine(Run());
+            while (!done)
+            {
+                if (this == null)
+                    return;
+                await YarnTask.Yield();
+            }
+            if (box != null)
+                box.sortingOrder = 100;
+
+            IEnumerator Run()
+            {
+                yield return fader.FadeOut(1.2f);
+                done = true;
+            }
         }
 
         async YarnTask WaitSeconds(float seconds)

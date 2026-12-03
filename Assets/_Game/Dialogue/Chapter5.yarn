@@ -326,7 +326,7 @@ title: Ch5_Train
     <<endif>>
 <<else>>
     <<train_arrive>>
-    <<act Me look_down>>
+    <<fade_black>>
     You take a window seat on the side that faces the valley. You don't decide to. You just do.
     <<train_leave>>
     The train leans into the curve, and the valley swings past the glass.
@@ -447,7 +447,7 @@ title: Ch5_Map
 ===
 
 // Plays over black as the chapter opens, bridging from the last one.
-title: Ch5_Bridge
+title: Ch5_Between
 ---
 The next autumn. You hold the cup a little differently now.
 The train carried you out, and the same train brings you back.

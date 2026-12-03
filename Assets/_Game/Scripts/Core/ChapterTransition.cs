@@ -38,12 +38,12 @@ namespace Leaving.Core
         /// <summary>True while the opening monologue plays over black, before the chapter fades in.</summary>
         public bool IsBridging { get; private set; }
 
-        /// <summary>The Yarn node that bridges into a chapter: Ch2_Bridge ... Ch5_Bridge, Epi_Bridge.</summary>
+        /// <summary>The Yarn node that bridges into a chapter: Ch2_Between ... Ch5_Between, Epi_Between (not _Bridge: Chapter 2 has a real bridge).</summary>
         public static string BridgeNode(string chapterId)
         {
             if (chapterId == "Epilogue")
-                return "Epi_Bridge";
-            return chapterId.StartsWith("Chapter") ? $"Ch{chapterId.Substring(7)}_Bridge" : string.Empty;
+                return "Epi_Between";
+            return chapterId.StartsWith("Chapter") ? $"Ch{chapterId.Substring(7)}_Between" : string.Empty;
         }
 
         void Start() => StartCoroutine(OpenRoutine());

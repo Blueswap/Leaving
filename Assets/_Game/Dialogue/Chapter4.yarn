@@ -597,6 +597,7 @@ title: Ch4_Train
         Not yet. Not without saying goodbye.
     <<endif>>
 <<else>>
+    <<fade_black>>
     You find a seat by the window.
     Through the glass there is your own face, and behind your face the platform, and on the platform the lamp.
     <<act Someone wave>>
@@ -716,7 +717,7 @@ title: Ch4_Map
 ===
 
 // Plays over black as the chapter opens, bridging from the last one.
-title: Ch4_Bridge
+title: Ch4_Between
 ---
 Autumn again. You stopped counting years somewhere, and started counting autumns.
 The bus back is the same bus. It smells like wet wool and old tickets.
