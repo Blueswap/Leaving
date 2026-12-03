@@ -1,4 +1,3 @@
-using System.Linq;
 using Leaving.Core;
 using Leaving.Minigames;
 using Leaving.Minigames.TeaSteeping;
@@ -113,13 +112,6 @@ namespace Leaving.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static RectTransform AddHand(Transform parent, string name, Sprite sprite, Vector2 size, Vector2 pivot)
-        {
-            Image image = AddImage(parent, name, sprite, Color.white, Vector2.zero, size);
-            image.rectTransform.pivot = pivot;
-            image.gameObject.SetActive(false);
-            return image.rectTransform;
-        }
 
         /// <summary>
         /// The minigame and its HUD on a canvas: a dimmed backdrop, a table with two cups, a swatch of the colour to
@@ -210,11 +202,6 @@ namespace Leaving.EditorTools
                 spills[i] = spill;
             }
 
-            // The hands: the narrator's paws and, where someone is there, a hoof. Placed by TeaHands.
-            RectTransform kettlePaw = AddHand(root.transform, "PawKettle", TeaArt.PawKettle(), new Vector2(360f, 260f), new Vector2(0.07f, 0.12f));
-            RectTransform strainerPaw = AddHand(root.transform, "PawStrainer", TeaArt.Paw(), new Vector2(140f, 300f), new Vector2(0.5f, 1f));
-            RectTransform hoof = AddHand(root.transform, "Hoof", TeaArt.Hoof(), new Vector2(260f, 120f), new Vector2(0.26f, 0.38f));
-
             // The colour to aim for: Wren's note, pinned to the wall, with the little cup drawn and coloured in.
             RectTransform card = AddPanel(root.transform, "SwatchCard", centre, centre, new Vector2(60f, 250f), new Vector2(420f, 130f), PanelColor);
             card.localRotation = Quaternion.Euler(0f, 0f, 2.5f);
@@ -252,12 +239,6 @@ namespace Leaving.EditorTools
             Set(hud, "counter", counter);
             Set(hud, "hint", hint);
             Set(hud, "result", result);
-            var hands = canvas.gameObject.AddComponent<TeaHands>();
-            Set(hands, "minigame", minigame);
-            Set(hands, "kettlePaw", kettlePaw);
-            Set(hands, "strainerPaw", strainerPaw);
-            Set(hands, "hoof", hoof);
-            SetArray(hands, "cups", cups.Select(cup => (RectTransform)cup.transform).ToArray());
             return minigame;
         }
     }

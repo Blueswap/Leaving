@@ -566,67 +566,6 @@ namespace Leaving.EditorTools
             return colour;
         }
 
-        /// <summary>The narrator's paw on a kettle's handle, the kettle's spout at the lower left (the pivot).</summary>
-        internal static Sprite PawKettle() => Paint($"{Folder}/PawKettle", 360, 260, 100f, (u, v) =>
-        {
-            float x = u * 360f, y = v * 260f;
-            Color enamel = new Color(0.22f, 0.40f, 0.36f), handle = new Color(0.14f, 0.12f, 0.12f);
-            var parts = new (float d, Color c)[]
-            {
-                (EllipseDistance(x, y, new Vector2(170f, 100f), 105f, 78f), enamel),
-                (EllipseDistance(x, y, new Vector2(170f, 172f), 62f, 14f), Shade(enamel, 1.12f)),
-                (EllipseDistance(x, y, new Vector2(170f, 190f), 14f, 14f), handle),
-                (CapsuleDistance(x, y, new Vector2(84f, 104f), new Vector2(30f, 40f), 18f, 11f), enamel),
-                // The handle's loop; the paw closes over it.
-                (Mathf.Max(Mathf.Abs(EllipseDistance(x, y, new Vector2(274f, 118f), 52f, 66f)) - 7f, 232f - x), handle),
-                (CapsuleDistance(x, y, new Vector2(352f, 262f), new Vector2(306f, 158f), 34f, 30f), DuffelNavy),
-                (EllipseDistance(x, y, new Vector2(292f, 128f), 36f, 30f), HareFur),
-                (EllipseDistance(x, y, new Vector2(262f, 110f), 14f, 13f), HareFur),
-                (EllipseDistance(x, y, new Vector2(280f, 100f), 14f, 13f), HareFur),
-                (EllipseDistance(x, y, new Vector2(298f, 98f), 14f, 13f), HareFur),
-            };
-            return Combine(parts);
-        });
-
-        /// <summary>The narrator's paw holding a tea strainer on a stick, hanging from the top (the pivot).</summary>
-        internal static Sprite Paw() => Paint($"{Folder}/Paw", 140, 300, 100f, (u, v) =>
-        {
-            float x = u * 140f, y = v * 300f;
-            Color steel = new Color(0.66f, 0.68f, 0.70f);
-            var parts = new (float d, Color c)[]
-            {
-                (CapsuleDistance(x, y, new Vector2(70f, 330f), new Vector2(70f, 232f), 30f, 28f), DuffelNavy),
-                (EllipseDistance(x, y, new Vector2(70f, 208f), 32f, 28f), HareFur),
-                (EllipseDistance(x, y, new Vector2(48f, 184f), 11f, 12f), HareFur),
-                (EllipseDistance(x, y, new Vector2(70f, 178f), 11f, 12f), HareFur),
-                (EllipseDistance(x, y, new Vector2(92f, 184f), 11f, 12f), HareFur),
-                (CapsuleDistance(x, y, new Vector2(70f, 196f), new Vector2(70f, 100f), 5f, 5f), steel),
-                (EllipseDistance(x, y, new Vector2(70f, 62f), 44f, 46f), steel),
-            };
-            Color colour = Combine(parts);
-            // The mesh of the strainer: dark holes in rows.
-            if (colour.a > 0.99f && EllipseDistance(x, y, new Vector2(70f, 62f), 44f, 46f) < -6f)
-            {
-                float gx = Mathf.Repeat(x, 11f) - 5.5f, gy = Mathf.Repeat(y, 11f) - 5.5f;
-                if (gx * gx + gy * gy < 5.5f)
-                    colour = Shade(steel, 0.45f);
-            }
-            return colour;
-        });
-
-        /// <summary>Someone's hoof reaching in from the right, in a rust sleeve, the hoof at the left (the pivot).</summary>
-        internal static Sprite Hoof() => Paint($"{Folder}/Hoof", 260, 120, 100f, (u, v) =>
-        {
-            float x = u * 260f, y = v * 120f;
-            var parts = new (float d, Color c)[]
-            {
-                (CapsuleDistance(x, y, new Vector2(300f, 66f), new Vector2(176f, 60f), 40f, 36f), RustSweater),
-                (CapsuleDistance(x, y, new Vector2(190f, 60f), new Vector2(100f, 50f), 26f, 21f), DeerFur),
-                (EllipseDistance(x, y, new Vector2(68f, 46f), 38f, 27f), HoofDark),
-            };
-            return Combine(parts);
-        });
-
         /// <summary>Nearest part's flat colour inside the union of all of them, one outline round the whole.</summary>
         static Color Combine((float d, Color c)[] parts)
         {

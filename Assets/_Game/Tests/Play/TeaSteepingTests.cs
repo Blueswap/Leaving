@@ -218,39 +218,6 @@ namespace Leaving.Tests
             yield break;
         }
 
-        [UnityTest]
-        public IEnumerator Ch5_NoHoof_Visible()
-        {
-            BrewLevel(1, 4f);
-            BrewLevel(2, 4f);
-            BrewLevel(3, 4f);
-            Assert.AreEqual(MinigameState.Won, minigame.State);
-            yield return minigame.Teardown();
-
-            var hands = Object.FindAnyObjectByType<TeaHands>();
-            controller.BeginStepped("tea_alone");
-            Assert.IsTrue(minigame.Ready);
-            Assert.IsTrue(minigame.PlayStep(1, null));
-            yield return null;
-            Assert.IsFalse(hands.HoofVisible, "Nobody to hold a hand out.");
-            Assert.IsTrue(hands.PawsVisible);
-            minigame.PourFor(3f);
-            Assert.AreEqual(CupResult.Spilled, minigame.Cups[0].Result, "Nobody to steady it.");
-            Assert.IsFalse(talked.Contains("steadied"));
-            CollectionAssert.Contains(talked, "L1_spilled");
-            yield return null;
-            Assert.IsFalse(hands.HoofVisible);
-        }
-
-        [UnityTest]
-        public IEnumerator Ch4_Hoof_SlidesInAtLevelStart()
-        {
-            var hands = Object.FindAnyObjectByType<TeaHands>();
-            Assert.IsTrue(minigame.PlayStep(1, null));
-            yield return null;
-            Assert.IsTrue(hands.HoofVisible);
-            Assert.IsTrue(hands.PawsVisible);
-        }
 
         [UnityTest]
         public IEnumerator Talk_LevelPrefixedEvents_Raised()
