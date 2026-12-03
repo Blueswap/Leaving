@@ -99,6 +99,18 @@ namespace Leaving.Minigames
             chosen.Begin();
         }
 
+        /// <summary>Every minigame this controller holds: the default and each named one.</summary>
+        public IEnumerable<MinigameBase> AllMinigames() => All();
+
+        /// <summary>The config a minigame runs with, whichever one is current.</summary>
+        public MinigameConfig ConfigFor(MinigameBase game)
+        {
+            if (game == minigame)
+                return config;
+            MinigameEntry entry = named.Find(e => e.minigame == game);
+            return entry != null ? entry.config : null;
+        }
+
         IEnumerable<MinigameBase> All()
         {
             if (minigame != null)

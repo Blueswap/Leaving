@@ -429,3 +429,10 @@ title: Ch1_Ticket
     You put it on the desk instead of in the bin. You're not sure why.
 <<endif>>
 ===
+
+// Asides: short lines spoken during a minigame (tags: aside), never with choices. See AsideChannel.
+title: Ch1_Leaves_Left
+tags: aside
+---
+Someone: On your left!
+===

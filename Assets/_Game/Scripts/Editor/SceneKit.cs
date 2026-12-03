@@ -1364,7 +1364,26 @@ namespace Leaving.EditorTools
             Set(advancerInput, "enableActions", false);
 
             DialogueStyle.Apply(instance);
+
+            // Asides: a second runner of its own, sharing the main runner's variables, so a line can be spoken
+            // during a minigame without touching the conversation.
+            var asideObject = new GameObject("Aside Runner");
+            asideObject.transform.SetParent(instance.transform, false);
+            asideObject.SetActive(false);
+            var asideRunner = asideObject.AddComponent<DialogueRunner>();
+            Set(asideRunner, "yarnProject", AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath));
+            Set(asideRunner, "variableStorage", new SerializedObject(runner).FindProperty("variableStorage").objectReferenceValue);
+            AsidePresenter asidePresenter = DialogueStyle.BuildAside(asideObject, instance.transform.Find("Canvas"));
+            SetArray(asideRunner, "dialoguePresenters", new UnityEngine.Object[] { asidePresenter });
+            var asideChannel = asideObject.AddComponent<AsideChannel>();
+            Set(asideChannel, "runner", asideRunner);
+            asideObject.SetActive(true);
+            var talk = instance.AddComponent<MinigameTalk>();
+            Set(talk, "controller", controller);
+            Set(talk, "channel", asideChannel);
+
             var bridge = instance.AddComponent<DialogueBridge>();
+            Set(bridge, "asides", asideChannel);
             Set(bridge, "runner", runner);
             Set(bridge, "player", player);
             Set(bridge, "minigames", controller);

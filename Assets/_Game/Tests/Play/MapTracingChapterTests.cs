@@ -31,7 +31,7 @@ namespace Leaving.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             bridge = Object.FindAnyObjectByType<DialogueBridge>();
-            runner = Object.FindAnyObjectByType<DialogueRunner>();
+            runner = PlayTestUtility.MainRunner();
             controller = Object.FindAnyObjectByType<MinigameController>();
             chapter = Object.FindAnyObjectByType<ChapterState>();
 

@@ -29,7 +29,7 @@ namespace Leaving.Tests
             float deadline = Time.realtimeSinceStartup + seconds;
             while (SceneManager.GetActiveScene().name != scene && Time.realtimeSinceStartup < deadline)
             {
-                var runner = Object.FindAnyObjectByType<DialogueRunner>();
+                var runner = PlayTestUtility.MainRunner();
                 if (runner != null && runner.IsDialogueRunning)
                     runner.RequestNextLine();
                 yield return null;
@@ -105,7 +105,7 @@ namespace Leaving.Tests
             yield return Load("Epilogue");
             var lights = Object.FindAnyObjectByType<HouseLights>();
             var bridge = Object.FindAnyObjectByType<DialogueBridge>();
-            var runner = Object.FindAnyObjectByType<DialogueRunner>();
+            var runner = PlayTestUtility.MainRunner();
             Assert.IsFalse(lights.IsLit, "The house starts dark.");
 
             // Let the opening thoughts finish, then play the ending.
@@ -139,7 +139,7 @@ namespace Leaving.Tests
             SaveSystem.RecordChapter("Chapter1", new[] { "$ch1_wants_to_carve" }, "Chapter2");
             yield return Load("Chapter5");
             yield return null;
-            var runner = Object.FindAnyObjectByType<DialogueRunner>();
+            var runner = PlayTestUtility.MainRunner();
             Assert.IsTrue(runner.VariableStorage.TryGetValue("$ch1_wants_to_carve", out bool carve) && carve,
                 "Chapter 5 does not remember the Chapter 1 choice.");
         }

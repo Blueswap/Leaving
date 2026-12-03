@@ -25,6 +25,8 @@ namespace Leaving.Dialogue
         [SerializeField] MinigameController minigames;
         [SerializeField] ChapterState chapter;
         [SerializeField] ChapterTransition transition;
+        [Tooltip("Optional: the aside channel, cleared when a stepped minigame ends.")]
+        [SerializeField] AsideChannel asides;
 
         public bool IsBusy => runner.IsDialogueRunning;
 
@@ -198,6 +200,8 @@ namespace Leaving.Dialogue
         // the conversation.
         async YarnTask EndMinigame()
         {
+            if (asides != null)
+                asides.Clear();
             bool done = false;
             StartCoroutine(RunTeardown(minigames.Minigame, () => done = true));
             while (!done)

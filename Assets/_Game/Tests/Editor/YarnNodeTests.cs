@@ -121,5 +121,40 @@ namespace Leaving.Tests
             }
             Assert.AreEqual(5, beds, "Each of the five chapters has one bed node.");
         }
+
+        /// <summary>An aside plays during a minigame with no way to answer it, so it can never offer a choice.</summary>
+        [Test]
+        public void AsideNodes_HaveNoChoices()
+        {
+            int asides = 0;
+            foreach (string file in Directory.GetFiles("Assets/_Game/Dialogue", "*.yarn"))
+            {
+                string[] lines = File.ReadAllLines(file);
+                bool isAside = false, inBody = false;
+                string title = "";
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    if (line == "---")
+                        inBody = true;
+                    else if (line == "===")
+                    {
+                        inBody = false;
+                        isAside = false;
+                    }
+                    else if (!inBody && line.StartsWith("title:"))
+                        title = line.Substring(6).Trim();
+                    else if (!inBody && line.StartsWith("tags:"))
+                    {
+                        isAside = System.Array.IndexOf(line.Substring(5).Split(' ', System.StringSplitOptions.RemoveEmptyEntries), "aside") >= 0;
+                        if (isAside)
+                            asides++;
+                    }
+                    else if (inBody && isAside)
+                        Assert.IsFalse(line.StartsWith("->"), $"{Path.GetFileName(file)} line {i + 1}: the aside '{title}' has a choice.");
+                }
+            }
+            Assert.Greater(asides, 0, "No aside nodes (tags: aside) were found.");
+        }
     }
 }

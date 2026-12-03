@@ -19,7 +19,7 @@ namespace Leaving.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Chapter1.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var bridge = Object.FindAnyObjectByType<DialogueBridge>();
-            var runner = Object.FindAnyObjectByType<DialogueRunner>();
+            var runner = PlayTestUtility.MainRunner();
             var commands = Object.FindAnyObjectByType<SetPieceCommands>();
             Image picture = GameObject.Find("Memory Canvas").transform.Find("Print/Picture").GetComponent<Image>();
             var tint = GameObject.Find("Memory Canvas").GetComponent<CanvasGroup>();

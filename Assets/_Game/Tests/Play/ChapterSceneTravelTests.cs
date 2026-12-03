@@ -42,7 +42,7 @@ namespace Leaving.Tests
         [UnityTearDown]
         public IEnumerator StopDialogue()
         {
-            var runner = Object.FindAnyObjectByType<DialogueRunner>();
+            var runner = PlayTestUtility.MainRunner();
             if (runner == null || !runner.IsDialogueRunning)
                 yield break;
             runner.Stop().Forget();

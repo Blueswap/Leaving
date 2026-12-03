@@ -28,6 +28,15 @@ namespace Leaving.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>The conversation's runner; the aside runner next to it is not the one tests drive.</summary>
+        public static Yarn.Unity.DialogueRunner MainRunner()
+        {
+            foreach (Yarn.Unity.DialogueRunner runner in Object.FindObjectsByType<Yarn.Unity.DialogueRunner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (runner.GetComponent<Leaving.Dialogue.AsideChannel>() == null)
+                    return runner;
+            return null;
+        }
+
         /// <summary>The smallest prompt the Interactor accepts: a canvas with an empty label.</summary>
         public static InteractPrompt MakePrompt(Transform parent)
         {

@@ -1,4 +1,5 @@
 using System.IO;
+using Leaving.Dialogue;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -90,6 +91,38 @@ namespace Leaving.EditorTools
             lastLine.color = new Color(MenuArt.InkColour.r, MenuArt.InkColour.g, MenuArt.InkColour.b, 0.6f);
 
             Set(options.GetComponent<OptionsPresenter>(), "optionViewPrefab", EnsureOptionPrefab());
+        }
+
+        /// <summary>
+        /// The aside strip: small handwriting on a narrow slip of paper, top centre, well out of the way of play.
+        /// Returns the presenter that fills it; the strip is hidden until an aside is spoken.
+        /// </summary>
+        internal static AsidePresenter BuildAside(GameObject host, Transform canvas)
+        {
+            RectTransform strip = AddPanel(canvas, "Aside Strip", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -36f), new Vector2(760f, 84f), Color.white);
+            var paper = strip.GetComponent<Image>();
+            paper.sprite = Paper();
+            paper.type = Image.Type.Sliced;
+            paper.pixelsPerUnitMultiplier = 2.4f;
+            strip.localRotation = Quaternion.Euler(0f, 0f, -0.8f);
+
+            TMP_Text speaker = AddText(strip, "Speaker", 22f, TextAlignmentOptions.Left, new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f), new Vector2(40f, 0f), new Vector2(150f, 40f), MenuArt.RedInk);
+            speaker.font = MenuArt.Serif();
+            speaker.characterSpacing = 2f;
+            TMP_Text text = AddText(strip, "Text", 30f, TextAlignmentOptions.Left, new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f), new Vector2(190f, 0f), new Vector2(530f, 64f), MenuArt.InkColour);
+            text.font = MenuArt.Hand();
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+
+            var presenter = host.AddComponent<AsidePresenter>();
+            Set(presenter, "panel", strip.gameObject);
+            Set(presenter, "text", text);
+            Set(presenter, "speaker", speaker);
+            strip.gameObject.SetActive(false);
+            return presenter;
         }
 
         /// <summary>Yarn's option item, copied into the project and written in the same hand.</summary>

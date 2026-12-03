@@ -20,7 +20,7 @@ namespace Leaving.Tests
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Chapter1.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return new WaitForSeconds(0.3f);
-            var runner = Object.FindAnyObjectByType<DialogueRunner>();
+            var runner = PlayTestUtility.MainRunner();
             var bridge = Object.FindAnyObjectByType<DialogueBridge>();
             Speaker brock = Object.FindObjectsByType<Speaker>(FindObjectsInactive.Exclude).FirstOrDefault(s => s.name == "Brock");
             Assert.IsNotNull(brock, "Mr Brock is on the street at the start of the chapter.");

@@ -91,7 +91,7 @@ namespace Leaving.Tests
             yield return null;
             manager = Object.FindAnyObjectByType<AreaManager>();
             bridge = Object.FindAnyObjectByType<DialogueBridge>();
-            runner = Object.FindAnyObjectByType<DialogueRunner>();
+            runner = PlayTestUtility.MainRunner();
             chapter = Object.FindAnyObjectByType<ChapterState>();
             transition = Object.FindAnyObjectByType<ChapterTransition>();
             player = Object.FindAnyObjectByType<PlayerMovement>();
