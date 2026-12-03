@@ -5,6 +5,8 @@ namespace Leaving.Minigames.MoonBattle
     /// <summary>What happened in one round.</summary>
     public struct TurnOutcome
     {
+        /// <summary>The phase this round was played under.</summary>
+        public MoonPhase phase;
         public int myRoll;
         public int myTotal;
         public int myDamage;
@@ -22,6 +24,7 @@ namespace Leaving.Minigames.MoonBattle
         int bendsLeft;
 
         public int Round { get; private set; } = 1;
+        /// <summary>The phase of the round about to be played. After PlayRound it is the next round's phase; the outcome carries the one played.</summary>
         public MoonPhase Phase => (MoonPhase)((Round - 1) % 4);
         public int MyHearts { get; private set; }
         public int TheirHearts { get; private set; }
@@ -51,7 +54,7 @@ namespace Leaving.Minigames.MoonBattle
 
         /// <summary>
         /// Plays one round: the player's move, then the opponent's if the battle isn't over, then the next round.
-        /// Does nothing once the battle is over. Throws for a move id the player doesn't have.
+        /// Throws for a move id the player doesn't have, even after the battle is over, since a bad id is an authoring error. Otherwise does nothing once the battle is over.
         /// </summary>
         public TurnOutcome PlayRound(string playerMoveId)
         {
@@ -59,7 +62,7 @@ namespace Leaving.Minigames.MoonBattle
             if (move == null)
                 throw new ArgumentException($"Unknown move '{playerMoveId}'.", nameof(playerMoveId));
 
-            var outcome = new TurnOutcome();
+            var outcome = new TurnOutcome { phase = Phase };
             if (Over)
                 return outcome;
 
@@ -107,6 +110,7 @@ namespace Leaving.Minigames.MoonBattle
         {
             if (config.opponentMoves.Count == 0)
                 return null;
+            // Crescent has no suited opponent move, so it falls back to the first.
             return config.opponentMoves.Find(m => m.suits == Phase) ?? config.opponentMoves[0];
         }
     }

@@ -26,15 +26,20 @@ namespace Leaving.Tests
         [Test]
         public void Phase_CyclesNewCrescentHalfFull()
         {
-            var rules = new BattleRules(config, Die(1));
             config.opponentBends = 0;
+            config.hearts = 10; // survive five rounds of rolling 1
+            var rules = new BattleRules(config, Die(1));
             var seen = new MoonPhase[5];
+            var played = new MoonPhase[5];
             for (int i = 0; i < 5; i++)
             {
                 seen[i] = rules.Phase;
-                rules.PlayRound("shadow_step");
+                played[i] = rules.PlayRound("shadow_step").phase;
             }
-            Assert.AreEqual(new[] { MoonPhase.New, MoonPhase.Crescent, MoonPhase.Half, MoonPhase.Full, MoonPhase.New }, seen);
+            var expected = new[] { MoonPhase.New, MoonPhase.Crescent, MoonPhase.Half, MoonPhase.Full, MoonPhase.New };
+            Assert.AreEqual(expected, seen);
+            Assert.AreEqual(expected, played, "the outcome records the phase it was played under");
+            Assert.AreEqual(MoonPhase.Crescent, rules.Phase, "Phase after a call is the next round's");
             Assert.AreEqual(6, rules.Round);
         }
 
@@ -97,8 +102,8 @@ namespace Leaving.Tests
         [Test]
         public void BendsRules_AlwaysHitsOne_AndFlags()
         {
-            var rules = new BattleRules(config, Die(1));
             config.playerMoves.Add(new BattleMove("make_it_up", "Make up a rule", MoonPhase.New, true));
+            var rules = new BattleRules(config, Die(1));
             Assert.IsFalse(rules.PlayerBentRules);
             var outcome = rules.PlayRound("make_it_up");
             Assert.AreEqual(1, outcome.myDamage);
@@ -186,6 +191,17 @@ namespace Leaving.Tests
         public void UnknownMoveId_Throws()
         {
             var rules = new BattleRules(config, Die(1));
+            Assert.Throws<ArgumentException>(() => rules.PlayRound("nope"));
+        }
+
+        [Test]
+        public void UnknownMoveId_StillThrowsAfterTheBattleIsOver()
+        {
+            config.opponentBends = 0;
+            config.hearts = 1;
+            var rules = new BattleRules(config, Die(6, 1));
+            rules.PlayRound("shadow_step");
+            Assert.IsTrue(rules.Over);
             Assert.Throws<ArgumentException>(() => rules.PlayRound("nope"));
         }
 
