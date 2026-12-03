@@ -30,6 +30,8 @@ namespace Leaving.EditorTools
         // The hill is built at the origin because its ground mesh is placed in world space (Chapter1SceneBuilder);
         // the epilogue kitchen moves aside instead.
         const float HillX = 0f, EpilogueKitchenX = 1000f;
+        // The last card: the title, then the credit for the music, smaller beneath it.
+        const string EndCard = "Leaving\n\n<size=38%>Music by Maren Ashdown</size>";
 
         static readonly Color WinterLight = new Color(0.84f, 0.86f, 0.96f);
 
@@ -267,7 +269,9 @@ namespace Leaving.EditorTools
             float pipX = Chapter1SceneBuilder.TreeX - 1.9f;
             StreetKit.AddNeighbour(hill.transform, CharacterKit.Pip, new Vector3(pipX, H(pipX), 0.5f), true, "Epi_Pip", 0.95f);
 
-            ChapterRig rig = BuildBookend(input, "Epilogue", new[] { kitchen, hill }, kitchen, PauseMenu.TitleScene, "Leaving", "Epi_Start");
+            ChapterRig rig = BuildBookend(input, "Epilogue", new[] { kitchen, hill }, kitchen, PauseMenu.TitleScene, EndCard, "Epi_Start");
+            // Long enough to read the credit under the title.
+            Set(rig.Transition, "cardHold", 6f);
             BattleArt.Build(rig, BattleArt.EnsureEpilogueConfig(), "battle_pip");
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
             AddHouseLights(rig, lightWindows, parts.Lamps, parts.Glows);
