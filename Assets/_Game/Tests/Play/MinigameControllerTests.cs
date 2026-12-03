@@ -18,6 +18,7 @@ namespace Leaving.Tests
     {
         public FakeConfig Applied => Config;
         public void End(bool won) => Finish(won);
+        public void SayEvent(string eventName) => Talk(eventName);
         protected override void OnBegin() { }
     }
 

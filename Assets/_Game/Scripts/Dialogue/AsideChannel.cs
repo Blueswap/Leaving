@@ -18,12 +18,20 @@ namespace Leaving.Dialogue
 
         readonly Queue<string> queue = new Queue<string>();
         bool busy;
+        Coroutine pendingStart;
 
         public bool IsPlaying => busy;
         public int QueuedCount => queue.Count;
 
         void OnEnable() => runner.onDialogueComplete.AddListener(HandleComplete);
-        void OnDisable() => runner.onDialogueComplete.RemoveListener(HandleComplete);
+        void OnDisable()
+        {
+            runner.onDialogueComplete.RemoveListener(HandleComplete);
+            // Unity stops the waiting coroutine with the object; do not leave the channel thinking it is mid-aside.
+            pendingStart = null;
+            queue.Clear();
+            busy = false;
+        }
 
         /// <summary>Speaks the node as an aside. A node that does not exist is ignored.</summary>
         public void Say(string node)
@@ -55,6 +63,13 @@ namespace Leaving.Dialogue
         public void Clear()
         {
             queue.Clear();
+            // A queued aside that is about to start must not speak after the clear.
+            if (pendingStart != null)
+            {
+                StopCoroutine(pendingStart);
+                pendingStart = null;
+                busy = false;
+            }
             if (runner != null && runner.IsDialogueRunning)
                 runner.Stop().Forget();
             else
@@ -70,7 +85,7 @@ namespace Leaving.Dialogue
         void HandleComplete()
         {
             if (queue.Count > 0)
-                StartCoroutine(PlayNextFrame(queue.Dequeue()));
+                pendingStart = StartCoroutine(PlayNextFrame(queue.Dequeue()));
             else
                 busy = false;
         }
@@ -78,6 +93,7 @@ namespace Leaving.Dialogue
         System.Collections.IEnumerator PlayNextFrame(string node)
         {
             yield return null;
+            pendingStart = null;
             Play(node);
         }
     }

@@ -28,6 +28,9 @@ namespace Leaving.Dialogue
         [Tooltip("Optional: the aside channel, cleared when a stepped minigame ends.")]
         [SerializeField] AsideChannel asides;
 
+        /// <summary>The conversation's runner (not the aside runner).</summary>
+        public DialogueRunner Runner => runner;
+
         public bool IsBusy => runner.IsDialogueRunning;
 
         void Awake()

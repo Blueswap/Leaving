@@ -32,10 +32,29 @@ tags: aside
 ---
 Someone: On your left!
 ===
+title: Test_Dropped
+tags: aside
+---
+Someone: This chatter must never be heard.
+===
 title: Test_Must
 tags: aside must
 ---
 Someone: Mind the step.
+===
+title: Test_End
+---
+<<end_minigame>>
+===
+title: Fake_hi
+tags: aside
+---
+Someone: Hi from the default game.
+===
+title: Alt_hi
+tags: aside
+---
+Someone: Hi from the named game.
 ===
 title: Test_Plain
 ---
@@ -55,7 +74,7 @@ Someone: Choose.
         RecordingOptionsPresenter options;
         InMemoryVariableStorage storage;
 
-        static YarnProject Compile()
+        internal static YarnProject Compile()
         {
             var job = Yarn.Compiler.CompilationJob.CreateFromString("aside.yarn", Source);
             Yarn.Compiler.CompilationResult result = Yarn.Compiler.Compiler.Compile(job);
@@ -128,25 +147,36 @@ Someone: Choose.
         }
 
         [UnityTest]
-        public IEnumerator Say_Chatter_WhilePlaying_IsDropped()
+        public IEnumerator Say_Chatter_WhilePlaying_IsDropped_AndMustPlaysOnce_WithOptionsOpen()
         {
-            channel.Say("Test_Chatter");
-            Assert.IsTrue(channel.IsPlaying);
-            channel.Say("Test_Must");
-            channel.Say("Test_Chatter");
-            channel.Clear();
-            yield return null;
-            // Clearing removed the queued line too: only the first was ever kept.
-            Assert.AreEqual(0, channel.QueuedCount);
-        }
+            var started = new System.Collections.Generic.List<string>();
+            asideRunner.onNodeStart.AddListener(started.Add);
 
-        [UnityTest]
-        public IEnumerator Say_Chatter_WhilePlaying_DoesNotQueue()
-        {
+            // The main conversation's options are open the whole time.
+            mainRunner.StartDialogue("Test_Main").Forget();
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (options.OptionSets == 0 && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.AreEqual(1, options.OptionSets, "The options never opened.");
+
             channel.Say("Test_Chatter");
-            channel.Say("Test_Chatter");
-            Assert.AreEqual(0, channel.QueuedCount);
-            yield return null;
+            channel.Say("Test_Dropped");
+            channel.Say("Test_Must");
+            channel.Say("Test_Dropped");
+            Assert.AreEqual(1, channel.QueuedCount, "Only the must queues.");
+
+            while ((channel.IsPlaying || channel.QueuedCount > 0) && Time.realtimeSinceStartup < deadline)
+            {
+                Assert.AreEqual(1, options.OptionSets, "Options must stay open while asides play.");
+                Assert.IsTrue(mainRunner.IsDialogueRunning, "The main conversation must not be disturbed.");
+                yield return null;
+            }
+            Assert.IsFalse(channel.IsPlaying, "The asides never finished.");
+            CollectionAssert.AreEqual(new[] { "Test_Chatter", "Test_Must" }, started,
+                "Chatter said while playing is dropped; the must plays exactly once.");
+            options.Choose = true;
+            for (int i = 0; i < 5; i++)
+                yield return null;
         }
 
         [UnityTest]
@@ -180,6 +210,32 @@ Someone: Choose.
             Assert.IsFalse(channel.IsPlaying, "The aside never ended on its own.");
             Assert.GreaterOrEqual(took, AsidePresenter.SecondsFor("On your left!") - 0.1f);
             Assert.Less(took, 4f);
+        }
+
+        [UnityTest]
+        public IEnumerator Clear_InTheFrameBeforeAQueuedAsideStarts_CancelsIt()
+        {
+            var started = new System.Collections.Generic.List<string>();
+            asideRunner.onNodeStart.AddListener(started.Add);
+            // Added after the channel's own listener, so it runs in the frame the queued aside is waiting to start.
+            asideRunner.onDialogueComplete.AddListener(channel.Clear);
+
+            channel.Say("Test_Chatter");
+            channel.Say("Test_Must");
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (channel.IsPlaying && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            for (int i = 0; i < 5; i++)
+                yield return null;
+
+            Assert.IsFalse(channel.IsPlaying);
+            Assert.AreEqual(0, channel.QueuedCount);
+            CollectionAssert.AreEqual(new[] { "Test_Chatter" }, started, "A cleared aside must not speak.");
+
+            // The channel is usable again afterwards.
+            asideRunner.onDialogueComplete.RemoveListener(channel.Clear);
+            channel.Say("Test_Chatter");
+            Assert.IsTrue(channel.IsPlaying);
         }
 
         [UnityTest]

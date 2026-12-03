@@ -864,7 +864,7 @@ namespace Leaving.EditorTools
             print.gameObject.SetActive(false);
 
             var commands = bridge.gameObject.AddComponent<SetPieceCommands>();
-            Set(commands, "runner", bridge.GetComponentInChildren<DialogueRunner>(true));
+            Set(commands, "runner", bridge.Runner);
             Set(commands, "memoryTint", group);
             Set(commands, "memoryPicture", picture);
             SetArray(commands, "memoryPictures", MemoryKit.EnsureAll());

@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using Leaving.Core;
+using Leaving.Dialogue;
 using Leaving.Player;
 using Leaving.World;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Yarn.Unity;
 
 namespace Leaving.Tests
 {
@@ -406,6 +408,56 @@ namespace Leaving.Tests
             string json = System.IO.File.ReadAllText("Assets/_Game/Input/LeavingInput.inputactions");
             StringAssert.Contains("\"name\": \"Point\"", json);
             StringAssert.Contains("\"name\": \"Draw\"", json);
+        }
+
+        [Test]
+        public void DialogueBridgeAndSetPieces_UseTheMainRunner_NotTheAsideRunner()
+        {
+            List<DialogueBridge> bridges = SceneTestUtility.Find<DialogueBridge>(scene);
+            Assert.AreEqual(1, bridges.Count);
+            List<AsideChannel> asides = SceneTestUtility.Find<AsideChannel>(scene);
+            Assert.AreEqual(1, asides.Count, "Each chapter has one aside channel.");
+            DialogueRunner asideRunner = (DialogueRunner)new SerializedObject(asides[0]).FindProperty("runner").objectReferenceValue;
+            Assert.IsNotNull(asideRunner);
+            Assert.IsNull(asideRunner.GetComponentInChildren<DialogueBridge>(), "The aside runner is not the conversation.");
+
+            DialogueRunner bridgeRunner = bridges[0].Runner;
+            Assert.IsNotNull(bridgeRunner);
+            Assert.AreNotSame(asideRunner, bridgeRunner, "DialogueBridge must drive the main runner.");
+
+            foreach (SetPieceCommands commands in SceneTestUtility.Find<SetPieceCommands>(scene))
+            {
+                var runner = (DialogueRunner)new SerializedObject(commands).FindProperty("runner").objectReferenceValue;
+                Assert.AreSame(bridgeRunner, runner, "SetPieceCommands must register on the main runner.");
+            }
+            // The two runners share variables, so visited() and flags agree between them.
+            Assert.AreSame(bridgeRunner.VariableStorage, asideRunner.VariableStorage);
+        }
+
+        [Test]
+        public void AsideStrip_DoesNotOverlapTheConversationBoxes()
+        {
+            List<AsidePresenter> presenters = SceneTestUtility.Find<AsidePresenter>(scene);
+            Assert.AreEqual(1, presenters.Count);
+            var strip = (RectTransform)((GameObject)new SerializedObject(presenters[0]).FindProperty("panel").objectReferenceValue).transform;
+            Transform canvas = strip.parent;
+            var options = (RectTransform)canvas.Find("Options Presenter");
+            var line = (RectTransform)canvas.Find("Line Presenter");
+
+            // Reference resolution is 1920x1080. The strip hangs from the top; the boxes grow up from the bottom.
+            const float screenHeight = 1080f;
+            Assert.AreEqual(1f, strip.anchorMin.y, "The strip hangs from the top of the screen.");
+            Assert.AreEqual(1f, strip.pivot.y, "The strip is pivoted on its top edge.");
+            // It spans [top - height, top].
+            float stripBottom = screenHeight + strip.anchoredPosition.y - strip.sizeDelta.y;
+            foreach (RectTransform box in new[] { options, line })
+            {
+                Assert.AreEqual(0f, box.anchorMax.y, $"{box.name} is anchored to the bottom.");
+                Assert.AreEqual(0f, box.pivot.y, $"{box.name} grows upward from its bottom edge.");
+                // Allow a box 800 high (many choices) above its bottom edge; the strip must still be clear of it.
+                float highestPossible = box.anchoredPosition.y + 800f;
+                Assert.Greater(stripBottom, highestPossible, $"The aside strip would overlap the {box.name}.");
+            }
         }
     }
 }
