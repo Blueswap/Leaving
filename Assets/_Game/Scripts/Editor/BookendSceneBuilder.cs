@@ -27,7 +27,9 @@ namespace Leaving.EditorTools
         const string ProloguePath = Root + "/Scenes/Prologue.unity";
         const string EpiloguePath = Root + "/Scenes/Epilogue.unity";
 
-        const float HillX = 1000f;
+        // The hill is built at the origin because its ground mesh is placed in world space (Chapter1SceneBuilder);
+        // the epilogue kitchen moves aside instead.
+        const float HillX = 0f, EpilogueKitchenX = 1000f;
 
         static readonly Color WinterLight = new Color(0.84f, 0.86f, 0.96f);
 
@@ -211,7 +213,7 @@ namespace Leaving.EditorTools
 
         static ChapterRig BuildBookend(InputActionAsset input, string id, Area[] areas, Area kitchen, string nextScene, string card, string openingNode)
         {
-            ChapterRig rig = BuildChapterRig(input, id, new Vector3(4.6f, 0f, 0f), areas, kitchen, nextScene, card);
+            ChapterRig rig = BuildChapterRig(input, id, new Vector3(kitchen.transform.position.x + 4.6f, 0f, 0f), areas, kitchen, nextScene, card);
             var opening = rig.Chapter.gameObject.AddComponent<OpeningDialogue>();
             Set(opening, "bridge", rig.Bridge);
             Set(opening, "node", openingNode);
@@ -248,7 +250,7 @@ namespace Leaving.EditorTools
             BuildLighting(EnsureSkyMaterial("SkyDusk", PaintSkyDusk), new Color(0.40f, 0.42f, 0.52f), new Color(0.7f, 0.75f, 0.95f), 0.6f, new Vector3(30f, 150f, 0f));
 
             var areas = new GameObject("Areas");
-            Area kitchen = AddArea(areas.transform, "Kitchen", "Home", 0f, -9f, 9f);
+            Area kitchen = AddArea(areas.transform, "Kitchen", "Home", EpilogueKitchenX, -9f, 9f);
             KitchenParts parts = BuildWinterKitchen(kitchen.transform, false);
             AddSpot(kitchen.transform, "Window", -6.2f, 0f, "Look out", "Epi_Window", 0.7f, 2.4f);
             AddSpot(kitchen.transform, "Chair", -4.9f, 0f, "Sit", "Epi_Chair", 0.4f, 1.6f);
