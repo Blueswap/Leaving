@@ -1,14 +1,16 @@
 // Chapter 3: the neighborhood. Placeholder lines, to be rewritten.
 //
 // Commands
-//   <<start_minigame map_tracing>>  runs map-tracing and sets $minigame_won
+//   <<minigame_step battle N move>>  one round of the moon battle; sets $step_result and the battle variables
+//   <<end_minigame>>       puts the battle's overlay away
+//   <<wait_asides>>        waits for the battle's narration to finish
 //   <<start_minigame>>     runs leaf-catching (the Chapter 3 version) and sets $minigame_won
 //   <<dialogue_complete>>  flags the chapter's dialogue as finished
 //   <<sleep>>              ends the chapter; only the bed uses it, once the chapter is finished
 //
 // How the chapter hangs together
 //   Ch3_Someone      entry point when talking to the companion, in the park
-//   Ch3_Opening      first conversation, runs once, ends in the map
+//   Ch3_Opening      first conversation, runs once: the map, the argument about the moon, the battle
 //   Ch3_Hub          every later conversation: a list of topics
 //   Ch3_Topic_*      one topic each, asked once, then back to the hub
 //   Ch3_Timetable, Ch3_Gate, ...  things to look at in the three areas
@@ -24,7 +26,7 @@ title: Ch3_Variables
 // Never run. Holds the chapter's variable declarations.
 <<declare $ch3_done = false>>
 <<declare $ch3_was_late = false>>
-<<declare $ch3_map_done = false>>
+<<declare $ch3_battle_done = false>>
 ===
 
 title: Ch3_Someone
@@ -37,8 +39,9 @@ title: Ch3_Someone
 
 title: Ch3_Opening
 ---
+The thirty-first of October. Pumpkins on the steps all down the street, and the park gone the colour of the inside of a lantern.
 <<act Someone nod>>
-Someone: There you are.
+Someone: There you are. Happy Halloween.
 -> Sorry. The bus.
     <<set $ch3_was_late = true>>
     <<act Someone shake>>
@@ -63,6 +66,7 @@ Someone: I brought something. Hold out your hands.
 <<jump Ch3_MapTracing>>
 ===
 
+// The map is a gift now, not a test.
 title: Ch3_MapTracing
 ---
 <<act Me reach>>
@@ -70,32 +74,162 @@ A sheet of paper, folded in four and soft at the creases.
 A map, drawn in pencil. The bus stop. The street. The park, with the tree drawn bigger than the houses.
 <<act Me surprised>>
 Me: Where did you get this?
-<<act Someone think>>
-Someone: Does it look right?
-<<jump Ch3_MapTracing_Play>>
+<<act Someone shrug>>
+Someone: It was in my coat. It's been in a lot of coats.
+<<act Me think>>
+Me: I don't remember drawing it.
+<<pose Someone look_down>>
+Someone: No. You wouldn't.
+<<pose Someone none>>
+<<act Someone look_up>>
+Someone: Keep it somewhere dry. Look. It's up already.
+<<jump Ch3_Moon_Argue>>
 ===
 
-title: Ch3_MapTracing_Play
+// ------------------------------------------------------------------ the moon
+
+title: Ch3_Moon_Argue
 ---
-<<start_minigame map_tracing>>
-<<if $minigame_won>>
-    <<set $ch3_map_done = true>>
+<<act Me look_up>>
+A pale shape over the maple, not yet dark enough to be a moon.
+<<act Someone point>>
+Someone: Half of it. Somebody's taken a bite.
+<<act Me shake>>
+Me: Nobody's taken a bite. It's the sun. It lights it from a different side every night, that's all.
+<<act Someone shake>>
+Someone: That's what they tell you.
+-> It's what's true.
+    <<act Someone shrug>>
+    Someone: It's what's written down. Not the same thing.
+-> Then what happens to the rest of it?
+    <<act Someone reach>>
+    Someone: Pulled over. By something very large, in a cloak.
+<<act Me sigh>>
+Me: You can't just say a cloak.
+<<act Someone excited>>
+Someone: I can defend it. Properly. Name your weapon.
+<<act Me shrug>>
+Me: ...Fine. But it's Halloween, so it counts as a duel.
+<<act Someone nod>>
+Someone: Three hearts each. The moon says who's strong. I'll go second. I'm generous.
+<<jump Ch3_Battle_Start>>
+===
+
+title: Ch3_Battle_Start
+---
+<<set $round = 1>>
+<<set $moon_phase = "new">>
+<<set $hearts_me = 3>>
+<<set $hearts_them = 3>>
+<<set $minigame_over = false>>
+<<if visited("Ch3_Battle_Lost")>>
     <<act Someone nod>>
-    Someone: Close enough.
-    <<act Me think>>
-    Me: I don't remember drawing it.
-    <<pose Someone look_down>>
-    Someone: No. You wouldn't.
-    <<jump Ch3_LeafCatching_Ask>>
+    Someone: Hearts back. Moon back. From the top.
+<<endif>>
+<<jump Ch3_Battle_Turn>>
+===
+
+title: Ch3_Battle_Turn
+---
+<<if $moon_phase == "new">>
+    The moon is nearly nothing. Shadows are strong tonight.
+<<elseif $moon_phase == "crescent">>
+    A fingernail of moon. Nothing in particular is strong.
+<<elseif $moon_phase == "half">>
+    Half a moon, like a coin cut in two. Shields are strong.
+<<else>>
+    A full moon, round and pleased with itself. Spears are strong.
+<<endif>>
+-> Lunar Spear
+    <<minigame_step battle {$round} lunar_spear>>
+    <<set $round = $round + 1>>
+    <<jump Ch3_Battle_React>>
+-> Pumpkin Shield
+    <<minigame_step battle {$round} pumpkin_shield>>
+    <<set $round = $round + 1>>
+    <<jump Ch3_Battle_React>>
+-> Shadow Step
+    <<minigame_step battle {$round} shadow_step>>
+    <<set $round = $round + 1>>
+    <<jump Ch3_Battle_React>>
+===
+
+title: Ch3_Battle_React
+---
+<<wait_asides>>
+<<if $minigame_over>>
+    <<end_minigame>>
+    <<if $minigame_won>>
+        <<jump Ch3_Battle_Won>>
+    <<else>>
+        <<jump Ch3_Battle_Lost>>
+    <<endif>>
+<<endif>>
+<<if $cancelled>>
+    <<act Me point>>
+    Me: That was a hit.
+    <<act Someone shrug>>
+    Someone: Was it? I'd have noticed.
+<<elseif $step_result == "great">>
+    <<act Someone surprised>>
+    Someone: Ow. That one had the moon behind it.
+<<elseif $step_result == "ok">>
+    <<act Someone nod>>
+    Someone: A scratch. I've had worse from a hedge.
 <<else>>
     <<act Someone shake>>
-    Someone: The street hasn't moved. Try again.
-    -> Again.
-        <<jump Ch3_MapTracing_Play>>
-    -> In a minute.
-        <<act Someone nod>>
-        Someone: It'll keep.
+    Someone: Missed. The moon isn't on your side.
 <<endif>>
+<<if $their_move != "">>
+    <<act Someone point>>
+    Someone: {$their_move}!
+<<endif>>
+<<jump Ch3_Battle_Turn>>
+===
+
+title: Ch3_Battle_Won
+---
+<<act Someone surprised>>
+Someone: No. Not like this. Tell the moon... I tried my best...
+<<act Someone sigh>>
+Someone: ...All right. Fine. You win.
+<<act Me laugh>>
+Me: That was quick.
+<<act Someone shrug>>
+Someone: I'm very brave and very tired.
+<<act Someone look_up>>
+Someone: It is just the sun, isn't it. At different angles.
+<<act Me nod>>
+Me: It is.
+<<act Someone laugh>>
+Someone: I knew that. I fought you anyway.
+<<act Me shake>>
+Me: We were both wrong.
+<<act Someone nod>>
+Someone: Good. A draw.
+<<set $ch3_battle_done = true>>
+<<jump Ch3_LeafCatching_Ask>>
+===
+
+title: Ch3_Battle_Lost
+---
+<<if visited_count("Ch3_Battle_Lost") == 0>>
+    <<act Me sigh>>
+    Me: Argh. The pumpkin... has bested me. Tell my mother... I never finished... my homework...
+<<elseif visited_count("Ch3_Battle_Lost") == 1>>
+    <<act Me reach>>
+    Me: I see a light. It is a streetlamp. It is also a light.
+<<else>>
+    <<act Me surprised>>
+    Me: Et tu, moon. I forgive nobody.
+<<endif>>
+<<act Someone laugh>>
+Someone: You can't die twice in one evening.
+<<act Me shrug>>
+Me: Watch me.
+<<act Someone nod>>
+Someone: Best of three.
+<<jump Ch3_Battle_Start>>
 ===
 
 title: Ch3_Hub
@@ -107,9 +241,9 @@ title: Ch3_Hub
     <<pose Someone listen>>
     Someone: Mm.
 <<endif>>
--> About the map. <<if not $ch3_map_done>>
-    <<jump Ch3_MapTracing_Play>>
--> About the leaves. <<if $ch3_map_done and not $ch3_done>>
+-> About the map. <<if not $ch3_battle_done>>
+    <<jump Ch3_Moon_Argue>>
+-> About the leaves. <<if $ch3_battle_done and not $ch3_done>>
     <<jump Ch3_LeafCatching_Ask>>
 -> Once more with the leaves? <<if $ch3_done>>
     <<jump Ch3_LeafCatching_Replay>>
@@ -520,6 +654,31 @@ title: Ch3_Stone
 ===
 
 // Asides: short lines spoken during a minigame (tags: aside), never with choices. See AsideChannel.
+// The battle's: a roll is announced, then what came of it. Nothing here can name this round's numbers; they arrive after.
+title: Ch3_Battle_rolled
+tags: aside
+---
+Someone: The die decides.
+===
+
+title: Ch3_Battle_cancelled
+tags: aside must
+---
+Someone: Nope. Cloak of moon-proofing.
+===
+
+title: Ch3_Battle_hit_me
+tags: aside
+---
+Someone: Ha. Right in the hearts.
+===
+
+title: Ch3_Battle_missed_me
+tags: aside
+---
+Someone: And it misses. Lucky.
+===
+
 // "must" queues the line instead of dropping it: it is the only one spoken here, and the quiet is the point.
 title: Ch3_Leaves_halfway
 tags: aside must

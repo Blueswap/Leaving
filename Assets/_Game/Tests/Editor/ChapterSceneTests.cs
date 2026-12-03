@@ -381,7 +381,7 @@ namespace Leaving.Tests
         }
     }
 
-    /// <summary>Chapter 3's map-tracing, as built.</summary>
+    /// <summary>Chapter 3's moon battle and its Halloween props, as built.</summary>
     public class MapTracingSceneTests
     {
         const string ScenePath = "Assets/_Game/Scenes/Chapter3.unity";
@@ -394,40 +394,49 @@ namespace Leaving.Tests
         public void Close() => SceneTestUtility.CloseOpened();
 
         [Test]
-        public void Controller_DefaultsToLeafCatching_AndNamesMapTracing()
+        public void Controller_DefaultsToLeafCatching_AndNamesTheBattle()
         {
             var controller = SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single();
             Assert.IsInstanceOf<Leaving.Minigames.LeafCatching.LeafCatchingMinigame>(controller.Minigame);
             SerializedProperty named = new SerializedObject(controller).FindProperty("named");
             Assert.AreEqual(1, named.arraySize);
             SerializedProperty entry = named.GetArrayElementAtIndex(0);
-            Assert.AreEqual("map_tracing", entry.FindPropertyRelative("id").stringValue);
-            Assert.IsInstanceOf<Leaving.Minigames.MapTracing.MapTracingMinigame>(entry.FindPropertyRelative("minigame").objectReferenceValue);
+            Assert.AreEqual("battle", entry.FindPropertyRelative("id").stringValue);
+            Assert.IsInstanceOf<Leaving.Minigames.MoonBattle.MoonBattleMinigame>(entry.FindPropertyRelative("minigame").objectReferenceValue);
             Object config = entry.FindPropertyRelative("config").objectReferenceValue;
-            Assert.IsInstanceOf<Leaving.Minigames.MapTracing.MapTracingConfig>(config);
-            Assert.AreEqual("MapTracing_Ch3", config.name);
+            Assert.IsInstanceOf<Leaving.Minigames.MoonBattle.MoonBattleConfig>(config);
+            Assert.AreEqual("MoonBattle_Ch3", config.name);
+            Assert.AreEqual(0, SceneTestUtility.Find<Leaving.Minigames.MapTracing.MapTracingMinigame>(scene).Count, "No map-tracing in this chapter.");
         }
 
         [Test]
-        public void MapHud_IsOnTheCanvas_UnderTheFader()
+        public void BattleOverlay_IsOnTheCanvas_UnderTheFader_WithAllItsPictures()
         {
-            var hud = SceneTestUtility.Find<Leaving.Minigames.MapTracing.MapTracingHud>(scene).Single();
-            Transform canvas = hud.transform;
-            Transform root = canvas.Find("MapTracingHud");
+            var view = SceneTestUtility.Find<Leaving.Minigames.MoonBattle.MoonBattleView>(scene).Single();
+            Transform canvas = view.transform.parent;
             Transform fader = canvas.Find("ScreenFader");
-            Assert.IsNotNull(root);
             Assert.IsNotNull(fader);
-            Assert.Greater(fader.GetSiblingIndex(), root.GetSiblingIndex(), "The fader draws over the map.");
+            Assert.Greater(fader.GetSiblingIndex(), view.transform.GetSiblingIndex(), "The fader draws over the overlay.");
+            var serialized = new SerializedObject(view);
+            foreach (string array in new[] { "moonPhases", "dieFaces", "myHeartImages", "theirHeartImages", "doodles" })
+            {
+                SerializedProperty property = serialized.FindProperty(array);
+                Assert.Greater(property.arraySize, 0, $"{array} is empty.");
+                for (int i = 0; i < property.arraySize; i++)
+                    Assert.IsNotNull(property.GetArrayElementAtIndex(i).objectReferenceValue, $"{array}[{i}] is missing.");
+            }
         }
 
         [Test]
-        public void MapTracing_HasItsSheet()
+        public void Halloween_HasLitPumpkinsAndPaperBats_InTheStreetAndThePark()
         {
-            var minigame = SceneTestUtility.Find<Leaving.Minigames.MapTracing.MapTracingMinigame>(scene).Single();
-            var sheet = (RectTransform)new SerializedObject(minigame).FindProperty("sheet").objectReferenceValue;
-            Assert.IsNotNull(sheet, "The minigame has no sheet.");
-            Assert.AreEqual(new Vector2(1200f, 800f), sheet.rect.size);
-            Assert.AreEqual(Vector2.zero, sheet.pivot);
+            foreach (string area in new[] { "Street", "Park" })
+            {
+                Transform root = scene.GetRootGameObjects().First(o => o.name == "Areas").transform.Find(area);
+                Assert.IsNotNull(root, area);
+                Assert.IsNotNull(root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Pumpkin"), $"{area} has a pumpkin.");
+                Assert.IsNotNull(root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "PaperBats"), $"{area} has paper bats.");
+            }
         }
 
         [Test]

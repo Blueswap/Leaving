@@ -90,6 +90,7 @@ namespace Leaving.EditorTools
             ("WindowGlow", new Color(1f, 0.60f, 0.27f), 1.3f),
             ("LampBulb", new Color(1f, 0.78f, 0.50f), 1.6f),
             ("LampGlow", new Color(1f, 0.76f, 0.46f), 1.6f),
+            ("PumpkinGlow", new Color(1f, 0.66f, 0.22f), 1.7f),
         };
 
         /// <summary>Gives the open scene its mood. Call once, after the scene is built, before it is saved.</summary>

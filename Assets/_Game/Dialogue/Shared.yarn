@@ -7,6 +7,12 @@
 // $step_score        set after <<minigame_step>>: the step's score
 // $minigame_over     set after <<minigame_step>>: the minigame is no longer running
 // $tea_verdict      set after a tea-steeping step: good, weak, strong or spilled (Chapters 4 and 5)
+// $moon_phase       the moon battle's phase for the coming round: new, crescent, half or full (Chapter 3, the epilogue)
+// $my_roll, $their_roll, $their_move   the last round's dice, and the name of the move he played
+// $hearts_me, $hearts_them   what is left of each side's hearts
+// $cancelled        the last round's hit was cancelled by a rule he made up
+// $round            which round of the battle the conversation is on, from 1
+// $played_along     the player bent the rules themselves ("Make up a rule"); the epilogue reads it
 // $throw             which throw of the stone-skipping the conversation is on, 1 to 3 (Chapters 2 and 4)
 
 title: Shared_Variables
@@ -19,4 +25,13 @@ title: Shared_Variables
 <<declare $minigame_over = false>>
 <<declare $tea_verdict = "">>
 <<declare $throw = 1>>
+<<declare $moon_phase = "new">>
+<<declare $my_roll = 0>>
+<<declare $their_roll = 0>>
+<<declare $their_move = "">>
+<<declare $hearts_me = 3>>
+<<declare $hearts_them = 3>>
+<<declare $cancelled = false>>
+<<declare $round = 1>>
+<<declare $played_along = false>>
 ===

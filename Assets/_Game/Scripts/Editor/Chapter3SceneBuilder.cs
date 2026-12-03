@@ -1,5 +1,5 @@
 using Leaving.Minigames.LeafCatching;
-using Leaving.Minigames.MapTracing;
+using Leaving.Minigames.MoonBattle;
 using Leaving.Player;
 using Leaving.World;
 using UnityEditor;
@@ -11,7 +11,7 @@ using static Leaving.EditorTools.SceneKit;
 namespace Leaving.EditorTools
 {
     /// <summary>
-    /// Builds the greybox Chapter 3 scene: the bus stop, the street, the park, and the bedroom at home.
+    /// Builds the greybox Chapter 3 scene (a Halloween dusk): the bus stop, the street, the park, and the bedroom at home.
     /// Rebuilding replaces the scene file.
     /// </summary>
     public static class Chapter3SceneBuilder
@@ -54,17 +54,8 @@ namespace Leaving.EditorTools
             Set(rig.Controller, "config", EnsureChapter3LeafConfig());
             BuildLeafHud(rig.Canvas.transform, minigame);
 
-            // Map-tracing, started by name from the opening; leaf-catching stays the default.
-            MapTracingConfig mapConfig = EnsureMapConfig();
-            MapTracingMinigame map = BuildMapTracing(rig, input, mapConfig);
-            var controller = new SerializedObject(rig.Controller);
-            SerializedProperty named = controller.FindProperty("named");
-            named.arraySize = 1;
-            SerializedProperty entry = named.GetArrayElementAtIndex(0);
-            entry.FindPropertyRelative("id").stringValue = "map_tracing";
-            entry.FindPropertyRelative("minigame").objectReferenceValue = map;
-            entry.FindPropertyRelative("config").objectReferenceValue = mapConfig;
-            controller.ApplyModifiedPropertiesWithoutUndo();
+            // The Halloween battle, started by name from the argument about the moon; leaf-catching stays the default.
+            BattleArt.Build(rig, BattleArt.EnsureConfig());
             // The fader was added before the leaf HUD; it must stay on top of it.
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();
 
@@ -160,6 +151,14 @@ namespace Leaving.EditorTools
             // Painted side-on, standing against the fence. (Solid cylinders seen face-on read as two black discs,
             // and the frame behind them was lost.)
             PaintKit.AddBicycle(bicycle.transform, "Bicycle", new Vector3(0f, 0f, 3.1f), 0.95f, false);
+
+            // It is Halloween. Sparse and quiet: a lit pumpkin on the dark house's step, two by the door, bats on a string.
+            var halloween = new GameObject("Halloween").transform;
+            halloween.SetParent(area, false);
+            PropKit.Pumpkin(halloween, new Vector3(StreetKit.GateX - 1.4f, 0f, 2.8f), 0.9f);
+            PropKit.Pumpkin(halloween, new Vector3(StreetKit.DoorX + 1.6f, 0f, 2.4f));
+            PropKit.Pumpkin(halloween, new Vector3(StreetKit.DoorX + 2.2f, 0f, 2.6f), 0.6f);
+            PropKit.PaperBats(halloween, new Vector3(-6.2f, 3.4f, 6.85f), new Vector3(-0.8f, 3.2f, 6.85f), 4);
         }
 
         static Interactable BuildPark(Transform area)
@@ -191,6 +190,13 @@ namespace Leaving.EditorTools
                 EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f)));
 
             AddSpot(area, "Maple", MapleX, 0f, "Look", "Ch3_Maple", 0.9f, 2.4f);
+
+            // Halloween in the park: a pumpkin at the maple's foot, one by the bench, bats on a string from tree to lamp.
+            var halloween = new GameObject("Halloween").transform;
+            halloween.SetParent(area, false);
+            PropKit.Pumpkin(halloween, new Vector3(MapleX + 1.5f, 0f, 1.5f));
+            PropKit.Pumpkin(halloween, new Vector3(-2.6f, 0f, 1.8f), 0.7f);
+            PropKit.PaperBats(halloween, new Vector3(MapleX, 2.7f, 1.9f), new Vector3(9f, 3.7f, 1.9f), 4, 0.6f);
 
             // Someone waits under the maple.
             return AddCompanion(area, new Vector3(MapleX - 2.2f, 0f, 0.6f), "Ch3_Someone");

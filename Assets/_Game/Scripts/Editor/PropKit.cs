@@ -382,5 +382,68 @@ namespace Leaving.EditorTools
             Part(root, "HourHand", PrimitiveType.Cube, new Vector3(0.03f, 3.27f, -0.06f), new Vector3(0.02f, 0.1f, 0.005f), Ink(), new Vector3(0f, 0f, -60f));
             Part(root, "MinuteHand", PrimitiveType.Cube, new Vector3(0f, 3.3f, -0.065f), new Vector3(0.015f, 0.15f, 0.005f), Ink());
         }
+
+        // ---------------------------------------------------------------- Halloween
+
+        /// <summary>
+        /// A pumpkin with a lit face, its foot centre at foot: a squat orange body, a stem, and eyes and a mouth cut out of
+        /// the front that glow (the PumpkinGlow material is pushed into HDR with the windows and lamps, so it blooms).
+        /// </summary>
+        internal static void Pumpkin(Transform parent, Vector3 foot, float scale = 1f)
+        {
+            var root = Group(parent, "Pumpkin", foot);
+            Material skin = EnsureMaterial("PumpkinSkin", new Color(0.86f, 0.40f, 0.10f));
+            Material glow = EnsureUnlitMaterial("PumpkinGlow", new Color(1f, 0.70f, 0.24f));
+            Material stem = EnsureMaterial("PumpkinStem", new Color(0.30f, 0.34f, 0.16f));
+            float s = scale;
+            Part(root, "Body", PrimitiveType.Sphere, new Vector3(0f, 0.2f * s, 0f), new Vector3(0.52f, 0.4f, 0.48f) * s, skin);
+            foreach (float x in new[] { -0.15f, 0.15f })
+                Part(root, "Rib", PrimitiveType.Sphere, new Vector3(x * s, 0.2f * s, 0f), new Vector3(0.3f, 0.38f, 0.46f) * s, skin);
+            Part(root, "Stem", PrimitiveType.Cube, new Vector3(0.02f * s, 0.43f * s, 0f), new Vector3(0.07f, 0.1f, 0.07f) * s, stem, new Vector3(0f, 0f, 12f));
+            float z = -0.225f * s;
+            foreach (float x in new[] { -0.1f, 0.1f })
+                Part(root, "Eye", PrimitiveType.Cube, new Vector3(x * s, 0.24f * s, z), new Vector3(0.07f, 0.07f, 0.02f) * s, glow, new Vector3(0f, 0f, 45f));
+            Part(root, "Mouth", PrimitiveType.Cube, new Vector3(0f, 0.11f * s, z), new Vector3(0.2f, 0.035f, 0.02f) * s, glow);
+            foreach (float x in new[] { -0.1f, 0.1f })
+                Part(root, "MouthCorner", PrimitiveType.Cube, new Vector3(x * s, 0.135f * s, z), new Vector3(0.05f, 0.035f, 0.02f) * s, glow, new Vector3(0f, 0f, x > 0f ? -35f : 35f));
+            FurnitureKit.ContactShadow(parent, foot, 0.7f * s, 0.5f * s);
+        }
+
+        /// <summary>
+        /// A string hung between two points with a few paper bats on it: a slack line, and a flat black bat hanging from
+        /// it every so often, wings out. Quiet on purpose; three or four bats, never a swarm.
+        /// </summary>
+        internal static void PaperBats(Transform parent, Vector3 from, Vector3 to, int bats, float sag = 0.45f)
+        {
+            var root = Group(parent, "PaperBats", Vector3.zero);
+            Material twine = EnsureUnlitMaterial("Twine", new Color(0.62f, 0.54f, 0.42f));
+            Material paper = EnsureMaterial("PaperBat", new Color(0.10f, 0.09f, 0.13f));
+            const int segments = 10;
+            Vector3 previous = from;
+            for (int i = 1; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                Vector3 point = Vector3.Lerp(from, to, t) + Vector3.down * sag * 4f * t * (1f - t);
+                Vector3 span = point - previous;
+                Part(root, "String", PrimitiveType.Cube, (previous + point) * 0.5f, new Vector3(span.magnitude + 0.01f, 0.012f, 0.012f), twine,
+                    new Vector3(0f, 0f, Mathf.Atan2(span.y, span.x) * Mathf.Rad2Deg));
+                previous = point;
+            }
+            for (int i = 0; i < bats; i++)
+            {
+                float t = (i + 1f) / (bats + 1f);
+                Vector3 hang = Vector3.Lerp(from, to, t) + Vector3.down * sag * 4f * t * (1f - t);
+                Part(root, "Thread", PrimitiveType.Cube, hang + Vector3.down * 0.1f, new Vector3(0.01f, 0.2f, 0.01f), twine);
+                var bat = Group(root, "Bat", hang + new Vector3(0f, -0.3f, 0f));
+                float size = 0.85f + 0.3f * ((i * 37) % 5) / 4f;
+                Part(bat, "Body", PrimitiveType.Cube, Vector3.zero, new Vector3(0.07f, 0.12f, 0.015f) * size, paper);
+                Part(bat, "Ear", PrimitiveType.Cube, new Vector3(0f, 0.075f, 0f) * size, new Vector3(0.05f, 0.04f, 0.015f) * size, paper);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Part(bat, "Wing", PrimitiveType.Cube, new Vector3(side * 0.12f, 0.025f, 0f) * size, new Vector3(0.18f, 0.05f, 0.012f) * size, paper, new Vector3(0f, 0f, side * 14f));
+                    Part(bat, "WingTip", PrimitiveType.Cube, new Vector3(side * 0.24f, -0.02f, 0f) * size, new Vector3(0.1f, 0.04f, 0.012f) * size, paper, new Vector3(0f, 0f, -side * 28f));
+                }
+            }
+        }
     }
 }
