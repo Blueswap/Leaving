@@ -1,4 +1,5 @@
 using System.Collections;
+using Leaving.Core;
 using UnityEngine;
 
 namespace Leaving.Dialogue
@@ -15,6 +16,11 @@ namespace Leaving.Dialogue
 
         IEnumerator Start()
         {
+            // A bridging monologue over black comes first.
+            yield return null;
+            var transition = FindFirstObjectByType<ChapterTransition>();
+            while (transition != null && transition.IsBridging)
+                yield return null;
             yield return new WaitForSeconds(delay);
             bridge.StartNode(node);
         }

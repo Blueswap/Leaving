@@ -1,4 +1,5 @@
 using System.Collections;
+using Leaving.Dialogue;
 using Leaving.Player;
 using Leaving.UI;
 using UnityEngine;
@@ -34,7 +35,45 @@ namespace Leaving.Core
 
         void Awake() => interact = actions.FindAction("Player/Interact", true);
 
-        void Start() => StartCoroutine(fader.FadeIn(SleepFade));
+        /// <summary>True while the opening monologue plays over black, before the chapter fades in.</summary>
+        public bool IsBridging { get; private set; }
+
+        /// <summary>The Yarn node that bridges into a chapter: Ch2_Bridge ... Ch5_Bridge, Epi_Bridge.</summary>
+        public static string BridgeNode(string chapterId)
+        {
+            if (chapterId == "Epilogue")
+                return "Epi_Bridge";
+            return chapterId.StartsWith("Chapter") ? $"Ch{chapterId.Substring(7)}_Bridge" : string.Empty;
+        }
+
+        void Start() => StartCoroutine(OpenRoutine());
+
+        // The scene opens black. A few lines of monologue bridge from the last chapter, then the chapter fades in.
+        IEnumerator OpenRoutine()
+        {
+            var bridge = FindFirstObjectByType<DialogueBridge>();
+            var chapter = FindFirstObjectByType<ChapterState>();
+            string node = chapter != null ? BridgeNode(chapter.ChapterId) : string.Empty;
+            if (bridge != null && node.Length > 0 && bridge.HasNode(node))
+            {
+                IsBridging = true;
+                yield return null;
+                // The dialogue box is drawn above the black cover, so the words show on it.
+                Canvas box = bridge.GetComponentInChildren<Canvas>(true);
+                int order = box != null ? box.sortingOrder : 0;
+                if (box != null)
+                    box.sortingOrder = 100;
+                bridge.StartNode(node);
+                for (float wait = 0f; !bridge.IsBusy && wait < 1f; wait += Time.unscaledDeltaTime)
+                    yield return null;
+                while (bridge.IsBusy)
+                    yield return null;
+                if (box != null)
+                    box.sortingOrder = order;
+                IsBridging = false;
+            }
+            yield return fader.FadeIn(SleepFade);
+        }
 
         public void Sleep()
         {

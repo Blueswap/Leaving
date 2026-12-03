@@ -554,3 +554,11 @@ title: Ch2_Leaf
     -> Leave it.
 <<endif>>
 ===
+
+// Plays over black as the chapter opens, bridging from the last one.
+title: Ch2_Bridge
+---
+A year goes by the way a year does. Slowly, and then all at once.
+The leaf from last autumn is still pressed in a book somewhere.
+Then the leaves are coming down again, and so is the road to the river.
+===

@@ -30,6 +30,8 @@ namespace Leaving.Dialogue
         /// <summary>The conversation's runner (not the aside runner).</summary>
         public DialogueRunner Runner => runner;
 
+        public bool HasNode(string node) => runner.Dialogue != null && runner.Dialogue.NodeExists(node);
+
         public bool IsBusy => runner.IsDialogueRunning;
 
         void Awake()

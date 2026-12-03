@@ -278,3 +278,11 @@ And you leave them on.
 <<wait_seconds 2>>
 <<depart>>
 ===
+
+// Plays over black as the epilogue opens, bridging from the last autumn.
+title: Epi_Bridge
+---
+Years later.
+You stop writing the autumns down. They are still there. They just don't need a list.
+Winter, and a kitchen full of boxes.
+===
