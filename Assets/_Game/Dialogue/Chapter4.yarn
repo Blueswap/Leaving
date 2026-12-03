@@ -361,6 +361,7 @@ title: Ch4_Stones_Done
 <<else>>
     <<act Someone shrug>>
     Someone: The river took those. It's greedy this time of year.
+    Someone: Again?
     -> Again.
         <<jump Ch4_Stones>>
     -> Leave it.

@@ -342,6 +342,7 @@ title: Ch2_Stones_Done
 <<else>>
     <<act Someone shrug>>
     Someone: The river kept those.
+    Someone: Again?
     -> Again.
         <<act Someone nod>>
         Someone: Three more. Flat ones.
