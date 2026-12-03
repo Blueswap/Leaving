@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,12 +15,11 @@ namespace Leaving.Minigames.LeafCatching
         [SerializeField, Range(0f, 1f)] float calloutChance = 0.4f;
 
         InputAction interact;
+        bool halfwayTalked;
 
         public int Caught { get; private set; }
         public int Target => Config != null ? Config.targetCount : 0;
         public float TimeRemaining { get; private set; }
-
-        public event Action<string> OnCallout;
 
         void Awake()
         {
@@ -42,6 +40,7 @@ namespace Leaving.Minigames.LeafCatching
         protected override void OnBegin()
         {
             Caught = 0;
+            halfwayTalked = false;
             TimeRemaining = Config.timeLimit;
             spawner.StartSpawning(Config);
         }
@@ -64,9 +63,16 @@ namespace Leaving.Minigames.LeafCatching
                     Finish(true);
                     return;
                 }
+                if (Caught % 3 == 0)
+                    Talk("caught");
             }
 
             TimeRemaining = Mathf.Max(0f, TimeRemaining - Time.deltaTime);
+            if (!halfwayTalked && TimeRemaining > 0f && TimeRemaining <= Config.timeLimit * 0.5f)
+            {
+                halfwayTalked = true;
+                Talk("halfway");
+            }
             if (TimeRemaining <= 0f)
                 Finish(false);
         }
@@ -97,7 +103,7 @@ namespace Leaving.Minigames.LeafCatching
                 return;
 
             bool left = leaf.transform.position.x < catchZone.bounds.center.x;
-            OnCallout?.Invoke(left ? "On your left!" : "To your right!");
+            Talk(left ? "left" : "right");
         }
     }
 }

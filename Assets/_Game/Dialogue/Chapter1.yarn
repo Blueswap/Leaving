@@ -431,8 +431,27 @@ title: Ch1_Ticket
 ===
 
 // Asides: short lines spoken during a minigame (tags: aside), never with choices. See AsideChannel.
-title: Ch1_Leaves_Left
+title: Ch1_Leaves_left
 tags: aside
 ---
 Someone: On your left!
+===
+
+title: Ch1_Leaves_right
+tags: aside
+---
+Someone: To your right!
+===
+
+title: Ch1_Leaves_caught
+tags: aside
+---
+Someone: Nice one. The house down there is still lit, by the way.
+===
+
+title: Ch1_Leaves_halfway
+tags: aside
+---
+Someone: Halfway. Both windows are still on down there.
+Me: Maybe they leave them on for us.
 ===

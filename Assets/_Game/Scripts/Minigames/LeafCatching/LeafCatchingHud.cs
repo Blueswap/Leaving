@@ -10,12 +10,9 @@ namespace Leaving.Minigames.LeafCatching
         [SerializeField] GameObject root;
         [SerializeField] TMP_Text counter;
         [SerializeField] TMP_Text timer;
-        [SerializeField] TMP_Text callout;
         [SerializeField] TMP_Text result;
-        [SerializeField] float calloutDuration = 1.2f;
         [SerializeField] float resultDuration = 2.5f;
 
-        float calloutTimer;
         Coroutine resultRoutine;
 
         void Awake()
@@ -27,14 +24,12 @@ namespace Leaving.Minigames.LeafCatching
         {
             minigame.OnBegan += HandleBegan;
             minigame.OnFinished += HandleFinished;
-            minigame.OnCallout += HandleCallout;
         }
 
         void OnDisable()
         {
             minigame.OnBegan -= HandleBegan;
             minigame.OnFinished -= HandleFinished;
-            minigame.OnCallout -= HandleCallout;
         }
 
         void Update()
@@ -44,13 +39,6 @@ namespace Leaving.Minigames.LeafCatching
 
             counter.text = $"Leaves {minigame.Caught} / {minigame.Target}";
             timer.text = Mathf.CeilToInt(minigame.TimeRemaining).ToString();
-
-            if (calloutTimer > 0f)
-            {
-                calloutTimer -= Time.deltaTime;
-                if (calloutTimer <= 0f)
-                    callout.text = string.Empty;
-            }
         }
 
         void HandleBegan()
@@ -58,7 +46,6 @@ namespace Leaving.Minigames.LeafCatching
             if (resultRoutine != null)
                 StopCoroutine(resultRoutine);
 
-            callout.text = string.Empty;
             result.text = string.Empty;
             root.SetActive(true);
         }
@@ -66,15 +53,8 @@ namespace Leaving.Minigames.LeafCatching
         void HandleFinished(bool won)
         {
             counter.text = $"Leaves {minigame.Caught} / {minigame.Target}";
-            callout.text = string.Empty;
             result.text = won ? "Caught them all" : "Time's up";
             resultRoutine = StartCoroutine(HideAfterDelay());
-        }
-
-        void HandleCallout(string text)
-        {
-            callout.text = text;
-            calloutTimer = calloutDuration;
         }
 
         IEnumerator HideAfterDelay()

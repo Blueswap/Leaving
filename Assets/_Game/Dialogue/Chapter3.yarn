@@ -518,3 +518,11 @@ title: Ch3_Stone
     You meant to throw it. You kept it instead, and you still can't say why.
 <<endif>>
 ===
+
+// Asides: short lines spoken during a minigame (tags: aside), never with choices. See AsideChannel.
+// "must" queues the line instead of dropping it: it is the only one spoken here, and the quiet is the point.
+title: Ch3_Leaves_halfway
+tags: aside must
+---
+Someone: I'm listening. I'm just listening more.
+===

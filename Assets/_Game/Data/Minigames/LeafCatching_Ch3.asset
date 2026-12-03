@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a204d4e4eb210be47abb2a621f52c3b6, type: 3}
   m_Name: LeafCatching_Ch3
   m_EditorClassIdentifier: Leaving::Leaving.Minigames.LeafCatching.LeafCatchingConfig
+  talkPrefix: Ch3_Leaves
   spawnInterval: 1.6
   fallSpeed: 1.8
   windStrength: 0.9

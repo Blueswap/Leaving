@@ -167,7 +167,7 @@ namespace Leaving.EditorTools
         }
 
         internal static LeafCatchingConfig EnsureChapter3LeafConfig() =>
-            EnsureLeafConfig("LeafCatching_Ch3", c =>
+            EnsureLeafConfig("LeafCatching_Ch3", "Ch3_Leaves", c =>
             {
                 c.spawnInterval = 1.6f;
                 c.fallSpeed = 1.8f;
@@ -1503,8 +1503,6 @@ namespace Leaving.EditorTools
                 new Vector2(-40f, -36f), new Vector2(140f, 76f), PanelColor);
             TMP_Text timer = AddText(timerBox, "Timer", 48f, TextAlignmentOptions.Center,
                 centre, centre, Vector2.zero, new Vector2(120f, 60f), Cream);
-            TMP_Text callout = AddText(root.transform, "Callout", 40f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(700f, 70f), Cream);
             TMP_Text result = AddText(root.transform, "Result", 72f, TextAlignmentOptions.Center,
                 centre, centre, new Vector2(0f, 120f), new Vector2(1000f, 120f), Cream);
 
@@ -1516,7 +1514,6 @@ namespace Leaving.EditorTools
             Set(hud, "root", root);
             Set(hud, "counter", counter);
             Set(hud, "timer", timer);
-            Set(hud, "callout", callout);
             Set(hud, "result", result);
         }
 
@@ -1883,14 +1880,23 @@ namespace Leaving.EditorTools
             return prefab.GetComponent<LeafMotion>();
         }
 
-        internal static LeafCatchingConfig EnsureLeafConfig(string name, Action<LeafCatchingConfig> configure)
+        internal static LeafCatchingConfig EnsureLeafConfig(string name, string talkPrefix, Action<LeafCatchingConfig> configure)
         {
             string path = $"{Root}/Data/Minigames/{name}.asset";
             var config = AssetDatabase.LoadAssetAtPath<LeafCatchingConfig>(path);
             if (config != null)
+            {
+                // Configs made before the talk layer have no prefix; fill it in without touching anything else.
+                if (string.IsNullOrEmpty(config.talkPrefix) && !string.IsNullOrEmpty(talkPrefix))
+                {
+                    config.talkPrefix = talkPrefix;
+                    EditorUtility.SetDirty(config);
+                }
                 return config;
+            }
 
             config = ScriptableObject.CreateInstance<LeafCatchingConfig>();
+            config.talkPrefix = talkPrefix;
             configure(config);
             AssetDatabase.CreateAsset(config, path);
             return config;

@@ -121,9 +121,9 @@ namespace Leaving.EditorTools
         /// <summary>Every leaf-catching config, ensured together so none goes missing when one scene is rebuilt.</summary>
         static (LeafCatchingConfig Chapter1, LeafCatchingConfig TestQuick) EnsureLeafConfigs()
         {
-            LeafCatchingConfig chapter1 = EnsureLeafConfig("LeafCatching_Ch1", c => { });
+            LeafCatchingConfig chapter1 = EnsureLeafConfig("LeafCatching_Ch1", "Ch1_Leaves", c => { });
             EnsureChapter3LeafConfig();
-            LeafCatchingConfig quick = EnsureLeafConfig("LeafCatching_TestQuick", c =>
+            LeafCatchingConfig quick = EnsureLeafConfig("LeafCatching_TestQuick", null, c =>
             {
                 c.targetCount = 3;
                 c.timeLimit = 12f;
