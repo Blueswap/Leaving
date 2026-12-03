@@ -14,16 +14,20 @@ namespace Leaving.Minigames.TeaSteeping
         None,
         JustRight,
         TooWeak,
-        TooStrong
+        TooStrong,
+        Spilled
     }
 
     /// <summary>
-    /// One cup: pour until full, let it steep, lift the leaves. The cup is right when the leaves come out inside
+    /// One cup: pour until full and let go, let it steep, lift the leaves. The cup is right when the leaves come out inside
     /// the steep window; left too long, it is judged too strong on its own.
     /// </summary>
     public sealed class TeaCup
     {
         readonly TeaSteepingConfig config;
+        readonly float windowMin;
+        readonly float windowMax;
+        bool steadyArmed;
 
         public CupPhase Phase { get; private set; } = CupPhase.Pouring;
         public CupResult Result { get; private set; }
@@ -34,16 +38,53 @@ namespace Leaving.Minigames.TeaSteeping
         /// <summary>0 for pale water, 1 for the darkest tea.</summary>
         public float Darkness => Mathf.Clamp01(SteepTime / config.darkestAt);
 
-        public TeaCup(TeaSteepingConfig config) => this.config = config;
+        /// <summary>True once a hoof has steadied an over-pour on this cup.</summary>
+        public bool Steadied { get; private set; }
 
-        /// <summary>Pours for a stretch of time. The cup starts steeping the moment it is full.</summary>
+        /// <summary>A cup with the steep window of this level: the first cup's, or the second cup's when second is set.</summary>
+        public TeaCup(TeaSteepingConfig config, TeaLevel level, bool second)
+        {
+            this.config = config;
+            windowMin = second ? level.secondCupWindowMin : level.steepWindowMin;
+            windowMax = second ? level.secondCupWindowMax : level.steepWindowMax;
+        }
+
+        /// <summary>Lets the next over-pour be saved, once: the hoof steadies the cup.</summary>
+        public void ArmSteady()
+        {
+            if (!Steadied)
+                steadyArmed = true;
+        }
+
+        /// <summary>
+        /// Pours for a stretch of time and keeps filling while held. Past the spill margin the tea spills, unless a
+        /// steadying hand was armed.
+        /// </summary>
         public void Pour(float seconds)
         {
             if (Phase != CupPhase.Pouring || seconds <= 0f)
                 return;
 
-            Fill = Mathf.Min(1f, Fill + config.pourRate * seconds);
-            if (Fill >= 1f)
+            float spillAt = 1f + config.spillMargin;
+            Fill = Mathf.Min(spillAt, Fill + config.pourRate * seconds);
+            if (Fill < spillAt)
+                return;
+
+            if (steadyArmed && !Steadied)
+            {
+                steadyArmed = false;
+                Steadied = true;
+                Fill = 1f;
+                Phase = CupPhase.Steeping;
+            }
+            else
+                Judge(CupResult.Spilled);
+        }
+
+        /// <summary>Lets go of the kettle. A full cup starts steeping; one not yet full stays as it is.</summary>
+        public void Release()
+        {
+            if (Phase == CupPhase.Pouring && Fill >= 1f)
                 Phase = CupPhase.Steeping;
         }
 
@@ -64,9 +105,9 @@ namespace Leaving.Minigames.TeaSteeping
             if (Phase != CupPhase.Steeping)
                 return;
 
-            if (SteepTime < config.steepWindowMin)
+            if (SteepTime < windowMin)
                 Judge(CupResult.TooWeak);
-            else if (SteepTime > config.steepWindowMax)
+            else if (SteepTime > windowMax)
                 Judge(CupResult.TooStrong);
             else
                 Judge(CupResult.JustRight);

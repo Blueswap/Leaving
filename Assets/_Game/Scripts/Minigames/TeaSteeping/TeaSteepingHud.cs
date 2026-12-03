@@ -55,7 +55,7 @@ namespace Leaving.Minigames.TeaSteeping
                 return;
 
             TeaSteepingConfig settings = minigame.Settings;
-            counter.text = $"Good cups {minigame.Streak} / {settings.cupsRequired}";
+            counter.text = $"Good cups {minigame.Streak} / {2}";
             if (!minigame.Pausing)
             {
                 Image tea = teas[minigame.CupIndex];
@@ -82,7 +82,7 @@ namespace Leaving.Minigames.TeaSteeping
             for (int i = 0; i < cups.Length; i++)
                 cups[i].SetActive(i < settings.cupsShown);
             // The colour to aim for: the middle of the window.
-            float target = (settings.steepWindowMin + settings.steepWindowMax) * 0.5f / settings.darkestAt;
+            float target = (settings.levels[0].steepWindowMin + settings.levels[0].steepWindowMax) * 0.5f / settings.darkestAt;
             swatch.color = TeaCup.Tint(Mathf.Clamp01(target), settings.colorCueStrength, paleTea, darkTea);
             result.text = string.Empty;
             resultTimer = 0f;
@@ -111,6 +111,7 @@ namespace Leaving.Minigames.TeaSteeping
             {
                 CupResult.JustRight => "Just right",
                 CupResult.TooWeak => "Too weak",
+                CupResult.Spilled => "Spilled",
                 _ => "Too strong"
             };
             resultTimer = cupResultDuration;
@@ -118,7 +119,7 @@ namespace Leaving.Minigames.TeaSteeping
 
         void HandleFinished(bool won)
         {
-            counter.text = $"Good cups {minigame.Streak} / {minigame.Settings.cupsRequired}";
+            counter.text = $"Good cups {minigame.Streak} / {2}";
             hint.text = string.Empty;
             result.text = won ? "That's the one." : "The pot's gone cold";
             resultTimer = 0f;

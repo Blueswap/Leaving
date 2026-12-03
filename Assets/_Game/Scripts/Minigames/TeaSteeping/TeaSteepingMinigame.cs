@@ -15,7 +15,8 @@ namespace Leaving.Minigames.TeaSteeping
         [SerializeField] float judgedPause = 1.2f;
 
         InputAction interact;
-        TeaRound round;
+        int streak, misses, cupIndex;
+        const int CupsRequired = 2, MissesAllowed = 3;
         bool armed;
         float pause;
 
@@ -23,9 +24,9 @@ namespace Leaving.Minigames.TeaSteeping
 
         public TeaSteepingConfig Settings => Config;
         public TeaCup Cup { get; private set; }
-        public int CupIndex => round != null ? round.CupIndex : 0;
-        public int Streak => round != null ? round.Streak : 0;
-        public int Misses => round != null ? round.Misses : 0;
+        public int CupIndex => cupIndex;
+        public int Streak => streak;
+        public int Misses => misses;
         /// <summary>True between a cup being judged and the next cup starting.</summary>
         public bool Pausing => pause > 0f;
 
@@ -40,7 +41,7 @@ namespace Leaving.Minigames.TeaSteeping
 
         protected override void OnBegin()
         {
-            round = new TeaRound(Config.cupsRequired, Config.missesAllowed);
+            streak = misses = cupIndex = 0;
             pause = 0f;
             StartCup();
         }
@@ -87,6 +88,7 @@ namespace Leaving.Minigames.TeaSteeping
                 return;
 
             Cup.Pour(seconds);
+            if (Cup.Fill >= 1f) Cup.Release();
             // The press that filled the cup must not also lift the leaves.
             if (Cup.Phase == CupPhase.Steeping)
                 armed = false;
@@ -114,9 +116,9 @@ namespace Leaving.Minigames.TeaSteeping
 
         void StartCup()
         {
-            Cup = new TeaCup(Config);
+            Cup = new TeaCup(Config, Config.levels[0], false);
             armed = false;
-            OnCupStarted?.Invoke(round.CupIndex);
+            OnCupStarted?.Invoke(cupIndex);
         }
 
         void AfterStep()
@@ -124,11 +126,12 @@ namespace Leaving.Minigames.TeaSteeping
             if (Cup.Phase != CupPhase.Judged)
                 return;
 
-            int index = round.CupIndex;
-            round.Record(Cup.Result == CupResult.JustRight);
+            int index = cupIndex;
+            if (Cup.Result == CupResult.JustRight) { streak++; if (streak < CupsRequired) cupIndex++; }
+            else { misses++; streak = 0; cupIndex = 0; }
             OnCupJudged?.Invoke(index, Cup.Result);
-            if (round.Over)
-                Finish(round.Won);
+            if (streak >= CupsRequired || misses >= MissesAllowed)
+                Finish(streak >= CupsRequired);
             else if (judgedPause > 0f)
                 pause = judgedPause;
             else

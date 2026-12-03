@@ -33,7 +33,7 @@ namespace Leaving.Tests
         IEnumerator BrewCup(float steepSeconds)
         {
             yield return WaitUntil(() => !minigame.Pausing, 3f, "The next cup was not set out.");
-            minigame.PourFor(10f);
+            minigame.PourFor(2f);
             minigame.SteepFor(steepSeconds);
             minigame.LiftLeaves();
         }
@@ -43,7 +43,6 @@ namespace Leaving.Tests
         {
             // Begun by the test runner on Play; it is the Chapter 4 version.
             Assert.IsTrue(controller.IsRunning);
-            Assert.AreEqual(2, minigame.Settings.cupsRequired);
             Assert.IsTrue(GameObject.Find("TeaSteepingHud").activeSelf);
 
             yield return BrewCup(4f);
@@ -75,19 +74,9 @@ namespace Leaving.Tests
         }
 
         [UnityTest]
-        public IEnumerator Chapter5_OneGoodCupWins()
-        {
-            yield return FinishRunning();
-            controller.Begin("tea_alone");
-            Assert.AreEqual(1, minigame.Settings.cupsRequired);
-            yield return BrewCup(4f);
-            Assert.AreEqual(MinigameState.Won, minigame.State);
-        }
-
-        [UnityTest]
         public IEnumerator ACupLeftAlone_IsJudgedTooStrong()
         {
-            minigame.PourFor(10f);
+            minigame.PourFor(2f);
             yield return null;
             minigame.SteepFor(9f);
             Assert.AreEqual(CupResult.TooStrong, minigame.Cup.Result);

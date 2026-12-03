@@ -12,13 +12,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09b92b448cbd037419bf9f8edfb97e6b, type: 3}
   m_Name: TeaSteeping_Ch4
   m_EditorClassIdentifier: Leaving::Leaving.Minigames.TeaSteeping.TeaSteepingConfig
+  talkPrefix: Ch4_Tea
   pourRate: 0.5
-  steepWindowMin: 3
-  steepWindowMax: 5
+  spillMargin: 0.15
   overSteepTime: 8
   timerScale: 1
-  cupsRequired: 2
+  levels:
+  - steepWindowMin: 3
+    steepWindowMax: 5
+    twoCups: 0
+    secondCupWindowMin: 3
+    secondCupWindowMax: 5
+  - steepWindowMin: 3
+    steepWindowMax: 5
+    twoCups: 0
+    secondCupWindowMin: 3
+    secondCupWindowMax: 5
+  - steepWindowMin: 3
+    steepWindowMax: 5
+    twoCups: 1
+    secondCupWindowMin: 3.4
+    secondCupWindowMax: 4.8
   cupsShown: 2
-  missesAllowed: 3
+  companionHands: 1
+  hoofSavesSpill: 1
   colorCueStrength: 1
   darkestAt: 7

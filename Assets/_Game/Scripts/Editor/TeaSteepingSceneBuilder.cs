@@ -57,19 +57,45 @@ namespace Leaving.EditorTools
 
         /// <summary>Both chapters' configs, ensured together so neither goes missing when one scene is rebuilt.</summary>
         internal static (TeaSteepingConfig Chapter4, TeaSteepingConfig Chapter5) EnsureTeaConfigs() =>
-            (EnsureConfig("TeaSteeping_Ch4", TeaSteepingConfig.CreateChapter4),
-             EnsureConfig("TeaSteeping_Ch5", TeaSteepingConfig.CreateChapter5));
+            (EnsureConfig("TeaSteeping_Ch4", "Ch4_Tea", TeaSteepingConfig.CreateChapter4, c => c.ApplyChapter4()),
+             EnsureConfig("TeaSteeping_Ch5", "Ch5_Tea", TeaSteepingConfig.CreateChapter5, c => c.ApplyChapter5()));
 
-        static TeaSteepingConfig EnsureConfig(string name, System.Func<TeaSteepingConfig> create)
+        static TeaSteepingConfig EnsureConfig(string name, string talkPrefix, System.Func<TeaSteepingConfig> create,
+            System.Action<TeaSteepingConfig> apply)
         {
             string path = $"{Root}/Data/Minigames/{name}.asset";
             var config = AssetDatabase.LoadAssetAtPath<TeaSteepingConfig>(path);
             if (config != null)
+            {
+                MigrateTeaConfig(config, talkPrefix, apply);
                 return config;
+            }
 
             config = create();
+            config.talkPrefix = talkPrefix;
             AssetDatabase.CreateAsset(config, path);
             return config;
+        }
+
+        /// <summary>
+        /// Brings a config made before the levels up to date in place, keeping its asset and GUID: it gets its levels
+        /// and the company flags when it has no levels, and the talk prefix when that is empty. Running it again changes nothing.
+        /// </summary>
+        internal static void MigrateTeaConfig(TeaSteepingConfig config, string talkPrefix, System.Action<TeaSteepingConfig> apply)
+        {
+            bool changed = false;
+            if (config.levels == null || config.levels.Count == 0)
+            {
+                apply(config);
+                changed = true;
+            }
+            if (string.IsNullOrEmpty(config.talkPrefix))
+            {
+                config.talkPrefix = talkPrefix;
+                changed = true;
+            }
+            if (changed)
+                EditorUtility.SetDirty(config);
         }
 
         static void AddNamed(MinigameController controller, string id, MinigameBase minigame, MinigameConfig config)
