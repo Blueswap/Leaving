@@ -38,6 +38,9 @@ namespace Leaving.Minigames.TeaSteeping
         /// <summary>0 for pale water, 1 for the darkest tea.</summary>
         public float Darkness => Mathf.Clamp01(SteepTime / config.darkestAt);
 
+        /// <summary>The middle of this cup's steep window, in steep time: the colour to aim for.</summary>
+        public float WindowMid => (windowMin + windowMax) * 0.5f;
+
         /// <summary>True once a hoof has steadied an over-pour on this cup.</summary>
         public bool Steadied { get; private set; }
 
@@ -55,6 +58,9 @@ namespace Leaving.Minigames.TeaSteeping
             if (!Steadied)
                 steadyArmed = true;
         }
+
+        /// <summary>Takes the armed steadying hand away again, for a pour it was not meant for.</summary>
+        public void DisarmSteady() => steadyArmed = false;
 
         /// <summary>
         /// Pours for a stretch of time and keeps filling while held. Past the spill margin the tea spills, unless a

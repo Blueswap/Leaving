@@ -528,5 +528,119 @@ namespace Leaving.EditorTools
                 return InSaucer(x, y + 3f) && InSaucer(x - 3f, y) && InSaucer(x + 3f, y) && y > 14f ? new Color(0.96f, 0.93f, 0.86f) : Ink;
             return line ? Ink : Color.clear;
         });
+
+        // ---------------------------------------------------------------- the hands
+
+        static readonly Color HareFur = new Color(0.80f, 0.62f, 0.40f);
+        static readonly Color DuffelNavy = new Color(0.16f, 0.22f, 0.36f);
+        static readonly Color DeerFur = new Color(0.66f, 0.36f, 0.21f);
+        static readonly Color RustSweater = new Color(0.70f, 0.30f, 0.18f);
+        static readonly Color HoofDark = new Color(0.22f, 0.15f, 0.13f);
+
+        /// <summary>Distance to a capsule from a to b, tapering from radius ra to rb; negative inside.</summary>
+        static float CapsuleDistance(float x, float y, Vector2 a, Vector2 b, float ra, float rb)
+        {
+            Vector2 p = new Vector2(x, y) - a, ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p, ab) / ab.sqrMagnitude);
+            return (p - ab * t).magnitude - Mathf.Lerp(ra, rb, t);
+        }
+
+        static float EllipseDistance(float x, float y, Vector2 centre, float rx, float ry)
+        {
+            // An approximation that is exact on the axes: good enough for a one-pixel edge.
+            float k = Mathf.Sqrt(((x - centre.x) / rx) * ((x - centre.x) / rx) + ((y - centre.y) / ry) * ((y - centre.y) / ry));
+            return (k - 1f) * Mathf.Min(rx, ry);
+        }
+
+        /// <summary>
+        /// Flat-colour parts as one silhouette: the colour of the nearest part inside, a single darker line round the
+        /// outside of the whole shape, and nothing drawn between parts.
+        /// </summary>
+        static Color Silhouette(float distance, Color fill)
+        {
+            if (distance > 0.7f)
+                return Color.clear;
+            float coverage = Mathf.Clamp01(0.7f - distance);
+            Color colour = distance > -2.4f ? Color.Lerp(Ink, Shade(fill, 0.55f), 0.5f) : fill;
+            colour.a = coverage;
+            return colour;
+        }
+
+        /// <summary>The narrator's paw on a kettle's handle, the kettle's spout at the lower left (the pivot).</summary>
+        internal static Sprite PawKettle() => Paint($"{Folder}/PawKettle", 360, 260, 100f, (u, v) =>
+        {
+            float x = u * 360f, y = v * 260f;
+            Color enamel = new Color(0.22f, 0.40f, 0.36f), handle = new Color(0.14f, 0.12f, 0.12f);
+            var parts = new (float d, Color c)[]
+            {
+                (EllipseDistance(x, y, new Vector2(170f, 100f), 105f, 78f), enamel),
+                (EllipseDistance(x, y, new Vector2(170f, 172f), 62f, 14f), Shade(enamel, 1.12f)),
+                (EllipseDistance(x, y, new Vector2(170f, 190f), 14f, 14f), handle),
+                (CapsuleDistance(x, y, new Vector2(84f, 104f), new Vector2(30f, 40f), 18f, 11f), enamel),
+                // The handle's loop; the paw closes over it.
+                (Mathf.Max(Mathf.Abs(EllipseDistance(x, y, new Vector2(274f, 118f), 52f, 66f)) - 7f, 232f - x), handle),
+                (CapsuleDistance(x, y, new Vector2(352f, 262f), new Vector2(306f, 158f), 34f, 30f), DuffelNavy),
+                (EllipseDistance(x, y, new Vector2(292f, 128f), 36f, 30f), HareFur),
+                (EllipseDistance(x, y, new Vector2(262f, 110f), 14f, 13f), HareFur),
+                (EllipseDistance(x, y, new Vector2(280f, 100f), 14f, 13f), HareFur),
+                (EllipseDistance(x, y, new Vector2(298f, 98f), 14f, 13f), HareFur),
+            };
+            return Combine(parts);
+        });
+
+        /// <summary>The narrator's paw holding a tea strainer on a stick, hanging from the top (the pivot).</summary>
+        internal static Sprite Paw() => Paint($"{Folder}/Paw", 140, 300, 100f, (u, v) =>
+        {
+            float x = u * 140f, y = v * 300f;
+            Color steel = new Color(0.66f, 0.68f, 0.70f);
+            var parts = new (float d, Color c)[]
+            {
+                (CapsuleDistance(x, y, new Vector2(70f, 330f), new Vector2(70f, 232f), 30f, 28f), DuffelNavy),
+                (EllipseDistance(x, y, new Vector2(70f, 208f), 32f, 28f), HareFur),
+                (EllipseDistance(x, y, new Vector2(48f, 184f), 11f, 12f), HareFur),
+                (EllipseDistance(x, y, new Vector2(70f, 178f), 11f, 12f), HareFur),
+                (EllipseDistance(x, y, new Vector2(92f, 184f), 11f, 12f), HareFur),
+                (CapsuleDistance(x, y, new Vector2(70f, 196f), new Vector2(70f, 100f), 5f, 5f), steel),
+                (EllipseDistance(x, y, new Vector2(70f, 62f), 44f, 46f), steel),
+            };
+            Color colour = Combine(parts);
+            // The mesh of the strainer: dark holes in rows.
+            if (colour.a > 0.99f && EllipseDistance(x, y, new Vector2(70f, 62f), 44f, 46f) < -6f)
+            {
+                float gx = Mathf.Repeat(x, 11f) - 5.5f, gy = Mathf.Repeat(y, 11f) - 5.5f;
+                if (gx * gx + gy * gy < 5.5f)
+                    colour = Shade(steel, 0.45f);
+            }
+            return colour;
+        });
+
+        /// <summary>Someone's hoof reaching in from the right, in a rust sleeve, the hoof at the left (the pivot).</summary>
+        internal static Sprite Hoof() => Paint($"{Folder}/Hoof", 260, 120, 100f, (u, v) =>
+        {
+            float x = u * 260f, y = v * 120f;
+            var parts = new (float d, Color c)[]
+            {
+                (CapsuleDistance(x, y, new Vector2(300f, 66f), new Vector2(176f, 60f), 40f, 36f), RustSweater),
+                (CapsuleDistance(x, y, new Vector2(190f, 60f), new Vector2(100f, 50f), 26f, 21f), DeerFur),
+                (EllipseDistance(x, y, new Vector2(68f, 46f), 38f, 27f), HoofDark),
+            };
+            return Combine(parts);
+        });
+
+        /// <summary>Nearest part's flat colour inside the union of all of them, one outline round the whole.</summary>
+        static Color Combine((float d, Color c)[] parts)
+        {
+            float best = float.MaxValue;
+            Color colour = Color.clear;
+            foreach ((float d, Color c) in parts)
+            {
+                if (d < best)
+                {
+                    best = d;
+                    colour = c;
+                }
+            }
+            return Silhouette(best, colour);
+        }
     }
 }

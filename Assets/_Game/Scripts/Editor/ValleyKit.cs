@@ -285,13 +285,17 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- minigame pieces
 
-        /// <summary>Tea-steeping on the HUD canvas, with Chapter 4's or Chapter 5's numbers as the default.</summary>
+        /// <summary>
+        /// Tea-steeping on the HUD canvas, with Chapter 4's or Chapter 5's numbers as the default and as the named entry
+        /// Yarn steps use: <c>tea</c> in Chapter 4, <c>tea_alone</c> in Chapter 5.
+        /// </summary>
         internal static void AddTeaSteeping(ChapterRig rig, InputActionAsset input, bool alone)
         {
             (TeaSteepingConfig together, TeaSteepingConfig aloneConfig) = TeaSteepingSceneBuilder.EnsureTeaConfigs();
             TeaSteepingMinigame tea = TeaSteepingSceneBuilder.BuildTeaSteeping(rig.Canvas.transform, input);
             Set(rig.Controller, "minigame", tea);
             Set(rig.Controller, "config", alone ? aloneConfig : together);
+            AddNamed(rig.Controller, alone ? TeaSteepingSceneBuilder.AloneId : TeaSteepingSceneBuilder.TogetherId, tea, alone ? aloneConfig : together);
         }
 
         /// <summary>Chapter 4's river: faster, choppier, the same three throws with more in the water, and no demonstration.</summary>

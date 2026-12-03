@@ -3,7 +3,7 @@
 // Someone is not in this chapter. Every line is the narrator's own, or Wren's, in writing.
 //
 // Commands
-//   <<start_minigame>>   tea-steeping alone: two cups laid out, one needed
+//   <<minigame_step tea_alone 1>>   tea-steeping alone: two cups laid out, one made; sets $tea_verdict
 //   <<lights_on>>        switches on every light in Wren's house
 //   <<dialogue_complete>> set when the lights go on
 //   <<train_arrive>> <<train_leave>> <<depart>>   as in Chapter 4
@@ -210,18 +210,32 @@ title: Ch5_Kettle
 ===
 title: Ch5_Tea
 ---
-<<start_minigame>>
-<<set $ch5_tea_done = true>>
-<<if $minigame_won>>
+<<minigame_step tea_alone 1>>
+<<if $step_result == "great">>
+    <<end_minigame>>
+    <<set $ch5_tea_done = true>>
     <<act Me nod>>
     The colour of the leaves outside. Not a second after.
+    You sit at the table and drink your cup slowly.
+    <<pose Me sad>>
+    The other one goes cold across from you. You don't touch it. It isn't yours.
 <<else>>
     <<act Me shake>>
-    Too strong. You drink it anyway. She'd have poured it on the roses.
+    <<if $tea_verdict == "spilled">>
+        There's nobody to catch it. You mop the table with your sleeve and start again.
+    <<elseif $tea_verdict == "strong">>
+        Too strong. She'd have poured it on the roses. You pour it out and start again.
+    <<else>>
+        Too pale. You put the leaves back and try again.
+    <<endif>>
+    <<jump Ch5_Tea>>
 <<endif>>
-You sit at the table and drink your cup slowly.
-<<pose Me sad>>
-The other one goes cold across from you. You don't touch it. It isn't yours.
+===
+// Aside while the tea is made alone: the cup that nobody is there to steady.
+title: Ch5_Tea_L1_spilled
+tags: aside
+---
+Me: Nobody to say "whoa". Only the tablecloth.
 ===
 title: Ch5_SecondCup
 ---

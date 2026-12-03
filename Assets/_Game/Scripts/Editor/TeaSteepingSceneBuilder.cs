@@ -1,3 +1,4 @@
+using System.Linq;
 using Leaving.Core;
 using Leaving.Minigames;
 using Leaving.Minigames.TeaSteeping;
@@ -20,6 +21,7 @@ namespace Leaving.EditorTools
     public static class TeaSteepingSceneBuilder
     {
         const string TestScenePath = Root + "/Scenes/Tests/TeaSteeping_Test.unity";
+        internal const string TogetherId = "tea";
         internal const string AloneId = "tea_alone";
 
         [MenuItem("Leaving/Build/Tea Steeping Test Scene")]
@@ -44,6 +46,7 @@ namespace Leaving.EditorTools
             Set(controller, "minigame", minigame);
             Set(controller, "config", together);
             Set(controller, "chapter", chapter);
+            AddNamed(controller, TogetherId, minigame, together);
             AddNamed(controller, AloneId, minigame, alone);
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -110,6 +113,14 @@ namespace Leaving.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        static RectTransform AddHand(Transform parent, string name, Sprite sprite, Vector2 size, Vector2 pivot)
+        {
+            Image image = AddImage(parent, name, sprite, Color.white, Vector2.zero, size);
+            image.rectTransform.pivot = pivot;
+            image.gameObject.SetActive(false);
+            return image.rectTransform;
+        }
+
         /// <summary>
         /// The minigame and its HUD on a canvas: a dimmed backdrop, a table with two cups, a swatch of the colour to
         /// aim for, the good-cup counter, a hint and the verdict.
@@ -156,6 +167,7 @@ namespace Leaving.EditorTools
             var cups = new GameObject[slots];
             var teas = new Image[slots];
             var leaves = new GameObject[slots];
+            var spills = new Image[slots];
             for (int i = 0; i < slots; i++)
             {
                 var cup = new GameObject($"Cup{i + 1}", typeof(RectTransform));
@@ -172,6 +184,9 @@ namespace Leaving.EditorTools
                 AddImage(cup.transform, "SaucerContact", TeaArt.ContactShadow(), Color.white, new Vector2(-14f, -30f), new Vector2(228f, 30f));
                 AddImage(cup.transform, "Saucer", TeaArt.Saucer(), Color.white, new Vector2(-40f, -22f), new Vector2(280f, 60f));
                 AddImage(cup.transform, "FootContact", TeaArt.ContactShadow(), Color.white, new Vector2(24f, -6f), new Vector2(160f, 20f));
+                // Tea spilled over the saucer when a cup is over-poured; hidden until then.
+                Image spill = AddImage(cup.transform, "Spill", TeaArt.Shadow(), Color.white, new Vector2(-50f, -34f), new Vector2(330f, 74f));
+                spill.enabled = false;
                 Image tea = AddImage(cup.transform, "Tea", TeaArt.TeaFill(), Color.clear, Vector2.zero, new Vector2(200f, 240f));
                 tea.type = Image.Type.Filled;
                 tea.fillMethod = Image.FillMethod.Vertical;
@@ -192,7 +207,13 @@ namespace Leaving.EditorTools
                 cups[i] = cup;
                 teas[i] = tea;
                 leaves[i] = leafGroup;
+                spills[i] = spill;
             }
+
+            // The hands: the narrator's paws and, where someone is there, a hoof. Placed by TeaHands.
+            RectTransform kettlePaw = AddHand(root.transform, "PawKettle", TeaArt.PawKettle(), new Vector2(360f, 260f), new Vector2(0.07f, 0.12f));
+            RectTransform strainerPaw = AddHand(root.transform, "PawStrainer", TeaArt.Paw(), new Vector2(140f, 300f), new Vector2(0.5f, 1f));
+            RectTransform hoof = AddHand(root.transform, "Hoof", TeaArt.Hoof(), new Vector2(260f, 120f), new Vector2(0.26f, 0.38f));
 
             // The colour to aim for: Wren's note, pinned to the wall, with the little cup drawn and coloured in.
             RectTransform card = AddPanel(root.transform, "SwatchCard", centre, centre, new Vector2(60f, 250f), new Vector2(420f, 130f), PanelColor);
@@ -226,10 +247,17 @@ namespace Leaving.EditorTools
             SetArray(hud, "cups", cups);
             SetArray(hud, "teas", teas);
             SetArray(hud, "leaves", leaves);
+            SetArray(hud, "spills", spills);
             Set(hud, "swatch", swatch);
             Set(hud, "counter", counter);
             Set(hud, "hint", hint);
             Set(hud, "result", result);
+            var hands = canvas.gameObject.AddComponent<TeaHands>();
+            Set(hands, "minigame", minigame);
+            Set(hands, "kettlePaw", kettlePaw);
+            Set(hands, "strainerPaw", strainerPaw);
+            Set(hands, "hoof", hoof);
+            SetArray(hands, "cups", cups.Select(cup => (RectTransform)cup.transform).ToArray());
             return minigame;
         }
     }

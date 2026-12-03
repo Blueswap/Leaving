@@ -1,7 +1,7 @@
 // Chapter 4: the house with the lights. Tea-steeping; stone-skipping returns. The first departure.
 //
 // Commands
-//   <<start_minigame>>               tea-steeping, brewed together (two good cups in a row)
+//   <<minigame_step tea N>>          tea-steeping, brewed together: three cups, one step each; sets $tea_verdict
 //   <<minigame_step stones_fast N>>  stone-skipping on a fast river: three throws, no demonstration
 //   <<dialogue_complete>>            set by the goodbye at the station
 //   <<train_arrive>> <<train_leave>> the train at the platform
@@ -9,7 +9,7 @@
 //
 // How the chapter hangs together
 //   The lane (start)   Someone waits at Wren's gate; the house is dark for the first time
-//   The kitchen        Wren's note on the kettle; tea for two; the narrator says they are going away
+//   The kitchen        Wren's note on the kettle; three cups; the narrator says they are going away while cup two steeps
 //   The river          one last time, three stones, fast water
 //   The station        the goodbye, then the train
 //   The bedroom        keepsakes and memories; the map from last year joins them
@@ -21,6 +21,8 @@ title: Ch4_Variables
 // Never run. Holds the chapter's variable declarations.
 <<declare $ch4_tea_done = false>>
 <<declare $ch4_told = false>>
+<<declare $ch4_told_choice = false>>
+<<declare $ch4_tea_cup = 1>>
 <<declare $ch4_stones_done = false>>
 <<declare $ch4_goodbye = false>>
 <<declare $ch4_asked_him = false>>
@@ -113,7 +115,7 @@ title: Ch4_Someone_Kitchen
 <<if not $ch4_tea_done>>
     <<jump Ch4_Tea_Ask>>
 <<elseif not $ch4_told>>
-    <<jump Ch4_Telling>>
+    <<jump Ch4_Telling_After>>
 <<else>>
     <<act Someone shrug>>
     Someone: The cups can stay in the sink. She'd say leave them.
@@ -126,7 +128,7 @@ title: Ch4_Tea_Ask
     Someone: Kettle?
 <<else>>
     <<act Someone excited>>
-    Someone: Two cups. Two good ones, in a row, or she'd make us start again.
+    Someone: Three cups, the way she taught us. Each one right, or you pour it out and start that cup again.
     <<act Me surprised>>
     Me: You remember that?
     <<pose Someone look_down>>
@@ -141,42 +143,99 @@ title: Ch4_Tea_Ask
 ===
 title: Ch4_Tea
 ---
-<<start_minigame>>
-<<if $minigame_won>>
-    <<set $ch4_tea_done = true>>
+<<jump Ch4_Tea_Cup1>>
+===
+// Each cup is one step: the cup is played, then Someone says how it was. A cup that goes wrong is poured again; the cups
+// before it stay done. While cup two steeps the narrator tells him about the job (the aside Ch4_Tea_L2_steeping).
+title: Ch4_Tea_Cup1
+---
+<<if visited("Ch4_Tea_Cup1")>>
+    <<act Someone shrug>>
+<<else>>
+    <<act Someone point>>
+    Someone: Slowly. The kettle forgives a lot, but not a flood.
+<<endif>>
+<<set $ch4_tea_cup = 1>>
+<<minigame_step tea 1>>
+<<if $step_result == "great">>
     <<act Someone look_up>>
     Someone: There. The colour of the leaves outside.
-    <<act Someone nod>>
-    Someone: Not a second after.
-    <<jump Ch4_Telling>>
+    <<jump Ch4_Tea_Cup2>>
 <<else>>
-    <<act Someone shake>>
-    Someone: Too strong. She'd pour it on the roses.
-    -> Again.
-        <<jump Ch4_Tea>>
-    -> Let it cool a minute.
-        <<act Someone nod>>
-        Someone: Fine. I'll guard the kettle.
+    <<jump Ch4_Tea_Fail>>
 <<endif>>
 ===
-title: Ch4_Telling
+title: Ch4_Tea_Cup2
 ---
-<<pose Me look_down>>
-You hold the cup with both hands. It gives you something to look at.
-Me: I've got a job.
-<<act Someone nod>>
-Someone: That's good.
-<<pose Me sad>>
-Me: It's a long way away. Overseas.
-<<pose Someone look_down>>
-Someone: Ah.
-Me: It starts in January. It's for three years, and then probably for longer than that.
--> I won't be able to come back next autumn.
+<<if not visited("Ch4_Tea_Cup2")>>
     <<act Someone nod>>
-    Someone: No.
--> I don't know when I'll be back.
+    Someone: Another. Tell me something while it steeps. Anything.
+    <<pose Me look_down>>
+    You hold the cup with both hands. It gives you something to look at.
+<<endif>>
+<<set $ch4_tea_cup = 2>>
+<<minigame_step tea 2>>
+<<if not $ch4_told_choice>>
+    <<set $ch4_told_choice = true>>
+    -> I won't be able to come back next autumn.
+        <<act Someone nod>>
+        Someone: No.
+    -> I don't know when I'll be back.
+        <<act Someone nod>>
+        Someone: No. You wouldn't.
+<<endif>>
+<<if $step_result == "great">>
     <<act Someone nod>>
-    Someone: No. You wouldn't.
+    Someone: Not a second after.
+    <<jump Ch4_Tea_Cup3>>
+<<else>>
+    <<jump Ch4_Tea_Fail>>
+<<endif>>
+===
+title: Ch4_Tea_Cup3
+---
+<<if not visited("Ch4_Tea_Cup3")>>
+    <<pose Me none>>
+    <<act Someone point>>
+    Someone: Two together. Mine and yours. Left and right, if you can't be in two places.
+<<endif>>
+<<set $ch4_tea_cup = 3>>
+<<minigame_step tea 3>>
+<<if $step_result == "great">>
+    <<end_minigame>>
+    <<set $ch4_tea_done = true>>
+    <<act Someone laugh>>
+    Someone: Both. She'd have framed them.
+    <<jump Ch4_Telling_After>>
+<<else>>
+    <<jump Ch4_Tea_Fail>>
+<<endif>>
+===
+// A cup that went wrong, by how: it goes on to pour it again. $ch4_told_choice keeps the answer from being asked twice.
+title: Ch4_Tea_Fail
+---
+<<if $tea_verdict == "strong">>
+    <<act Someone shake>>
+    Someone: A good cup doesn't wait for you.
+<<elseif $tea_verdict == "spilled">>
+    <<act Someone shrug>>
+    Someone: Ah. That one's for the tablecloth.
+<<else>>
+    <<act Someone shrug>>
+    Someone: Too pale. It only met the leaves.
+<<endif>>
+-> Again.
+    <<if $ch4_tea_cup == 3>>
+        <<jump Ch4_Tea_Cup3>>
+    <<elseif $ch4_tea_cup == 2>>
+        <<jump Ch4_Tea_Cup2>>
+    <<else>>
+        <<jump Ch4_Tea_Cup1>>
+    <<endif>>
+===
+// The rest of the telling, after the cups: the first half of it is the aside while cup two steeps.
+title: Ch4_Telling_After
+---
 <<pose Someone none>>
 <<act Someone look_down>>
 Someone drinks his tea. It's the first time you've ever seen him drink anything.
@@ -194,6 +253,45 @@ Someone: Everyone knows. It was a famous coat.
 <<set $ch4_told = true>>
 <<act Someone reach>>
 Someone: The river first. Then I'll walk you to the train.
+===
+// Asides while the tea steeps, and when it goes wrong. The reveal is "must": every line is spoken, in order.
+title: Ch4_Tea_L2_steeping
+tags: aside must
+---
+<<if not visited("Ch4_Tea_L2_steeping")>>
+    Me: I've got a job.
+    Someone: That's good.
+    Me: It's a long way away. Overseas.
+    Someone: Ah.
+    Me: It starts in January. It's for three years, and then probably for longer than that.
+<<else>>
+    Someone: Slower this time.
+<<endif>>
+===
+title: Ch4_Tea_L1_pouring
+tags: aside
+---
+Someone: Easy. It's not a race.
+===
+title: Ch4_Tea_steadied
+tags: aside
+---
+Someone: Whoa. Got you.
+===
+title: Ch4_Tea_L1_spilled
+tags: aside
+---
+Someone: Mind the cloth!
+===
+title: Ch4_Tea_L2_spilled
+tags: aside
+---
+Someone: Oh, the cloth.
+===
+title: Ch4_Tea_L3_spilled
+tags: aside
+---
+Someone: Half for the table, then.
 ===
 title: Ch4_Note
 ---
