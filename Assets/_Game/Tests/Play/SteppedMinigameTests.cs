@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Text.RegularExpressions;
 using Leaving.Core;
 using Leaving.Dialogue;
 using Leaving.Minigames;
@@ -16,6 +17,9 @@ namespace Leaving.Tests
     {
         public bool TornDown { get; private set; }
         public int Steps { get; private set; }
+        /// <summary>When set, a step stays open until ReleaseStep.</summary>
+        public bool HoldSteps;
+        public void ReleaseStep() => CompleteStep(StepResult.Great, 3);
         public override bool Stepped => true;
         public void LoseNow() => Finish(false);
 
@@ -35,6 +39,8 @@ namespace Leaving.Tests
         protected override void OnStep(int index, string choice)
         {
             Steps++;
+            if (HoldSteps)
+                return;
             CompleteStep(choice == "good" ? StepResult.Great : StepResult.Fail, choice == "good" ? 3 : 0);
             if (Steps >= 3)
                 Finish(true);
@@ -52,6 +58,7 @@ namespace Leaving.Tests
         GameObject root;
         MinigameController controller;
         FakeSteppedMinigame game;
+        FakeMinigame plain;
         FakeConfig config;
 
         [UnitySetUp]
@@ -69,10 +76,16 @@ namespace Leaving.Tests
             SetField(controller, "chapter", chapter);
             var serialized = new UnityEditor.SerializedObject(controller);
             UnityEditor.SerializedProperty named = serialized.FindProperty("named");
-            named.arraySize = 1;
+            plain = new GameObject("Plain").AddComponent<FakeMinigame>();
+            plain.transform.SetParent(root.transform);
+            named.arraySize = 2;
             UnityEditor.SerializedProperty entry = named.GetArrayElementAtIndex(0);
             entry.FindPropertyRelative("id").stringValue = "game";
             entry.FindPropertyRelative("minigame").objectReferenceValue = game;
+            entry.FindPropertyRelative("config").objectReferenceValue = config;
+            entry = named.GetArrayElementAtIndex(1);
+            entry.FindPropertyRelative("id").stringValue = "plain";
+            entry.FindPropertyRelative("minigame").objectReferenceValue = plain;
             entry.FindPropertyRelative("config").objectReferenceValue = config;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(true);
@@ -227,14 +240,61 @@ namespace Leaving.Tests
         [UnityTest]
         public IEnumerator Bridge_MinigameStep_SceneUnloaded_ReturnsQuietly()
         {
+            game.HoldSteps = true;
             DialogueRunner runner = BuildRunner(StepNode, out DialogueBridge bridge);
             runner.StartDialogue("T").Forget();
-            yield return null;
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!game.StepRunning && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsTrue(game.StepRunning, "The step command never reached the minigame.");
+            Assert.IsTrue(runner.IsDialogueRunning, "The conversation must still be waiting on the step.");
+
             Object.Destroy(bridge.gameObject);
             Object.Destroy(root);
-            yield return null;
-            yield return null;
+            for (int i = 0; i < 5; i++)
+                yield return null;
             LogAssert.NoUnexpectedReceived();
+        }
+
+        const string RejectedNode = @"title: T
+---
+<<declare $step_result = """">>
+<<declare $step_score = 0>>
+<<declare $minigame_over = false>>
+<<declare $minigame_won = false>>
+<<minigame_step game 0 good>>
+<<minigame_step plain 0>>
+===";
+
+        [UnityTest]
+        public IEnumerator Bridge_RejectedStep_ReportsFail_NotThePreviousResult()
+        {
+            DialogueRunner runner = BuildRunner(RejectedNode, out DialogueBridge bridge);
+            LogAssert.Expect(LogType.Error, new Regex("rejected"));
+            runner.StartDialogue("T").Forget();
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (runner.IsDialogueRunning && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(runner.IsDialogueRunning, "The node did not finish.");
+
+            Assert.IsTrue(runner.VariableStorage.TryGetValue("$step_result", out string result));
+            Assert.AreEqual("fail", result);
+            Assert.IsTrue(runner.VariableStorage.TryGetValue("$step_score", out float score));
+            Assert.AreEqual(0f, score);
+            Object.Destroy(bridge.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator Begin_ClearsThePreviousStepResult()
+        {
+            controller.BeginStepped(null);
+            yield return null;
+            game.PlayStep(0, "good");
+            Assert.AreEqual(3, game.LastStepScore);
+            game.LoseNow();
+            controller.BeginStepped(null);
+            Assert.AreEqual(0, game.LastStepScore);
+            Assert.AreEqual(StepResult.Fail, game.LastStepResult);
         }
     }
 }

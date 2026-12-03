@@ -39,6 +39,8 @@ namespace Leaving.Minigames
 
             State = MinigameState.Active;
             StepRunning = false;
+            LastStepResult = StepResult.Fail;
+            LastStepScore = 0;
             Ready = !Stepped;
             OnBegin();
             OnBegan?.Invoke();
@@ -54,14 +56,17 @@ namespace Leaving.Minigames
             OnFinished?.Invoke(won);
         }
 
-        /// <summary>Runs one step. Ignored until the game is ready, while another step runs, or once it has ended.</summary>
-        public void PlayStep(int index, string choice)
+        /// <summary>Runs one step and returns whether it started. Ignored until the game is ready, while another step runs, or once it has ended.</summary>
+        public bool PlayStep(int index, string choice)
         {
             if (!Stepped || !Ready || State != MinigameState.Active || StepRunning)
-                return;
+                return false;
 
             StepRunning = true;
+            LastStepResult = StepResult.Fail;
+            LastStepScore = 0;
             OnStep(index, choice);
+            return true;
         }
 
         protected void CompleteStep(StepResult result, int score)

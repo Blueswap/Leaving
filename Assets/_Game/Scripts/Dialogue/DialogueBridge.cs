@@ -161,7 +161,9 @@ namespace Leaving.Dialogue
             }
 
             player.MovementEnabled = minigame.PlayerCanMove;
-            minigame.PlayStep(index, choice);
+            bool started = minigame.PlayStep(index, choice);
+            if (!started)
+                Debug.LogError($"minigame_step {id} {index}: the step was rejected (not a stepped minigame, already over, or a step is running).", this);
             while (minigame.StepRunning)
             {
                 await YarnTask.Yield();
@@ -174,8 +176,9 @@ namespace Leaving.Dialogue
             }
 
             VariableStorageBehaviour storage = runner.VariableStorage;
-            storage.SetValue(StepResultVariable, StepResults.StepResultName(minigame.LastStepResult));
-            storage.SetValue(StepScoreVariable, (float)minigame.LastStepScore);
+            // A rejected step is a failure, never the previous step's result.
+            storage.SetValue(StepResultVariable, started ? StepResults.StepResultName(minigame.LastStepResult) : "fail");
+            storage.SetValue(StepScoreVariable, started ? (float)minigame.LastStepScore : 0f);
             storage.SetValue(MinigameOverVariable, minigame.State != MinigameState.Active);
             storage.SetValue(MinigameWonVariable, minigame.State == MinigameState.Won);
             foreach ((string name, object value) in minigame.StepVariables())
