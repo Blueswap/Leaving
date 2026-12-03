@@ -51,6 +51,16 @@ tags: aside
 ---
 Someone: Hi from the default game.
 ===
+title: Fake_long
+tags: aside
+---
+Someone: This is a very long aside that would take a good while to read aloud, far longer than any test waits for it.
+===
+title: Fake_must
+tags: aside must
+---
+Someone: Mind the step.
+===
 title: Alt_hi
 tags: aside
 ---

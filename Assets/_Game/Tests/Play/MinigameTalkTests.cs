@@ -144,29 +144,51 @@ namespace Leaving.Tests
             Assert.IsFalse(channel.IsPlaying);
         }
 
+        // A long aside (well over the test's wait) and a queued must: only Clear() can end them in time.
+        void StartLongAsideWithQueuedMust()
+        {
+            game.SayEvent("long");
+            game.SayEvent("must");
+            Assert.IsTrue(channel.IsPlaying);
+            Assert.AreEqual(1, channel.QueuedCount);
+            Assert.Greater(AsidePresenter.SecondsFor("Someone: This is a very long aside that would take a good while to read aloud, far longer than any test waits for it."), 3f);
+        }
+
+        IEnumerator AssertSilencedAndStaysSilent()
+        {
+            yield return null;
+            yield return null;
+            Assert.IsFalse(channel.IsPlaying, "The aside should be gone within two frames.");
+            Assert.AreEqual(0, channel.QueuedCount);
+            // The queued must does not play afterwards.
+            float until = Time.realtimeSinceStartup + 2.5f;
+            while (Time.realtimeSinceStartup < until)
+                yield return null;
+            Assert.IsFalse(channel.IsPlaying);
+            CollectionAssert.AreEqual(new[] { "Fake_long" }, started, "The queued must must not speak after the clear.");
+        }
+
         [UnityTest]
         public IEnumerator Aside_ClearsWhenAMinigameFinishes()
         {
             controller.Begin(null);
-            game.SayEvent("hi");
-            Assert.IsTrue(channel.IsPlaying);
+            StartLongAsideWithQueuedMust();
             game.End(true);
-            float deadline = Time.realtimeSinceStartup + 3f;
-            while (channel.IsPlaying && Time.realtimeSinceStartup < deadline)
-                yield return null;
-            Assert.IsFalse(channel.IsPlaying, "Finishing the minigame should end the aside.");
+            yield return AssertSilencedAndStaysSilent();
         }
 
         [UnityTest]
         public IEnumerator EndMinigame_ClearsAsides()
         {
-            game.SayEvent("hi");
-            Assert.IsTrue(channel.IsPlaying);
+            StartLongAsideWithQueuedMust();
             mainRunner.StartDialogue("Test_End").Forget();
             float deadline = Time.realtimeSinceStartup + 3f;
-            while (channel.IsPlaying && Time.realtimeSinceStartup < deadline)
+            while (!mainRunner.IsDialogueRunning && Time.realtimeSinceStartup < deadline)
                 yield return null;
-            Assert.IsFalse(channel.IsPlaying, "<<end_minigame>> should clear the aside.");
+            while (mainRunner.IsDialogueRunning && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsFalse(mainRunner.IsDialogueRunning, "<<end_minigame>> never completed.");
+            yield return AssertSilencedAndStaysSilent();
         }
     }
 }
