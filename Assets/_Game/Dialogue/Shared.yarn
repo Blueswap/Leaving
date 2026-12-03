@@ -6,6 +6,7 @@
 // $step_result       set after <<minigame_step>>: "great", "ok" or "fail"
 // $step_score        set after <<minigame_step>>: the step's score
 // $minigame_over     set after <<minigame_step>>: the minigame is no longer running
+// $throw             which throw of the stone-skipping the conversation is on, 1 to 3 (Chapters 2 and 4)
 
 title: Shared_Variables
 ---
@@ -15,4 +16,5 @@ title: Shared_Variables
 <<declare $step_result = "">>
 <<declare $step_score = 0>>
 <<declare $minigame_over = false>>
+<<declare $throw = 1>>
 ===

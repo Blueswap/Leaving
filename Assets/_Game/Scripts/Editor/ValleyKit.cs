@@ -294,13 +294,16 @@ namespace Leaving.EditorTools
             Set(rig.Controller, "config", alone ? aloneConfig : together);
         }
 
-        /// <summary>Chapter 4's river: faster, choppier, three stones, more obstacles and no demonstration.</summary>
+        /// <summary>Chapter 4's river: faster, choppier, the same three throws with more in the water, and no demonstration.</summary>
         internal static StoneSkippingConfig EnsureStoneConfigCh4()
         {
             string path = $"{Root}/Data/Minigames/StoneSkipping_Ch4.asset";
             var config = AssetDatabase.LoadAssetAtPath<StoneSkippingConfig>(path);
             if (config != null)
+            {
+                SceneKit.MigrateStoneConfig(config, "Ch4_Stones", c => c.ApplyChapter4());
                 return config;
+            }
 
             config = StoneSkippingConfig.CreateChapter4();
             AssetDatabase.CreateAsset(config, path);

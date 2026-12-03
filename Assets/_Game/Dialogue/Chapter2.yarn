@@ -1,7 +1,8 @@
 // Chapter 2: the river. Placeholder lines, to be rewritten.
 //
 // Commands
-//   <<start_minigame>>     runs stone-skipping and sets $minigame_won
+//   <<minigame_step stones N>>  one throw of stone-skipping; sets $step_result, $step_score, $minigame_won
+//   <<end_minigame>>       puts the river away after the third throw
 //   <<dialogue_complete>>  flags the chapter's dialogue as finished
 //   <<sleep>>              ends the chapter; only the bed uses it, once the chapter is finished
 //
@@ -241,7 +242,81 @@ Someone: Low, and let it go late. Watch.
 
 title: Ch2_StoneSkipping_Play
 ---
-<<start_minigame>>
+// Three throws, one step each; $throw counts them (declared in Shared.yarn).
+<<set $throw = 1>>
+<<jump Ch2_Stones_Throw>>
+===
+
+title: Ch2_Stones_Throw
+---
+<<if $throw == 1>>
+    <<jump Ch2_Stones_Before1>>
+<<elseif $throw == 2>>
+    <<jump Ch2_Stones_Before2>>
+<<else>>
+    <<jump Ch2_Stones_Before3>>
+<<endif>>
+===
+
+title: Ch2_Stones_Before1
+---
+<<if $ch2_knows_how>>
+    <<act Someone laugh>>
+    Someone: Go on, then. There's a rock out there. Throw over it, not at it.
+<<else>>
+    <<act Someone point>>
+    Someone: There's a rock out there. Throw over it, not at it. Let me go first.
+<<endif>>
+<<jump Ch2_Stones_Step>>
+===
+
+title: Ch2_Stones_Before2
+---
+<<act Someone point>>
+Someone: Now the driftwood. It drifts. It has all day.
+<<act Me shrug>>
+Me: And I don't.
+<<act Someone laugh>>
+Someone: Wait for a gap.
+<<jump Ch2_Stones_Step>>
+===
+
+title: Ch2_Stones_Before3
+---
+<<act Someone look_down>>
+Someone: There's a branch under the surface, and rocks past it. It doesn't forgive a lazy throw.
+<<act Someone nod>>
+Someone: Low. Late.
+<<jump Ch2_Stones_Step>>
+===
+
+title: Ch2_Stones_Step
+---
+<<if $ch2_knows_how>>
+    <<minigame_step stones {$throw} known>>
+<<else>>
+    <<minigame_step stones {$throw}>>
+<<endif>>
+<<if $step_result == "great">>
+    <<act Someone excited>>
+    Someone: There. All the way across.
+<<elseif $step_result == "ok">>
+    <<act Someone nod>>
+    Someone: A few. A few is how it starts.
+<<else>>
+    <<act Someone shrug>>
+    Someone: The river kept that one. It does that.
+<<endif>>
+<<if $throw < 3>>
+    <<set $throw = $throw + 1>>
+    <<jump Ch2_Stones_Throw>>
+<<endif>>
+<<jump Ch2_Stones_Done>>
+===
+
+title: Ch2_Stones_Done
+---
+<<end_minigame>>
 <<if $minigame_won>>
     <<if $ch2_knows_how>>
         <<act Someone surprised>>
@@ -269,12 +344,25 @@ title: Ch2_StoneSkipping_Play
     Someone: The river kept those.
     -> Again.
         <<act Someone nod>>
-        Someone: Five more. Flat ones.
+        Someone: Three more. Flat ones.
         <<jump Ch2_StoneSkipping_Play>>
     -> In a minute.
         <<act Someone nod>>
         Someone: The stones aren't going anywhere.
 <<endif>>
+===
+
+// Asides: Someone, while the stone is in the air or has stopped. See AsideChannel.
+title: Ch2_Stones_flying
+tags: aside
+---
+Someone: Go on, go on.
+===
+
+title: Ch2_Stones_stopped
+tags: aside
+---
+Someone: Clack. That's the river saying no.
 ===
 
 // ------------------------------------------------------------------ things to look at

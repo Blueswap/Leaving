@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Leaving.Player;
 using Leaving.UI;
 using Unity.Cinemachine;
@@ -8,9 +9,18 @@ using UnityEngine.InputSystem;
 
 namespace Leaving.Minigames.StoneSkipping
 {
+    /// <summary>The scene objects for one throw's obstacles: their group, and the pieces of driftwood that move.</summary>
+    [Serializable]
+    public class LayoutVisuals
+    {
+        public GameObject root;
+        [Tooltip("Visuals for this setup's driftwood obstacles, in list order.")]
+        public Transform[] driftwood = Array.Empty<Transform>();
+    }
+
     /// <summary>
-    /// Five stones along the river. Up and down set the angle, holding interact builds power, releasing throws.
-    /// Win at the target total or with one long enough throw; lose when the stones run out.
+    /// Three throws along the river, each its own step from Yarn with its own obstacles. Up and down set the angle,
+    /// holding interact builds power, releasing throws. Win at the target total or with one long enough throw.
     /// </summary>
     public class StoneSkippingMinigame : MinigameBase<StoneSkippingConfig>
     {
@@ -19,6 +29,8 @@ namespace Leaving.Minigames.StoneSkipping
         const float DemoPower = 0.75f;
         const float DemoReleaseTime = 1f;
         const float AimLineLength = 1.2f;
+        /// <summary>The step choice that says Someone need not demonstrate first.</summary>
+        public const string KnownChoice = "known";
 
         [SerializeField] InputActionAsset actions;
         [SerializeField] PlayerMovement player;
@@ -31,8 +43,8 @@ namespace Leaving.Minigames.StoneSkipping
         [SerializeField] ScreenFader fader;
         [Tooltip("Optional.")]
         [SerializeField] CinemachineCamera throwCamera;
-        [Tooltip("Visuals for the config's driftwood obstacles, in list order.")]
-        [SerializeField] Transform[] driftwood = Array.Empty<Transform>();
+        [Tooltip("One per throw setup, in order. Only the current throw's group shows.")]
+        [SerializeField] LayoutVisuals[] layouts = Array.Empty<LayoutVisuals>();
         [Tooltip("Optional. Two points: from the hand along the current angle.")]
         [SerializeField] LineRenderer aimLine;
         [Tooltip("Optional. The side-on river the minigame plays on, hidden outside it. The player is taken there " +
@@ -41,18 +53,23 @@ namespace Leaving.Minigames.StoneSkipping
         [Tooltip("Seconds the last throw's result stays on the stage before the fade back.")]
         [SerializeField] float resultHold = 1.2f;
 
-        enum Phase { Idle, Setup, Aiming, Flying }
+        enum Phase { Idle, Setup, Waiting, Aiming, Flying }
 
         InputAction move;
         InputAction interact;
         ThrowAim aim;
         Phase phase = Phase.Idle;
         bool armed;
+        bool onStage;
         Vector3 returnPosition;
+        int[] scores = new int[StoneSkippingConfig.ThrowCount];
+        int shownSetup = -1;
 
         public override bool PlayerCanMove => false;
+        public override bool Stepped => true;
 
-        public int StonesLeft { get; private set; }
+        /// <summary>The throw being played, 1 to 3; 0 before the first.</summary>
+        public int ThrowNumber { get; private set; }
         public int TotalSkips { get; private set; }
         public int TargetTotal => Config != null ? Config.targetTotal : 0;
         public bool Aiming => phase == Phase.Aiming;
@@ -70,6 +87,7 @@ namespace Leaving.Minigames.StoneSkipping
         {
             if (stage != null)
                 stage.SetActive(false);
+            ShowSetup(-1);
             move = actions.FindAction("Player/Move", true);
             interact = actions.FindAction("Player/Interact", true);
         }
@@ -78,27 +96,43 @@ namespace Leaving.Minigames.StoneSkipping
 
         protected override void OnBegin()
         {
+            // A retry after a loss arrives here without Teardown having run, so nothing is assumed about the last game.
+            StopAllCoroutines();
             aim = new ThrowAim(Config);
-            StonesLeft = Config.stoneCount;
+            scores = new int[StoneSkippingConfig.ThrowCount];
             TotalSkips = 0;
+            ThrowNumber = 0;
             Clock = 0f;
+            armed = false;
+            ShowAimLine(false);
+            ShowSetup(-1);
             phase = Phase.Setup;
             StartCoroutine(Setup());
         }
 
         protected override void OnEnd(bool won)
         {
+            // The stage and camera stay for the talk after the last throw; Teardown puts them away.
             phase = Phase.Idle;
             ShowAimLine(false);
-            if (throwCamera != null)
-                throwCamera.Priority = IdleCameraPriority;
         }
 
         IEnumerator Setup()
         {
+            if (!onStage)
+                yield return EnterStage();
+            else if (throwCamera != null)
+                throwCamera.Priority = ThrowCameraPriority;
+            phase = Phase.Waiting;
+            Ready = true;
+        }
+
+        IEnumerator EnterStage()
+        {
             if (fader != null)
                 yield return fader.FadeOut();
             returnPosition = player.transform.position;
+            onStage = true;
             if (stage != null)
                 stage.SetActive(true);
             player.Teleport(throwSpot.position);
@@ -107,12 +141,32 @@ namespace Leaving.Minigames.StoneSkipping
                 throwCamera.Priority = ThrowCameraPriority;
             if (fader != null)
                 yield return fader.FadeIn();
+        }
 
-            if (Config.companionDemo && !DemoDone)
+        protected override void OnStep(int index, string choice)
+        {
+            if (index < 1 || index > StoneSkippingConfig.ThrowCount || index > Config.throws.Count)
             {
-                while (Clock < DemoReleaseTime)
+                Debug.LogError($"Stone-skipping has no step {index}; the throws are 1 to {StoneSkippingConfig.ThrowCount}.", this);
+                CompleteStep(StepResult.Fail, 0);
+                return;
+            }
+            StartCoroutine(RunStep(index, choice));
+        }
+
+        IEnumerator RunStep(int index, string choice)
+        {
+            ThrowNumber = index;
+            ShowSetup(index - 1);
+            IReadOnlyList<Obstacle> obstacles = Config.throws[index - 1].obstacles;
+
+            // Someone shows the first throw, unless the player said they already know how.
+            if (index == 1 && Config.companionDemo && !DemoDone && choice != KnownChoice)
+            {
+                float release = Clock + DemoReleaseTime;
+                while (Clock < release)
                     yield return null;
-                ThrowResult demo = StonePath.Resolve(DemoPower, Config.idealAngle, Config, Clock, demoSpot.position.x - throwSpot.position.x);
+                ThrowResult demo = StonePath.Resolve(DemoPower, Config.idealAngle, Config, obstacles, Clock, demoSpot.position.x - throwSpot.position.x);
                 yield return flight.Fly(demo, throwSpot.position.x);
                 DemoDone = true;
             }
@@ -122,9 +176,10 @@ namespace Leaving.Minigames.StoneSkipping
         void StartAiming()
         {
             aim.Reset();
-            // A press already held (from the line that started the minigame) must be let go first.
+            // A press already held (from the line that started the step) must be let go first.
             armed = false;
             phase = Phase.Aiming;
+            Talk("aiming");
         }
 
         void Update()
@@ -152,65 +207,83 @@ namespace Leaving.Minigames.StoneSkipping
             ShowAimLine(phase == Phase.Aiming);
         }
 
-        /// <summary>Throws the next stone with this power and angle. Ignored unless aiming.</summary>
+        /// <summary>Throws this step's stone with this power and angle. Ignored unless aiming.</summary>
         public void Throw(float power, float angle)
         {
             if (phase != Phase.Aiming || State != MinigameState.Active)
                 return;
 
             phase = Phase.Flying;
-            StonesLeft--;
             ShowAimLine(false);
-            ThrowResult result = StonePath.Resolve(power, angle, Config, Clock);
+            ThrowResult result = StonePath.Resolve(power, angle, Config, Config.throws[ThrowNumber - 1].obstacles, Clock);
+            Talk("flying");
             StartCoroutine(FlyThrow(result));
         }
 
         IEnumerator FlyThrow(ThrowResult result)
         {
             yield return flight.Fly(result, throwSpot.position.x);
-            TotalSkips += result.Score;
+            scores[ThrowNumber - 1] = result.Score;
+            TotalSkips = 0;
+            foreach (int score in scores)
+                TotalSkips += score;
+            phase = Phase.Waiting;
             OnThrown?.Invoke(result);
+            Talk(result.End == ThrowEnd.Sank ? "landed" : "stopped");
 
-            bool won = TotalSkips >= Config.targetTotal || result.Score >= Config.singleThrowWin;
-            if (!won && StonesLeft > 0)
-            {
-                StartAiming();
-                yield break;
-            }
-
-            if (stage != null)
-            {
-                yield return new WaitForSeconds(resultHold);
-                yield return LeaveStage();
-            }
-            Finish(won);
+            StepResult stepResult = result.Score >= Config.singleThrowWin ? StepResult.Great
+                : result.Score > 0 ? StepResult.Ok : StepResult.Fail;
+            CompleteStep(stepResult, result.Score);
+            if (ThrowNumber >= StoneSkippingConfig.ThrowCount)
+                Finish(Config.Judge(scores));
         }
 
         /// <summary>Behind the fade: hides the stage and puts the player back where they stood before.</summary>
-        IEnumerator LeaveStage()
+        public override IEnumerator Teardown()
         {
+            if (!onStage)
+                yield break;
+            onStage = false;
+            Ready = false;
+            phase = Phase.Idle;
+            ShowAimLine(false);
             if (fader != null)
                 yield return fader.FadeOut();
             if (throwCamera != null)
                 throwCamera.Priority = IdleCameraPriority;
-            stage.SetActive(false);
+            ShowSetup(-1);
+            if (stage != null)
+                stage.SetActive(false);
             player.Teleport(returnPosition);
             if (fader != null)
                 yield return fader.FadeIn();
         }
 
+        /// <summary>Shows only this setup's obstacles; -1 shows none.</summary>
+        void ShowSetup(int setup)
+        {
+            shownSetup = setup;
+            for (int i = 0; i < layouts.Length; i++)
+                if (layouts[i] != null && layouts[i].root != null)
+                    layouts[i].root.SetActive(i == setup);
+        }
+
         void MoveDriftwood()
         {
+            if (shownSetup < 0 || shownSetup >= layouts.Length || shownSetup >= Config.throws.Count || layouts[shownSetup] == null)
+                return;
+
+            Transform[] visuals = layouts[shownSetup].driftwood;
             int index = 0;
-            foreach (Obstacle obstacle in Config.obstacles)
+            foreach (Obstacle obstacle in Config.throws[shownSetup].obstacles)
             {
                 if (obstacle.kind != ObstacleKind.Driftwood)
                     continue;
-                if (index < driftwood.Length && driftwood[index] != null)
+                if (index < visuals.Length && visuals[index] != null)
                 {
-                    Vector3 position = driftwood[index].position;
+                    Vector3 position = visuals[index].position;
                     position.x = throwSpot.position.x + StonePath.DriftwoodX(obstacle, Clock, Config);
-                    driftwood[index].position = position;
+                    visuals[index].position = position;
                 }
                 index++;
             }

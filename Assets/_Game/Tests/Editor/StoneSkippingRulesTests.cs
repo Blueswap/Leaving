@@ -16,11 +16,10 @@ namespace Leaving.Tests
         [TearDown]
         public void Destroy() => Object.DestroyImmediate(config);
 
-        StoneSkippingConfig Clear()
-        {
-            config.obstacles = new List<Obstacle>();
-            return config;
-        }
+        static readonly List<Obstacle> Open = new List<Obstacle>();
+
+        static ThrowResult Throw(StoneSkippingConfig config, IReadOnlyList<Obstacle> obstacles, float power, float angle, float clock = 0f) =>
+            StonePath.Resolve(power, angle, config, obstacles, clock);
 
         // ---------------------------------------------------------------- SkipThrow
 
@@ -77,12 +76,29 @@ namespace Leaving.Tests
             Assert.IsFalse(aim.Charging);
         }
 
+        // ---------------------------------------------------------------- Judge
+
+        [Test]
+        public void Judge_SumReachesTarget_Wins()
+        {
+            Assert.AreEqual(7, config.targetTotal);
+            Assert.IsTrue(config.Judge(new[] { 3, 2, 2 }));
+            Assert.IsFalse(config.Judge(new[] { 2, 2, 2 }));
+        }
+
+        [Test]
+        public void Judge_OneGreatThrow_Wins()
+        {
+            Assert.IsTrue(config.Judge(new[] { 4, 0, 0 }));
+            Assert.IsFalse(config.Judge(new[] { 3, 0, 0 }));
+        }
+
         // ---------------------------------------------------------------- StonePath, open water
 
         [Test]
         public void OpenWater_ScoresTheSkips_WithShrinkingArcs()
         {
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, Clear(), 0f);
+            ThrowResult result = Throw(config, Open, 0.7f, 15f);
             Assert.AreEqual(5, result.Score);
             Assert.AreEqual(ThrowEnd.Sank, result.End);
             Assert.AreEqual(5, result.Arcs.Count);
@@ -102,8 +118,8 @@ namespace Leaving.Tests
         [Test]
         public void SteeperAngle_GivesHigherArcs_OfTheSameLength()
         {
-            StoneArc flat = StonePath.Resolve(1f, 15f, Clear(), 0f).Arcs[0];
-            StoneArc steep = StonePath.Resolve(1f, 20f, Clear(), 0f).Arcs[0];
+            StoneArc flat = Throw(config, Open, 1f, 15f).Arcs[0];
+            StoneArc steep = Throw(config, Open, 1f, 20f).Arcs[0];
             Assert.AreEqual(flat.EndX - flat.StartX, steep.EndX - steep.StartX, 1e-4f);
             Assert.Greater(steep.Peak, flat.Peak);
             Assert.AreEqual(3.5f * Mathf.Tan(15f * Mathf.Deg2Rad) / 4f, flat.Peak, 1e-4f);
@@ -112,7 +128,7 @@ namespace Leaving.Tests
         [Test]
         public void ZeroPower_ScoresZero_WithNoArcs()
         {
-            ThrowResult result = StonePath.Resolve(0f, 15f, Clear(), 0f);
+            ThrowResult result = Throw(config, Open, 0f, 15f);
             Assert.AreEqual(0, result.Score);
             Assert.AreEqual(ThrowEnd.Sank, result.End);
             Assert.AreEqual(0, result.Arcs.Count);
@@ -121,10 +137,19 @@ namespace Leaving.Tests
         // ---------------------------------------------------------------- obstacles
 
         [Test]
+        public void Resolve_UsesGivenObstacles_NotConfig()
+        {
+            // A rock at 5.22 stops the second touch of this throw; the same throw through an empty list is clear.
+            var rock = new List<Obstacle> { Obstacle.Rock(5.22f, 0.4f) };
+            config.throws[0] = new ThrowSetup(Obstacle.Rock(100f, 0.4f));
+            Assert.AreEqual(ThrowEnd.Rock, Throw(config, rock, 0.7f, 15f).End);
+            Assert.AreEqual(ThrowEnd.Sank, Throw(config, Open, 0.7f, 15f).End);
+        }
+
+        [Test]
         public void Rock_StopsATouchOnIt_WithTheSkipsBefore()
         {
-            Clear().obstacles.Add(Obstacle.Rock(5.22f, 0.4f));
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
+            ThrowResult result = Throw(config, new[] { Obstacle.Rock(5.22f, 0.4f) }, 0.7f, 15f);
             Assert.AreEqual(ThrowEnd.Rock, result.End);
             Assert.AreEqual(1, result.Score, "Touch 2 lands on the rock; one skip before it counts.");
             Assert.AreEqual(5.22f, result.StopX, 1e-3f);
@@ -133,8 +158,7 @@ namespace Leaving.Tests
         [Test]
         public void Rock_BetweenTouches_IsFlownOver()
         {
-            Clear().obstacles.Add(Obstacle.Rock(4f, 0.4f));
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
+            ThrowResult result = Throw(config, new[] { Obstacle.Rock(4f, 0.4f) }, 0.7f, 15f);
             Assert.AreEqual(ThrowEnd.Sank, result.End);
             Assert.AreEqual(5, result.Score);
         }
@@ -142,13 +166,13 @@ namespace Leaving.Tests
         [Test]
         public void Driftwood_DependsOnTheReleaseTime_AndWraps()
         {
-            Clear().obstacles.Add(Obstacle.Driftwood(12f, 1.4f));
-            Obstacle wood = config.obstacles[0];
+            Obstacle wood = Obstacle.Driftwood(12f, 1.4f);
+            var woods = new[] { wood };
             Assert.AreEqual(12f, StonePath.DriftwoodX(wood, 0f, config), 1e-4f);
             Assert.AreEqual(1f, StonePath.DriftwoodX(wood, 25f / 3f, config), 1e-3f, "12 + 5 = 17 wraps to 1.");
 
-            Assert.AreEqual(ThrowEnd.Sank, StonePath.Resolve(0.9f, 15f, config, 2f).End);
-            ThrowResult caught = StonePath.Resolve(0.9f, 15f, config, 11.5f);
+            Assert.AreEqual(ThrowEnd.Sank, Throw(config, woods, 0.9f, 15f, 2f).End);
+            ThrowResult caught = Throw(config, woods, 0.9f, 15f, 11.5f);
             Assert.AreEqual(ThrowEnd.Driftwood, caught.End);
             Assert.AreEqual(0, caught.Score);
         }
@@ -156,23 +180,21 @@ namespace Leaving.Tests
         [Test]
         public void Branch_KnocksALowArc_AndLetsAHighOnePass()
         {
-            Clear().obstacles.Add(Obstacle.Branch(7.4f, 0.18f, 0.09f));
-            ThrowResult low = StonePath.Resolve(0.7f, 15f, config, 0f);
+            var branch = new[] { Obstacle.Branch(7.4f, 0.18f, 0.09f) };
+            ThrowResult low = Throw(config, branch, 0.7f, 15f);
             Assert.AreEqual(ThrowEnd.Branch, low.End);
             Assert.AreEqual(3, low.Score, "Knocked during arc 3, after three touches.");
             Assert.AreEqual(7.4f, low.StopX, 1e-4f);
             Assert.Greater(low.LastArcFraction, 0f);
             Assert.Less(low.LastArcFraction, 1f);
 
-            ThrowResult high = StonePath.Resolve(0.9f, 15f, config, 0f);
-            Assert.AreEqual(ThrowEnd.Sank, high.End);
+            Assert.AreEqual(ThrowEnd.Sank, Throw(config, branch, 0.9f, 15f).End);
         }
 
         [Test]
         public void Branch_StopsATouchOnItsFootprint()
         {
-            Clear().obstacles.Add(Obstacle.Branch(5.22f, 0.18f, 0f));
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
+            ThrowResult result = Throw(config, new[] { Obstacle.Branch(5.22f, 0.18f, 0f) }, 0.7f, 15f);
             Assert.AreEqual(ThrowEnd.Branch, result.End);
             Assert.AreEqual(1, result.Score);
         }
@@ -181,64 +203,98 @@ namespace Leaving.Tests
         public void FirstObstacleAlongThePath_Wins()
         {
             // Listed out of order: the rock (touch 3) comes after the branch (during arc 1).
-            Clear().obstacles.Add(Obstacle.Rock(7.08f, 0.4f));
-            config.obstacles.Add(Obstacle.Branch(4f, 0.1f, 0.5f));
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
+            var both = new[] { Obstacle.Rock(7.08f, 0.4f), Obstacle.Branch(4f, 0.1f, 0.5f) };
+            ThrowResult result = Throw(config, both, 0.7f, 15f);
             Assert.AreEqual(ThrowEnd.Branch, result.End);
             Assert.AreEqual(1, result.Score);
         }
 
-        // ---------------------------------------------------------------- Chapter 2 layout
+        // ---------------------------------------------------------------- the three layouts
 
         [Test]
-        public void Chapter2_MediumFlatThrow_ClearsTheRock_ButNotTheBranch()
+        public void Chapter2_HasThreeSetups_AndChapter4HasOneMoreObstacleEach()
         {
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
-            Assert.AreEqual(ThrowEnd.Branch, result.End);
-            Assert.AreEqual(3, result.Score);
-        }
-
-        [Test]
-        public void Chapter2_MediumSteepThrow_ClearsTheBranch()
-        {
-            ThrowResult result = StonePath.Resolve(0.7f, 30f, config, 0f);
-            Assert.AreNotEqual(ThrowEnd.Branch, result.End);
-            Assert.AreEqual(2, result.Score);
-        }
-
-        [Test]
-        public void Chapter2_FullPower_ClearsTheRock()
-        {
-            // Holding until the bar is full is the natural throw; with the driftwood away it must not be punished.
-            config.obstacles.RemoveAll(obstacle => obstacle.kind == ObstacleKind.Driftwood);
-            foreach (float angle in new[] { 10f, 15f, 20f })
+            var ch4 = StoneSkippingConfig.CreateChapter4();
+            try
             {
-                ThrowResult result = StonePath.Resolve(1f, angle, config, 0f);
-                Assert.AreEqual(ThrowEnd.Sank, result.End, $"Full power at {angle} degrees.");
-                Assert.GreaterOrEqual(result.Score, 4, $"Full power at {angle} degrees.");
+                Assert.AreEqual(3, config.throws.Count);
+                Assert.AreEqual(3, ch4.throws.Count);
+                for (int i = 0; i < 3; i++)
+                    Assert.AreEqual(config.throws[i].obstacles.Count + 1, ch4.throws[i].obstacles.Count, $"Setup {i + 1}.");
+                Assert.AreEqual(1, config.throws[0].obstacles.Count);
+                Assert.AreEqual(2, config.throws[1].obstacles.Count);
+                Assert.AreEqual(3, config.throws[2].obstacles.Count);
+                Assert.AreEqual(6, ch4.targetTotal);
+                Assert.IsFalse(ch4.companionDemo);
+                Assert.AreEqual("Ch2_Stones", config.talkPrefix);
+                Assert.AreEqual("Ch4_Stones", ch4.talkPrefix);
+            }
+            finally
+            {
+                Object.DestroyImmediate(ch4);
             }
         }
 
         [Test]
-        public void Chapter2_WeakThrow_ClacksOnTheRock()
+        public void Chapter2_Setup1_MediumFlatThrowClearsTheRock_AWeakOneClacksOnIt()
         {
-            ThrowResult result = StonePath.Resolve(0.35f, 15f, config, 0f);
-            Assert.AreEqual(ThrowEnd.Rock, result.End);
-            Assert.AreEqual(1, result.Score);
+            List<Obstacle> rock = config.throws[0].obstacles;
+            Assert.AreEqual(ThrowEnd.Sank, Throw(config, rock, 0.7f, 15f).End);
+            ThrowResult weak = Throw(config, rock, 0.35f, 15f);
+            Assert.AreEqual(ThrowEnd.Rock, weak.End);
+            Assert.AreEqual(1, weak.Score);
         }
 
         [Test]
-        public void Chapter2_BestThrow_IsWonOrCaughtByTheDriftwood()
+        public void Chapter2_Setup2_TheDriftwoodDecidesIt_ByWhenYouLetGo()
         {
-            Assert.AreEqual(6, StonePath.Resolve(0.9f, 15f, config, 2f).Score);
-            Assert.AreEqual(ThrowEnd.Driftwood, StonePath.Resolve(0.9f, 15f, config, 11.5f).End);
+            List<Obstacle> drift = config.throws[1].obstacles;
+            bool sawClear = false, sawCaught = false;
+            for (float clock = 0f; clock < 40f; clock += 0.25f)
+            {
+                ThrowEnd end = Throw(config, drift, 0.9f, 15f, clock).End;
+                sawClear |= end == ThrowEnd.Sank;
+                sawCaught |= end == ThrowEnd.Driftwood;
+            }
+            Assert.IsTrue(sawClear, "There is a gap to throw through.");
+            Assert.IsTrue(sawCaught, "Bad timing is caught by the driftwood.");
         }
 
         [Test]
-        public void Chapter2_Demo_ClearsEverything()
+        public void Chapter2_Setup3_AFlatMediumThrowIsKnockedByTheBranch()
         {
-            // Someone stands 1.4 to the right of the player's throw spot.
-            ThrowResult demo = StonePath.Resolve(0.75f, 15f, config, 1f, 1.4f);
+            ThrowResult result = Throw(config, config.throws[2].obstacles, 0.7f, 15f);
+            Assert.AreEqual(ThrowEnd.Branch, result.End);
+        }
+
+        [Test]
+        public void EverySetup_CanBeWon_ByAGreatThrow_InChapters2And4()
+        {
+            var ch4 = StoneSkippingConfig.CreateChapter4();
+            try
+            {
+                foreach (StoneSkippingConfig each in new[] { config, ch4 })
+                    for (int setup = 0; setup < 3; setup++)
+                    {
+                        int best = 0;
+                        for (float clock = 0f; clock < 40f; clock += 0.25f)
+                            for (float power = 0.3f; power <= 1f; power += 0.05f)
+                                for (float angle = 5f; angle <= 45f; angle += 1f)
+                                    best = Mathf.Max(best, Throw(each, each.throws[setup].obstacles, power, angle, clock).Score);
+                        Assert.GreaterOrEqual(best, each.singleThrowWin, $"{each.talkPrefix} setup {setup + 1} has no winning throw.");
+                    }
+            }
+            finally
+            {
+                Object.DestroyImmediate(ch4);
+            }
+        }
+
+        [Test]
+        public void Chapter2_Demo_ClearsTheFirstSetup()
+        {
+            // Someone stands just behind the player's throw spot.
+            ThrowResult demo = StonePath.Resolve(0.75f, 15f, config, config.throws[0].obstacles, 1f, -1f);
             Assert.AreEqual(ThrowEnd.Sank, demo.End);
             Assert.AreEqual(5, demo.Score);
         }

@@ -292,11 +292,35 @@ namespace Leaving.EditorTools
             string path = $"{Root}/Data/Minigames/StoneSkipping_Ch2.asset";
             var config = AssetDatabase.LoadAssetAtPath<StoneSkippingConfig>(path);
             if (config != null)
+            {
+                MigrateStoneConfig(config, "Ch2_Stones", c => c.ApplyChapter2());
                 return config;
+            }
 
             config = StoneSkippingConfig.CreateChapter2();
             AssetDatabase.CreateAsset(config, path);
             return config;
+        }
+
+        /// <summary>
+        /// Brings a config made before the three-throw rules up to date in place, keeping its asset and GUID: it gets the
+        /// three layouts and scoring when it has none, and the talk prefix when that is empty.
+        /// </summary>
+        internal static void MigrateStoneConfig(StoneSkippingConfig config, string talkPrefix, Action<StoneSkippingConfig> apply)
+        {
+            bool changed = false;
+            if (config.throws == null || config.throws.Count != StoneSkippingConfig.ThrowCount)
+            {
+                apply(config);
+                changed = true;
+            }
+            if (string.IsNullOrEmpty(config.talkPrefix))
+            {
+                config.talkPrefix = talkPrefix;
+                changed = true;
+            }
+            if (changed)
+                EditorUtility.SetDirty(config);
         }
 
         /// <summary>
@@ -491,66 +515,76 @@ namespace Leaving.EditorTools
             Material rock = EnsureMaterial("RiverRock", new Color(0.42f, 0.41f, 0.40f));
             Material wood = EnsureMaterial("Driftwood", new Color(0.50f, 0.40f, 0.30f));
             Material branch = EnsureMaterial("SunkBranch", new Color(0.22f, 0.17f, 0.13f));
-            var driftwood = new System.Collections.Generic.List<Transform>();
-            for (int i = 0; i < config.obstacles.Count; i++)
+            var layouts = new LayoutVisuals[config.throws.Count];
+            for (int setup = 0; setup < config.throws.Count; setup++)
             {
-                Obstacle obstacle = config.obstacles[i];
-                switch (obstacle.kind)
+                // One group per throw: the minigame shows the current throw's and hides the others.
+                var group = new GameObject($"Setup{setup + 1}");
+                group.transform.SetParent(obstacles.transform, false);
+                var driftwood = new System.Collections.Generic.List<Transform>();
+                for (int i = 0; i < config.throws[setup].obstacles.Count; i++)
                 {
-                    case ObstacleKind.Rock:
-                        // A boulder whose top breaks the surface, as wide there as the obstacle, resting on a heap of
-                        // smaller stones on the bed, with a pale line of broken water where it meets the surface.
-                        // One child of Obstacles per obstacle, holding all its pieces.
-                        Transform rockGroup = new GameObject("Rock").transform;
-                        rockGroup.SetParent(obstacles.transform, false);
-                        GameObject boulder = AddPrimitive(rockGroup, "Boulder", PrimitiveType.Sphere,
-                            new Vector3(throwX + obstacle.x, waterY - 0.25f, flightZ), new Vector3(obstacle.width * 1.4f, 1.1f, 0.8f), rock);
-                        boulder.transform.rotation = Quaternion.Euler(0f, 0f, -8f);
-                        AddPrimitive(boulder.transform, "Base", PrimitiveType.Sphere, new Vector3(0.15f, -1.15f, 0.1f), new Vector3(2.4f, 1.3f, 1.3f), rock)
-                            .transform.localRotation = Quaternion.Euler(0f, 0f, 14f);
-                        AddPrimitive(boulder.transform, "Stone", PrimitiveType.Sphere, new Vector3(-0.9f, -1.6f, -0.2f), new Vector3(0.9f, 0.6f, 0.7f), rock);
-                        AddPrimitive(boulder.transform, "Stone", PrimitiveType.Sphere, new Vector3(1.05f, -1.7f, -0.25f), new Vector3(0.7f, 0.45f, 0.6f),
-                            EnsureMaterial("Pebble", new Color(0.52f, 0.46f, 0.40f)));
-                        AddPrimitive(boulder.transform, "Moss", PrimitiveType.Sphere, new Vector3(-0.08f, 0.42f, -0.12f), new Vector3(0.8f, 0.22f, 0.8f),
-                            EnsureMaterial("Moss", new Color(0.36f, 0.42f, 0.22f)));
-                        AddPrimitive(rockGroup, "BrokenWater", PrimitiveType.Cube, new Vector3(throwX + obstacle.x, waterY + 0.01f, flightZ - 0.42f),
-                            new Vector3(obstacle.width * 1.4f + 0.35f, 0.035f, 0.02f), EnsureUnlitMaterial("Foam", new Color(1f, 0.95f, 0.86f)));
-                        MovePivot(rockGroup, boulder.transform.position);
-                        break;
-                    case ObstacleKind.Driftwood:
-                        GameObject log = AddPrimitive(obstacles.transform, "Driftwood", PrimitiveType.Capsule,
-                            new Vector3(throwX + obstacle.startX, waterY + 0.05f, flightZ), new Vector3(0.24f, obstacle.width * 0.5f, 0.24f), wood);
-                        log.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
-                        log.isStatic = false;
-                        // A broken-off stub and a knot, so it reads as a branch and not a pill.
-                        AddPrimitive(log.transform, "Stub", PrimitiveType.Cylinder, new Vector3(0.35f, 0.3f, 0f), new Vector3(0.35f, 0.18f, 0.35f), wood)
-                            .transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
-                        AddPrimitive(log.transform, "Knot", PrimitiveType.Sphere, new Vector3(-0.3f, -0.25f, -0.4f), new Vector3(0.5f, 0.08f, 0.3f), branch);
-                        driftwood.Add(log.transform);
-                        break;
-                    default:
-                        // A sunken branch leaning up from the bed; its tip is the obstacle's top, just under the surface.
-                        const float length = 2.4f, lean = 35f;
-                        Vector3 tip = new Vector3(throwX + obstacle.x, waterY + obstacle.top - obstacle.width * 0.5f, flightZ);
-                        Vector3 up = Quaternion.Euler(0f, 0f, lean) * Vector3.up;
-                        Transform branchGroup = new GameObject("Branch").transform;
-                        branchGroup.SetParent(obstacles.transform, false);
-                        GameObject limb = AddPrimitive(branchGroup, "Limb", PrimitiveType.Cylinder,
-                            tip - up * length * 0.5f, new Vector3(obstacle.width, length * 0.5f, obstacle.width), branch);
-                        limb.transform.rotation = Quaternion.Euler(0f, 0f, lean);
-                        // Twigs forking off it, and weed caught on them.
-                        Vector3 twigBase = tip - up * length * 0.55f;
-                        AddPrimitive(branchGroup, "Twig", PrimitiveType.Cylinder, twigBase + Quaternion.Euler(0f, 0f, -20f) * Vector3.up * 0.35f,
-                            new Vector3(obstacle.width * 0.5f, 0.38f, obstacle.width * 0.5f), branch).transform.rotation = Quaternion.Euler(0f, 0f, -20f);
-                        Vector3 twigBase2 = tip - up * length * 0.25f;
-                        AddPrimitive(branchGroup, "Twig", PrimitiveType.Cylinder, twigBase2 + Quaternion.Euler(0f, 0f, 70f) * Vector3.up * 0.25f,
-                            new Vector3(obstacle.width * 0.45f, 0.26f, obstacle.width * 0.45f), branch).transform.rotation = Quaternion.Euler(0f, 0f, 70f);
-                        AddPrimitive(branchGroup, "Weed", PrimitiveType.Cube, twigBase + new Vector3(0.1f, -0.15f, -0.05f),
-                            new Vector3(0.05f, 0.5f, 0.03f), EnsureMaterial("Waterweed", new Color(0.26f, 0.38f, 0.20f)))
-                            .transform.rotation = Quaternion.Euler(0f, 0f, -10f);
-                        MovePivot(branchGroup, tip);
-                        break;
+                    Obstacle obstacle = config.throws[setup].obstacles[i];
+                    switch (obstacle.kind)
+                    {
+                        case ObstacleKind.Rock:
+                            // A boulder whose top breaks the surface, as wide there as the obstacle, resting on a heap of
+                            // smaller stones on the bed, with a pale line of broken water where it meets the surface.
+                            // One child of Obstacles per obstacle, holding all its pieces.
+                            Transform rockGroup = new GameObject("Rock").transform;
+                            rockGroup.SetParent(group.transform, false);
+                            GameObject boulder = AddPrimitive(rockGroup, "Boulder", PrimitiveType.Sphere,
+                                new Vector3(throwX + obstacle.x, waterY - 0.25f, flightZ), new Vector3(obstacle.width * 1.4f, 1.1f, 0.8f), rock);
+                            boulder.transform.rotation = Quaternion.Euler(0f, 0f, -8f);
+                            AddPrimitive(boulder.transform, "Base", PrimitiveType.Sphere, new Vector3(0.15f, -1.15f, 0.1f), new Vector3(2.4f, 1.3f, 1.3f), rock)
+                                .transform.localRotation = Quaternion.Euler(0f, 0f, 14f);
+                            AddPrimitive(boulder.transform, "Stone", PrimitiveType.Sphere, new Vector3(-0.9f, -1.6f, -0.2f), new Vector3(0.9f, 0.6f, 0.7f), rock);
+                            AddPrimitive(boulder.transform, "Stone", PrimitiveType.Sphere, new Vector3(1.05f, -1.7f, -0.25f), new Vector3(0.7f, 0.45f, 0.6f),
+                                EnsureMaterial("Pebble", new Color(0.52f, 0.46f, 0.40f)));
+                            AddPrimitive(boulder.transform, "Moss", PrimitiveType.Sphere, new Vector3(-0.08f, 0.42f, -0.12f), new Vector3(0.8f, 0.22f, 0.8f),
+                                EnsureMaterial("Moss", new Color(0.36f, 0.42f, 0.22f)));
+                            AddPrimitive(rockGroup, "BrokenWater", PrimitiveType.Cube, new Vector3(throwX + obstacle.x, waterY + 0.01f, flightZ - 0.42f),
+                                new Vector3(obstacle.width * 1.4f + 0.35f, 0.035f, 0.02f), EnsureUnlitMaterial("Foam", new Color(1f, 0.95f, 0.86f)));
+                            MovePivot(rockGroup, boulder.transform.position);
+                            break;
+                        case ObstacleKind.Driftwood:
+                            GameObject log = AddPrimitive(group.transform, "Driftwood", PrimitiveType.Capsule,
+                                new Vector3(throwX + obstacle.startX, waterY + 0.05f, flightZ), new Vector3(0.24f, obstacle.width * 0.5f, 0.24f), wood);
+                            log.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                            log.isStatic = false;
+                            // A broken-off stub and a knot, so it reads as a branch and not a pill.
+                            AddPrimitive(log.transform, "Stub", PrimitiveType.Cylinder, new Vector3(0.35f, 0.3f, 0f), new Vector3(0.35f, 0.18f, 0.35f), wood)
+                                .transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
+                            AddPrimitive(log.transform, "Knot", PrimitiveType.Sphere, new Vector3(-0.3f, -0.25f, -0.4f), new Vector3(0.5f, 0.08f, 0.3f), branch);
+                            driftwood.Add(log.transform);
+                            break;
+                        default:
+                            // A sunken branch leaning up from the bed; its tip is the obstacle's top, just under the surface.
+                            const float length = 2.4f, lean = 35f;
+                            Vector3 tip = new Vector3(throwX + obstacle.x, waterY + obstacle.top - obstacle.width * 0.5f, flightZ);
+                            Vector3 up = Quaternion.Euler(0f, 0f, lean) * Vector3.up;
+                            Transform branchGroup = new GameObject("Branch").transform;
+                            branchGroup.SetParent(group.transform, false);
+                            GameObject limb = AddPrimitive(branchGroup, "Limb", PrimitiveType.Cylinder,
+                                tip - up * length * 0.5f, new Vector3(obstacle.width, length * 0.5f, obstacle.width), branch);
+                            limb.transform.rotation = Quaternion.Euler(0f, 0f, lean);
+                            // Twigs forking off it, and weed caught on them.
+                            Vector3 twigBase = tip - up * length * 0.55f;
+                            AddPrimitive(branchGroup, "Twig", PrimitiveType.Cylinder, twigBase + Quaternion.Euler(0f, 0f, -20f) * Vector3.up * 0.35f,
+                                new Vector3(obstacle.width * 0.5f, 0.38f, obstacle.width * 0.5f), branch).transform.rotation = Quaternion.Euler(0f, 0f, -20f);
+                            Vector3 twigBase2 = tip - up * length * 0.25f;
+                            AddPrimitive(branchGroup, "Twig", PrimitiveType.Cylinder, twigBase2 + Quaternion.Euler(0f, 0f, 70f) * Vector3.up * 0.25f,
+                                new Vector3(obstacle.width * 0.45f, 0.26f, obstacle.width * 0.45f), branch).transform.rotation = Quaternion.Euler(0f, 0f, 70f);
+                            AddPrimitive(branchGroup, "Weed", PrimitiveType.Cube, twigBase + new Vector3(0.1f, -0.15f, -0.05f),
+                                new Vector3(0.05f, 0.5f, 0.03f), EnsureMaterial("Waterweed", new Color(0.26f, 0.38f, 0.20f)))
+                                .transform.rotation = Quaternion.Euler(0f, 0f, -10f);
+                            MovePivot(branchGroup, tip);
+                            break;
+                    }
+            
                 }
+                group.SetActive(false);
+                layouts[setup] = new LayoutVisuals { root = group, driftwood = driftwood.ToArray() };
             }
 
             var lineObject = new GameObject("AimLine");
@@ -576,11 +610,28 @@ namespace Leaving.EditorTools
             Set(minigame, "flight", flight);
             Set(minigame, "fader", rig.Canvas.transform.Find("ScreenFader").GetComponent<ScreenFader>());
             Set(minigame, "throwCamera", shot);
-            SetArray(minigame, "driftwood", driftwood.ToArray());
+            SetLayouts(minigame, layouts);
             Set(minigame, "aimLine", aimLine);
             Set(minigame, "stage", stage);
             stage.SetActive(false);
             return minigame;
+        }
+
+        static void SetLayouts(StoneSkippingMinigame minigame, LayoutVisuals[] layouts)
+        {
+            var serialized = new SerializedObject(minigame);
+            SerializedProperty list = serialized.FindProperty("layouts");
+            list.arraySize = layouts.Length;
+            for (int i = 0; i < layouts.Length; i++)
+            {
+                SerializedProperty element = list.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("root").objectReferenceValue = layouts[i].root;
+                SerializedProperty wood = element.FindPropertyRelative("driftwood");
+                wood.arraySize = layouts[i].driftwood.Length;
+                for (int j = 0; j < layouts[i].driftwood.Length; j++)
+                    wood.GetArrayElementAtIndex(j).objectReferenceValue = layouts[i].driftwood[j];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static CinemachineBlenderSettings EnsureCameraBlends()

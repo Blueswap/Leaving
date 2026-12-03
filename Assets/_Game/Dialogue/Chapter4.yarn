@@ -2,7 +2,7 @@
 //
 // Commands
 //   <<start_minigame>>               tea-steeping, brewed together (two good cups in a row)
-//   <<start_minigame stones_fast>>   stone-skipping on a fast river: three stones, no demonstration
+//   <<minigame_step stones_fast N>>  stone-skipping on a fast river: three throws, no demonstration
 //   <<dialogue_complete>>            set by the goodbye at the station
 //   <<train_arrive>> <<train_leave>> the train at the platform
 //   <<depart>>                       ends the chapter from the train, as <<sleep>> does from the bed
@@ -288,7 +288,66 @@ title: Ch4_Stones_Ask
 ===
 title: Ch4_Stones
 ---
-<<start_minigame stones_fast>>
+// Three throws, one step each, on the fast river; $throw counts them (declared in Shared.yarn).
+<<set $throw = 1>>
+<<jump Ch4_Stones_Throw>>
+===
+title: Ch4_Stones_Throw
+---
+<<if $throw == 1>>
+    <<jump Ch4_Stones_Before1>>
+<<elseif $throw == 2>>
+    <<jump Ch4_Stones_Before2>>
+<<else>>
+    <<jump Ch4_Stones_Before3>>
+<<endif>>
+===
+title: Ch4_Stones_Before1
+---
+<<act Someone look_down>>
+Someone: Two rocks this year. The river's been rearranging.
+<<jump Ch4_Stones_Step>>
+===
+title: Ch4_Stones_Before2
+---
+<<act Someone point>>
+Someone: The logs are quicker too. Don't look at them. Look at the gap.
+<<act Me shrug>>
+Me: You always say that.
+<<act Someone nod>>
+Someone: It keeps being true.
+<<jump Ch4_Stones_Step>>
+===
+title: Ch4_Stones_Before3
+---
+<<act Someone look_down>>
+Someone: Last one.
+<<act Me look_down>>
+Me: I know.
+<<jump Ch4_Stones_Step>>
+===
+title: Ch4_Stones_Step
+---
+<<minigame_step stones_fast {$throw}>>
+<<if $step_result == "great">>
+    <<act Someone nod>>
+    Someone: Look at that. Straight over.
+<<elseif $step_result == "ok">>
+    <<act Someone shrug>>
+    Someone: Some of it. The river's greedy this time of year.
+<<else>>
+    <<act Someone shrug>>
+    Someone: Mm. It took that one.
+<<endif>>
+<<if $throw < 3>>
+    <<set $throw = $throw + 1>>
+    <<jump Ch4_Stones_Throw>>
+<<endif>>
+<<jump Ch4_Stones_Done>>
+===
+title: Ch4_Stones_Done
+---
+<<end_minigame>>
 <<if $minigame_won>>
     <<set $ch4_stones_done = true>>
     <<act Someone nod>>
@@ -309,6 +368,17 @@ title: Ch4_Stones
         Someone: All right. Some years the river wins.
         <<set $ch4_stones_done = true>>
 <<endif>>
+===
+// Asides: Someone, while the stone is in the air or has stopped. See AsideChannel.
+title: Ch4_Stones_flying
+tags: aside
+---
+Someone: Easy.
+===
+title: Ch4_Stones_stopped
+tags: aside
+---
+Someone: That's all right.
 ===
 title: Ch4_Water
 ---

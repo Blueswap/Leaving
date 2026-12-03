@@ -59,7 +59,9 @@ namespace Leaving.Minigames.StoneSkipping
     /// </summary>
     public static class StonePath
     {
-        public static ThrowResult Resolve(float power, float angle, StoneSkippingConfig config, float releaseTime, float originX = 0f)
+        /// <summary>Where a throw goes through this throw's obstacles. Clock is the minigame's clock at release.</summary>
+        public static ThrowResult Resolve(float power, float angle, StoneSkippingConfig config, IReadOnlyList<Obstacle> obstacles,
+            float clock, float startOffset = 0f)
         {
             float quality = SkipThrow.Quality(angle, config.idealAngle, config.angleTolerance);
             int skips = SkipThrow.Skips(power, quality, config.maxSkips);
@@ -67,8 +69,8 @@ namespace Leaving.Minigames.StoneSkipping
             var arcs = new List<StoneArc>();
             float firstArc = Mathf.Lerp(config.minFirstArc, config.maxFirstArc, power);
             float firstPeak = firstArc * Mathf.Tan(angle * Mathf.Deg2Rad) / 4f;
-            float x = originX;
-            float time = releaseTime;
+            float x = startOffset;
+            float time = clock;
 
             for (int i = 0; i < skips; i++)
             {
@@ -79,7 +81,7 @@ namespace Leaving.Minigames.StoneSkipping
 
                 // A branch can knock the stone down mid-air. The nearest one along the arc wins.
                 float blockedAt = float.MaxValue;
-                foreach (Obstacle obstacle in config.obstacles)
+                foreach (Obstacle obstacle in obstacles)
                 {
                     if (obstacle.kind != ObstacleKind.Branch || obstacle.x < arc.StartX || obstacle.x > arc.EndX)
                         continue;
@@ -91,7 +93,7 @@ namespace Leaving.Minigames.StoneSkipping
                     return new ThrowResult(arcs, i, ThrowEnd.Branch, Mathf.Lerp(arc.StartX, arc.EndX, blockedAt), blockedAt);
 
                 time += arc.Duration;
-                foreach (Obstacle obstacle in config.obstacles)
+                foreach (Obstacle obstacle in obstacles)
                 {
                     float centre = obstacle.kind == ObstacleKind.Driftwood ? DriftwoodX(obstacle, time, config) : obstacle.x;
                     if (Mathf.Abs(arc.EndX - centre) <= obstacle.width * 0.5f)

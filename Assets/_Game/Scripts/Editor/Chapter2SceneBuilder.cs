@@ -71,6 +71,8 @@ namespace Leaving.EditorTools
             StoneSkippingMinigame stones = BuildStoneSkipping(bank.transform, BankX + throwLocalX, stoneConfig, rig, input);
             Set(rig.Controller, "minigame", stones);
             Set(rig.Controller, "config", stoneConfig);
+            // Stepped from Yarn by name, the way Chapter 4's river is: the same minigame and config as the default.
+            ValleyKit.AddNamed(rig.Controller, "stones", stones, stoneConfig);
             BuildStoneHud(rig.Canvas.transform, stones);
             // The fader was added before the HUD; it must stay on top of it.
             rig.Canvas.transform.Find("ScreenFader").SetAsLastSibling();

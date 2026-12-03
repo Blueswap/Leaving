@@ -38,8 +38,7 @@ namespace Leaving.Tests
         public IEnumerator Fly_TouchesTheWaterOncePerArc_AndEndsAtTheStop()
         {
             var config = StoneSkippingConfig.CreateChapter2();
-            config.obstacles = new List<Obstacle>();
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
+            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, new List<Obstacle>(), 0f);
             var touches = new List<Vector3>();
             flight.Touched += touches.Add;
 
@@ -61,7 +60,7 @@ namespace Leaving.Tests
         public IEnumerator Fly_AKnockedStone_StopsMidArc()
         {
             var config = StoneSkippingConfig.CreateChapter2();
-            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, 0f);
+            ThrowResult result = StonePath.Resolve(0.7f, 15f, config, new List<Obstacle> { Obstacle.Branch(7.4f, 0.18f, 0.09f) }, 0f);
             Assume.That(result.End, Is.EqualTo(ThrowEnd.Branch));
             var touches = new List<Vector3>();
             flight.Touched += touches.Add;
@@ -76,7 +75,7 @@ namespace Leaving.Tests
         public IEnumerator Fly_ZeroArcs_DropsAndFinishes()
         {
             var config = StoneSkippingConfig.CreateChapter2();
-            ThrowResult result = StonePath.Resolve(0f, 15f, config, 0f);
+            ThrowResult result = StonePath.Resolve(0f, 15f, config, new List<Obstacle>(), 0f);
             yield return flight.Fly(result, 0f);
             Assert.IsFalse(flight.Flying);
             Object.DestroyImmediate(config);

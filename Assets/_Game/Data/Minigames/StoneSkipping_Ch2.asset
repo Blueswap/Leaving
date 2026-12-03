@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1884e3f94eca44242b915728d70c9b88, type: 3}
   m_Name: StoneSkipping_Ch2
   m_EditorClassIdentifier: Leaving::Leaving.Minigames.StoneSkipping.StoneSkippingConfig
+  talkPrefix: Ch2_Stones
   maxSkips: 7
-  targetTotal: 12
+  targetTotal: 7
   singleThrowWin: 4
-  stoneCount: 5
   companionDemo: 1
   startAngle: 15
   minAngle: 5
@@ -32,19 +32,37 @@ MonoBehaviour:
   waterSpeed: 0.6
   driftMinX: 0
   driftMaxX: 16
-  obstacles:
-  - kind: 0
-    x: 4
-    width: 0.6
-    startX: 0
-    top: 0
-  - kind: 2
-    x: 7.4
-    width: 0.18
-    startX: 0
-    top: 0.09
-  - kind: 1
-    x: 0
-    width: 1.4
-    startX: 12
-    top: 0
+  throws:
+  - obstacles:
+    - kind: 0
+      x: 4
+      width: 0.6
+      startX: 0
+      top: 0
+  - obstacles:
+    - kind: 1
+      x: 0
+      width: 1.4
+      startX: 6
+      top: 0
+    - kind: 1
+      x: 0
+      width: 1.2
+      startX: 12
+      top: 0
+  - obstacles:
+    - kind: 2
+      x: 5.5
+      width: 0.18
+      startX: 0
+      top: 0.09
+    - kind: 0
+      x: 9
+      width: 0.6
+      startX: 0
+      top: 0
+    - kind: 0
+      x: 12.5
+      width: 0.5
+      startX: 0
+      top: 0

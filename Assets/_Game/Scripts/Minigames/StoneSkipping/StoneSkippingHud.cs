@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Leaving.Minigames.StoneSkipping
 {
-    /// <summary>Stones and skips, the aim panel while aiming, and each throw's result.</summary>
+    /// <summary>Which throw this is and the skips so far, the aim panel while aiming, and each throw's result.</summary>
     public class StoneSkippingHud : MonoBehaviour
     {
         [SerializeField] StoneSkippingMinigame minigame;
@@ -43,7 +43,7 @@ namespace Leaving.Minigames.StoneSkipping
             if (minigame.State != MinigameState.Active)
                 return;
 
-            counter.text = $"Stones {minigame.StonesLeft}   Skips {minigame.TotalSkips} / {minigame.TargetTotal}";
+            counter.text = CounterText();
             aimPanel.SetActive(minigame.Aiming);
             powerFill.fillAmount = minigame.Power;
             needle.localRotation = Quaternion.Euler(0f, 0f, minigame.Angle);
@@ -55,6 +55,9 @@ namespace Leaving.Minigames.StoneSkipping
                     result.text = string.Empty;
             }
         }
+
+        string CounterText() =>
+            $"Throw {Mathf.Max(1, minigame.ThrowNumber)} of {StoneSkippingConfig.ThrowCount}   Skips {minigame.TotalSkips} / {minigame.TargetTotal}";
 
         void HandleBegan()
         {
@@ -79,9 +82,9 @@ namespace Leaving.Minigames.StoneSkipping
 
         void HandleFinished(bool won)
         {
-            counter.text = $"Stones {minigame.StonesLeft}   Skips {minigame.TotalSkips} / {minigame.TargetTotal}";
+            counter.text = CounterText();
             aimPanel.SetActive(false);
-            result.text = won ? "Nice." : "Out of stones";
+            result.text = won ? "Nice." : "Not this time";
             resultTimer = 0f;
             hideRoutine = StartCoroutine(HideAfterDelay());
         }

@@ -10,7 +10,6 @@ namespace Leaving.Minigames.StoneSkipping
         [Min(1)] public int maxSkips = 7;
         [Min(1)] public int targetTotal = 12;
         [Min(1)] public int singleThrowWin = 4;
-        [Min(1)] public int stoneCount = 5;
         public bool companionDemo = true;
 
         [Header("Aim, in degrees")]
@@ -39,43 +38,78 @@ namespace Leaving.Minigames.StoneSkipping
         [Tooltip("Driftwood wraps between these, measured from the throw spot.")]
         public float driftMinX = 0f;
         public float driftMaxX = 16f;
-        public List<Obstacle> obstacles = new List<Obstacle>();
+        [Tooltip("Always three: the obstacles in the river for each throw, in order.")]
+        public List<ThrowSetup> throws = new List<ThrowSetup>();
 
-        /// <summary>A new config with Chapter 2's numbers and obstacle layout.</summary>
+        public const int ThrowCount = 3;
+
+        /// <summary>Whether these scores, one per throw, win: the total reaches the target, or one throw is long enough.</summary>
+        public bool Judge(int[] scores)
+        {
+            int total = 0;
+            foreach (int score in scores)
+            {
+                if (score >= singleThrowWin)
+                    return true;
+                total += score;
+            }
+            return total >= targetTotal;
+        }
+
+        /// <summary>A new config with Chapter 2's numbers and three obstacle layouts.</summary>
         public static StoneSkippingConfig CreateChapter2()
         {
             var config = CreateInstance<StoneSkippingConfig>();
-            config.obstacles = new List<Obstacle>
-            {
-                Obstacle.Rock(4f, 0.6f),
-                Obstacle.Branch(7.4f, 0.18f, 0.09f),
-                Obstacle.Driftwood(12f, 1.4f)
-            };
+            config.talkPrefix = "Ch2_Stones";
+            config.ApplyChapter2();
             return config;
         }
 
         /// <summary>
-        /// A new config with Chapter 4's numbers: the river high and fast, three stones, a narrower good angle, more
-        /// in the water, and no demonstration. The targets come down with the stones so the round stays winnable.
+        /// A new config with Chapter 4's numbers: the river high and fast, a narrower good angle, one more obstacle in
+        /// every layout, and no demonstration.
         /// </summary>
         public static StoneSkippingConfig CreateChapter4()
         {
             var config = CreateInstance<StoneSkippingConfig>();
-            config.stoneCount = 3;
-            config.targetTotal = 8;
-            config.singleThrowWin = 4;
-            config.companionDemo = false;
-            config.angleTolerance = 16f;
-            config.waterSpeed = 1.6f;
-            config.obstacles = new List<Obstacle>
-            {
-                Obstacle.Rock(3.4f, 0.5f),
-                Obstacle.Branch(6.2f, 0.2f, 0.1f),
-                Obstacle.Driftwood(9f, 1.2f),
-                Obstacle.Rock(11.5f, 0.7f),
-                Obstacle.Driftwood(15f, 1f)
-            };
+            config.talkPrefix = "Ch4_Stones";
+            config.ApplyChapter4();
             return config;
+        }
+
+        /// <summary>Sets Chapter 2's scoring and layouts, leaving the shared aim and path numbers alone.</summary>
+        public void ApplyChapter2()
+        {
+            maxSkips = 7;
+            targetTotal = 7;
+            singleThrowWin = 4;
+            companionDemo = true;
+            angleTolerance = 25f;
+            waterSpeed = 0.6f;
+            throws = new List<ThrowSetup>
+            {
+                new ThrowSetup(Obstacle.Rock(4f, 0.6f)),
+                new ThrowSetup(Obstacle.Driftwood(6f, 1.4f), Obstacle.Driftwood(12f, 1.2f)),
+                new ThrowSetup(Obstacle.Branch(5.5f, 0.18f, 0.09f), Obstacle.Rock(9f, 0.6f), Obstacle.Rock(12.5f, 0.5f))
+            };
+        }
+
+        /// <summary>Sets Chapter 4's scoring and layouts: Chapter 2's, each with one more obstacle, harder water.</summary>
+        public void ApplyChapter4()
+        {
+            maxSkips = 7;
+            targetTotal = 6;
+            singleThrowWin = 4;
+            companionDemo = false;
+            angleTolerance = 16f;
+            waterSpeed = 1.6f;
+            throws = new List<ThrowSetup>
+            {
+                new ThrowSetup(Obstacle.Rock(4f, 0.6f), Obstacle.Rock(8f, 0.5f)),
+                new ThrowSetup(Obstacle.Driftwood(6f, 1.4f), Obstacle.Driftwood(12f, 1.2f), Obstacle.Rock(3.4f, 0.5f)),
+                new ThrowSetup(Obstacle.Branch(5.5f, 0.18f, 0.09f), Obstacle.Rock(9f, 0.6f), Obstacle.Rock(12.5f, 0.5f),
+                    Obstacle.Driftwood(15f, 1f))
+            };
         }
     }
 }

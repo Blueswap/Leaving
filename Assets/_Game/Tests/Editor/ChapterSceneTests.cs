@@ -269,25 +269,53 @@ namespace Leaving.Tests
             Assert.IsNotNull(stage.transform.Find("Someone"), "Someone stands on the stage for the throw.");
 
             float waterY = new SerializedObject(serialized.FindProperty("flight").objectReferenceValue).FindProperty("waterY").floatValue;
-            foreach (Transform obstacle in minigame.transform.Find("Obstacles"))
-                Assert.AreEqual(waterY, obstacle.position.y, 2.5f, $"{obstacle.name} is not at the stage's water.");
+            foreach (Transform setup in minigame.transform.Find("Obstacles"))
+                foreach (Transform obstacle in setup)
+                    Assert.AreEqual(waterY, obstacle.position.y, 2.5f, $"{setup.name}'s {obstacle.name} is not at the stage's water.");
         }
 
         [Test]
-        public void EveryObstacle_HasAVisual_AndEveryDriftwoodIsWired()
+        public void EverySetup_HasItsOwnObstacleGroup_WithAVisualPerObstacle_AndTheDriftwoodWired()
         {
             var minigame = SceneTestUtility.Find<Leaving.Minigames.StoneSkipping.StoneSkippingMinigame>(scene).Single();
             var config = (Leaving.Minigames.StoneSkipping.StoneSkippingConfig)new SerializedObject(
                 SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single()).FindProperty("config").objectReferenceValue;
             Transform obstacles = minigame.transform.Find("Obstacles");
             Assert.IsNotNull(obstacles);
-            Assert.AreEqual(config.obstacles.Count, obstacles.childCount);
+            Assert.AreEqual(3, config.throws.Count);
+            Assert.AreEqual(3, obstacles.childCount, "One group per throw setup.");
 
-            SerializedProperty driftwood = new SerializedObject(minigame).FindProperty("driftwood");
-            int expected = config.obstacles.Count(o => o.kind == Leaving.Minigames.StoneSkipping.ObstacleKind.Driftwood);
-            Assert.AreEqual(expected, driftwood.arraySize);
-            for (int i = 0; i < driftwood.arraySize; i++)
-                Assert.IsNotNull(driftwood.GetArrayElementAtIndex(i).objectReferenceValue);
+            SerializedProperty layouts = new SerializedObject(minigame).FindProperty("layouts");
+            Assert.AreEqual(3, layouts.arraySize);
+            for (int i = 0; i < 3; i++)
+            {
+                SerializedProperty layout = layouts.GetArrayElementAtIndex(i);
+                var group = (GameObject)layout.FindPropertyRelative("root").objectReferenceValue;
+                Assert.IsNotNull(group, $"Setup {i + 1} has no group.");
+                Assert.AreSame(obstacles.GetChild(i).gameObject, group);
+                Assert.IsFalse(group.activeSelf, "Groups show only during their throw.");
+                Assert.AreEqual(config.throws[i].obstacles.Count, group.transform.childCount, $"Setup {i + 1}'s visuals.");
+
+                SerializedProperty driftwood = layout.FindPropertyRelative("driftwood");
+                int expected = config.throws[i].obstacles.Count(o => o.kind == Leaving.Minigames.StoneSkipping.ObstacleKind.Driftwood);
+                Assert.AreEqual(expected, driftwood.arraySize, $"Setup {i + 1}'s driftwood.");
+                for (int j = 0; j < driftwood.arraySize; j++)
+                    Assert.IsNotNull(driftwood.GetArrayElementAtIndex(j).objectReferenceValue);
+            }
+        }
+
+        [Test]
+        public void StonesEntry_NamesTheSameMinigameAndConfig_AsTheDefault()
+        {
+            var controller = SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single();
+            Assert.AreSame(controller.Minigame, controller.Find("stones"));
+            var serialized = new SerializedObject(controller);
+            SerializedProperty named = serialized.FindProperty("named");
+            Assert.AreEqual(1, named.arraySize);
+            SerializedProperty entry = named.GetArrayElementAtIndex(0);
+            Assert.AreEqual("stones", entry.FindPropertyRelative("id").stringValue);
+            Assert.AreSame(controller.Config, entry.FindPropertyRelative("config").objectReferenceValue);
+            Assert.AreEqual("Ch2_Stones", controller.Config.talkPrefix);
         }
 
         [Test]
@@ -458,6 +486,39 @@ namespace Leaving.Tests
                 float highestPossible = box.anchoredPosition.y + 800f;
                 Assert.Greater(stripBottom, highestPossible, $"The aside strip would overlap the {box.name}.");
             }
+        }
+    }
+
+    /// <summary>Chapter 4's return to the river, as built: the same three layouts, harder, behind stones_fast.</summary>
+    public class StoneSkippingCh4SceneTests
+    {
+        const string ScenePath = "Assets/_Game/Scenes/Chapter4.unity";
+        Scene scene;
+
+        [SetUp]
+        public void Open() => scene = SceneTestUtility.Open(ScenePath);
+
+        [TearDown]
+        public void Close() => SceneTestUtility.CloseOpened();
+
+        [Test]
+        public void StonesFast_RunsTheThreeThrows_WithTheCh4Config()
+        {
+            var controller = SceneTestUtility.Find<Leaving.Minigames.MinigameController>(scene).Single();
+            var game = controller.Find("stones_fast") as Leaving.Minigames.StoneSkipping.StoneSkippingMinigame;
+            Assert.IsNotNull(game);
+            var serialized = new SerializedObject(controller);
+            SerializedProperty named = serialized.FindProperty("named");
+            SerializedProperty entry = null;
+            for (int i = 0; i < named.arraySize; i++)
+                if (named.GetArrayElementAtIndex(i).FindPropertyRelative("id").stringValue == "stones_fast")
+                    entry = named.GetArrayElementAtIndex(i);
+            var config = (Leaving.Minigames.StoneSkipping.StoneSkippingConfig)entry.FindPropertyRelative("config").objectReferenceValue;
+            Assert.AreEqual("StoneSkipping_Ch4", config.name);
+            Assert.AreEqual("Ch4_Stones", config.talkPrefix);
+            Assert.AreEqual(3, config.throws.Count);
+            Assert.AreEqual(3, new SerializedObject(game).FindProperty("layouts").arraySize);
+            Assert.IsFalse(config.companionDemo);
         }
     }
 }
