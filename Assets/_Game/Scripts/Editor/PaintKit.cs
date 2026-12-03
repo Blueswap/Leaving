@@ -40,8 +40,7 @@ namespace Leaving.EditorTools
         /// <summary>
         /// A canopy shape one unit square, pivot at its bottom centre, painted the way illustrators block in foliage:
         /// a crown of leaf clumps, each lit from the upper left in three or four solid values with a ragged, leafy
-        /// line between light and shadow; leaf-tipped edges and a few stray leaves; gaps where the sky and a branch
-        /// show through; a contact shadow where a front clump overlaps one behind; a little cool light bounced into
+        /// line between light and shadow; leaf-tipped edges and a few stray leaves; solid, with no sky holes; a contact shadow where a front clump overlaps one behind; a little cool light bounced into
         /// the deepest shadow. Near white, so a tint gives it its colour.
         /// </summary>
         static Sprite Canopy(int variant)
@@ -147,18 +146,6 @@ namespace Leaving.EditorTools
                         if (InLeaf(u, v, leaf.x, leaf.y, leaf.z, leaf.w))
                             return Grey(0.82f + 0.1f * Mathf.Sign(leaf.y - 0.5f));
                     return Color.clear;
-                }
-
-                // Gaps in the foliage, with a branch crossing them.
-                foreach (Vector3 hole in holes)
-                {
-                    float hx = (u - hole.x) / hole.z, hy = (v - hole.y) / (hole.z * 0.8f);
-                    float r = hx * hx + hy * hy + (Noise(u, v, 40, 40, 300 + variant) - 0.5f) * 0.9f;
-                    if (r < 1f)
-                    {
-                        float branch = Mathf.Abs((v - hole.y) - (u - hole.x) * 0.7f);
-                        return branch < 0.006f ? new Color(0.28f, 0.22f, 0.2f, 1f) : Color.clear;
-                    }
                 }
 
                 // Light: a dome for each clump, lit from the upper left and front.
