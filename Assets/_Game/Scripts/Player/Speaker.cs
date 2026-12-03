@@ -26,7 +26,13 @@ namespace Leaving.Player
 
         public bool IsTalking => talking;
 
-        void Awake() => restScale = rig.localScale;
+        Actor actor;
+
+        void Awake()
+        {
+            restScale = rig.localScale;
+            actor = GetComponent<Actor>();
+        }
 
         void OnEnable() => interactable.Interacted += Begin;
         void OnDisable() => interactable.Interacted -= Begin;
@@ -54,18 +60,30 @@ namespace Leaving.Player
             }
 
             Vector3 scale = restScale;
-            if (talking && player != null)
-            {
+            float side = 0f;
+            if (actor != null && actor.FaceX != null)
+                // A scene turned this character toward someone.
+                side = Mathf.Sign(actor.FaceX.Value - transform.position.x);
+            else if (talking && player != null)
                 // Face the narrator, keeping size.
-                float side = Mathf.Sign(player.transform.position.x - transform.position.x);
-                scale.x = Mathf.Abs(restScale.x) * (side == 0f ? 1f : side);
-            }
+                side = Mathf.Sign(player.transform.position.x - transform.position.x);
+            if (side != 0f)
+                scale.x = Mathf.Abs(restScale.x) * side;
+            if (actor != null && actor.TurnedAway)
+                scale.x = -scale.x;
             rig.localScale = Vector3.Lerp(rig.localScale, scale, 1f - Mathf.Exp(-Time.deltaTime * 14f));
+
+            if (actor != null && actor.Busy)
+            {
+                // The scene is directing this character; Talk or Idle comes back when it is released.
+                playing = -1;
+                return;
+            }
 
             int wanted = talking ? Talk : Idle;
             if (animator != null && wanted != playing && animator.HasState(0, wanted))
             {
-                animator.CrossFade(wanted, 0.2f);
+                animator.CrossFade(wanted, 0.28f);
                 playing = wanted;
             }
         }

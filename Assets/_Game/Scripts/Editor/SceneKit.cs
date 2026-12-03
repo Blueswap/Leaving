@@ -129,9 +129,17 @@ namespace Leaving.EditorTools
             Set(movement, "rig", hare.Root);
             Set(movement, "forwardAnchor", catchZoneObject.transform);
 
+            // The narrator acts in conversations as "Me" (<<act Me sigh>>, <<hug Me Someone>>).
+            var actor = player.AddComponent<Actor>();
+            Set(actor, "actorName", "Me");
+            Set(actor, "animator", hare.Animator);
+            Set(actor, "rig", hare.Root);
+            Set(actor, "movement", movement);
+
             var animation = player.AddComponent<PlayerAnimation>();
             Set(animation, "movement", movement);
             Set(animation, "animator", hare.Animator);
+            Set(animation, "actor", actor);
 
             return new PlayerRig { Root = player, Movement = movement, CatchZone = catchZone, CameraTarget = cameraTarget.transform };
         }
@@ -701,13 +709,20 @@ namespace Leaving.EditorTools
             // Facing left, towards whoever comes up the path.
             deer.Root.localScale = new Vector3(-1f, 1f, 1f);
             Interactable talk = AddInteractable(companion, "Talk", node, 1f, 2.3f);
-            AddSpeaker(companion, talk, deer);
+            AddSpeaker(companion, talk, deer, "Someone");
             return talk;
         }
 
-        /// <summary>Makes a character turn to the narrator and talk while its conversation runs.</summary>
-        internal static void AddSpeaker(GameObject holder, Interactable interactable, CharacterKit.Rig rig)
+        /// <summary>
+        /// Makes a character turn to the narrator and talk while its conversation runs, and lets the dialogue direct
+        /// it by name (<<act Someone nod>>).
+        /// </summary>
+        internal static void AddSpeaker(GameObject holder, Interactable interactable, CharacterKit.Rig rig, string actorName)
         {
+            var actor = holder.AddComponent<Actor>();
+            Set(actor, "actorName", actorName);
+            Set(actor, "animator", rig.Animator);
+            Set(actor, "rig", rig.Root);
             var speaker = holder.AddComponent<Speaker>();
             Set(speaker, "interactable", interactable);
             Set(speaker, "animator", rig.Animator);
@@ -746,11 +761,8 @@ namespace Leaving.EditorTools
         /// <summary>Bench parts under an interactable spot, set back from the walking plane.</summary>
         internal static void AddBench(Transform parent)
         {
-            Material wood = EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f));
-            AddPrimitive(parent, "Seat", PrimitiveType.Cube, new Vector3(0f, 0.55f, 1.2f), new Vector3(2.2f, 0.12f, 0.6f), wood);
-            AddPrimitive(parent, "Back", PrimitiveType.Cube, new Vector3(0f, 0.95f, 1.46f), new Vector3(2.2f, 0.5f, 0.08f), wood);
-            AddPrimitive(parent, "LegLeft", PrimitiveType.Cube, new Vector3(-0.9f, 0.27f, 1.2f), new Vector3(0.12f, 0.55f, 0.5f), wood);
-            AddPrimitive(parent, "LegRight", PrimitiveType.Cube, new Vector3(0.9f, 0.27f, 1.2f), new Vector3(0.12f, 0.55f, 0.5f), wood);
+            // Cast-iron ends with armrests, slatted seat and back.
+            PropKit.ParkBench(parent, new Vector3(0f, 0f, 1.2f), 2.2f);
         }
 
         internal static Interactable AddInteractable(GameObject target, string prompt, string node, float radius, float promptHeight)

@@ -252,6 +252,8 @@ namespace Leaving.EditorTools
             words.transform.SetParent(root, false);
             words.transform.position = position;
             words.text = text;
+            // Signs in the game's own face, not the default sans.
+            words.font = MenuArt.Serif();
             words.color = colour;
             words.fontStyle = FontStyles.Bold;
             words.alignment = TextAlignmentOptions.Center;

@@ -21,8 +21,8 @@ namespace Leaving.EditorTools
             // Wood
             ["BenchWood"] = ("WoodGrain", 1.2f), ["BoatWood"] = ("Planks", 0.8f), ["Driftwood"] = ("WoodGrain", 1.2f),
             ["Sleeper"] = ("WoodGrain", 1.4f), ["FencePaint"] = ("Planks", 0.9f), ["HouseDark"] = ("WoodGrain", 1.2f),
-            ["FloorWood"] = ("Floorboards", 0.45f), ["Worktop"] = ("WoodGrain", 1.4f), ["KitchenCupboard"] = ("Panels", 0.9f),
-            ["Wardrobe"] = ("Panels", 0.9f), ["Wainscot"] = ("Panels", 0.9f), ["DeskWood"] = ("WoodGrain", 1.2f),
+            ["FloorWood"] = ("Floorboards", 0.45f), ["Worktop"] = ("WoodGrain", 1.4f),
+            ["Wainscot"] = ("Panels", 0.9f), ["DeskWood"] = ("WoodGrain", 1.2f),
             // Walls
             ["HouseWall"] = ("Planks", 0.45f), ["HouseWallBlue"] = ("Planks", 0.45f), ["HouseWallSage"] = ("Planks", 0.45f),
             ["HouseWallGrey"] = ("Planks", 0.45f), ["KitchenWall"] = ("WallpaperCheck", 0.7f), ["BedroomWall"] = ("Wallpaper", 0.6f),
@@ -39,7 +39,7 @@ namespace Leaving.EditorTools
             ["HouseRoof"] = ("RoofTiles", 0.7f), ["Blanket"] = ("Check", 1.2f), ["Linen"] = ("Weave", 2.4f),
             ["Cushion"] = ("Weave", 2.4f), ["Tablecloth"] = ("Check", 1.6f), ["Curtain"] = ("Weave", 2f),
             ["Quilt"] = ("Check", 1.2f), ["Cardboard"] = ("Weave", 1f), ["DarkMetal"] = ("Metal", 1f), ["Rail"] = ("Metal", 1f),
-            ["Carriage"] = ("Metal", 0.6f), ["Fridge"] = ("Metal", 0.6f), ["Stone"] = ("Stone", 0.8f),
+            ["Carriage"] = ("Metal", 0.6f), ["Stone"] = ("Stone", 0.8f), ["BridgeStone"] = ("Ashlar", 0.5f),
             ["RiverRock"] = ("Stone", 0.8f), ["Pebble"] = ("Stone", 1.4f), ["PebblePale"] = ("Stone", 1.4f), ["Moss"] = ("Turf", 1.2f), ["RiverBed"] = ("Stone", 0.5f), ["Shutter"] = ("Shutter", 0.9f),
             ["MailboxRed"] = ("Metal", 1f), ["MailboxGreen"] = ("Metal", 1f), ["Radiator"] = ("Shutter", 2.5f),
             ["BookSpines"] = ("Spines", 1.6f)
@@ -144,7 +144,7 @@ namespace Leaving.EditorTools
             ["Brick"] = Brick, ["Plaster"] = Plaster, ["Wallpaper"] = Wallpaper, ["WallpaperCheck"] = WallpaperCheck,
             ["Tiles"] = Tiles, ["Paving"] = Paving, ["Concrete"] = Concrete, ["Asphalt"] = Asphalt, ["Gravel"] = Gravel,
             ["Turf"] = Turf, ["RoofTiles"] = RoofTiles, ["Check"] = Check, ["Weave"] = Weave, ["Metal"] = Metal,
-            ["Stone"] = StoneTexture, ["Shutter"] = Shutter, ["Spines"] = Spines, ["GlassDark"] = GlassDark
+            ["Stone"] = StoneTexture, ["Shutter"] = Shutter, ["Spines"] = Spines, ["GlassDark"] = GlassDark, ["Ashlar"] = Ashlar
         };
 
         internal static Texture2D Texture(string name)
@@ -204,6 +204,25 @@ namespace Leaving.EditorTools
             // Weathered paint.
             shade += (N(u, v, 5, 45) - 0.5f) * 0.08f;
             return shade;
+        }
+
+        /// <summary>
+        /// Ashlar: squared stone blocks in courses of two heights, the joints staggered, each block a little different
+        /// in tone with a weathered face and a darker lower edge.
+        /// </summary>
+        static float Ashlar(float u, float v)
+        {
+            float rows = v * 4f;
+            int row = Mathf.FloorToInt(rows);
+            float y = rows - row;
+            float x = u * (row % 2 == 0 ? 2f : 3f) + (row % 2) * 0.33f;
+            float bx = Mathf.Repeat(x, 1f);
+            if (y < 0.06f || bx < 0.03f)
+                return 0.55f;
+            int block = Mathf.FloorToInt(x);
+            float tone = 0.8f + (Hash(block, row, 3, 4, 51) - 0.5f) * 0.2f;
+            tone -= y < 0.2f ? (0.2f - y) * 0.5f : 0f;
+            return tone + (N(u, v, 40, 52) - 0.5f) * 0.12f + (N(u, v, 6, 53) - 0.5f) * 0.08f;
         }
 
         /// <summary>Dark glass: reflections of the sky in diagonal streaks over the dark room behind.</summary>

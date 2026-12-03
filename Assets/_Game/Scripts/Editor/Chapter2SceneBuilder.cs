@@ -189,14 +189,10 @@ namespace Leaving.EditorTools
             AddPrimitive(stones.transform, "Stone4", PrimitiveType.Sphere, new Vector3(0.1f, 0.21f, 1f), new Vector3(0.38f, 0.08f, 0.33f), stone);
 
             GameObject reeds = AddSpot(area, "Reeds", 9.5f, BankHeight(9.5f), "Look", "Ch2_Reeds", 1.1f, 2f);
-            Material reed = EnsureMaterial("Reed", new Color(0.62f, 0.56f, 0.28f));
-            for (int i = 0; i < 14; i++)
-            {
-                float x = Mathf.Lerp(-1.3f, 1.3f, (float)random.NextDouble());
-                float z = Mathf.Lerp(2.4f, 3.6f, (float)random.NextDouble());
-                float tall = Mathf.Lerp(0.6f, 1f, (float)random.NextDouble());
-                AddPrimitive(reeds.transform, "Reed", PrimitiveType.Cylinder, new Vector3(x, tall, z), new Vector3(0.05f, tall, 0.05f), reed);
-            }
+            // Three clumps: stems leaning every way, bulrushes on the tallest, grass at the foot.
+            PropKit.ReedClump(reeds.transform, new Vector3(-0.8f, 0f, 2.9f), 9, 21);
+            PropKit.ReedClump(reeds.transform, new Vector3(0.2f, 0f, 3.3f), 11, 22);
+            PropKit.ReedClump(reeds.transform, new Vector3(1.1f, 0f, 2.7f), 7, 23);
 
             // Someone stands at the water's edge.
             return AddCompanion(area, new Vector3(6f, BankHeight(6f), 0.6f), "Ch2_Someone");
@@ -206,7 +202,7 @@ namespace Leaving.EditorTools
         {
             Material grass = EnsureMaterial("Grass", new Color(0.55f, 0.58f, 0.30f), EnsureTexture("Grass", 512, 512, PaintGrass));
             Material earth = EnsureMaterial("Earth", new Color(0.36f, 0.26f, 0.19f), EnsureTexture("Earth", 512, 512, PaintEarth));
-            Material stone = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
+            Material stone = EnsureMaterial("BridgeStone", new Color(0.62f, 0.58f, 0.52f));
             Material wood = EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f));
             AddGround(area, "Ch2_Bridge_Ground", -35f, 32f, ShoreZ, BridgeHeight, grass, earth);
 
@@ -223,7 +219,8 @@ namespace Leaving.EditorTools
             AddFarFields(scenery.transform, farBankZ, 42);
 
             GameObject jetty = AddSpot(area, "Jetty", -6f, BridgeHeight(-6f), "Look", "Ch2_Jetty", 1.2f, 1.8f);
-            AddPrimitive(jetty.transform, "Planks", PrimitiveType.Cube, new Vector3(0f, 0.12f, 6.4f), new Vector3(1.7f, 0.12f, 6.4f), wood);
+            // Separate boards with gaps between, some newer than the rest.
+            PropKit.Jetty(jetty.transform, new Vector3(0f, 0.15f, 3.2f), 1.7f, 6.4f, wood);
             for (int i = 0; i < 3; i++)
             {
                 float z = 4.4f + i * 2.4f;
@@ -240,6 +237,10 @@ namespace Leaving.EditorTools
             AddPrimitive(bridge.transform, "WallFar", PrimitiveType.Cube, new Vector3(5.5f, 1.95f, deckCentreZ), new Vector3(0.4f, 0.7f, deckLength), stone);
             for (int i = 0; i < 3; i++)
                 AddPrimitive(bridge.transform, "Pier", PrimitiveType.Cube, new Vector3(3.5f, 0f, ShoreZ + 6f + i * 14f), new Vector3(4f, 2.6f, 3f), stone);
+            // Coping along the top of both parapets, and the stone kerb along the deck.
+            Material coping = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
+            foreach (float x in new[] { 1.5f, 5.5f })
+                AddPrimitive(bridge.transform, "Coping", PrimitiveType.Cube, new Vector3(x, 2.33f, deckCentreZ), new Vector3(0.52f, 0.08f, deckLength + 0.1f), coping);
 
             // Nothing stands here; the prompt is the marker.
             AddSpot(area, "HouseView", 0f, BridgeHeight(0f), "Look at the house", "Ch2_House", 1.2f, 2.1f);

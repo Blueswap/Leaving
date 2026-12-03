@@ -13,7 +13,7 @@ using static Leaving.EditorTools.SceneKit;
 namespace Leaving.EditorTools
 {
     /// <summary>
-    /// The look of the menus: two typefaces (Young Serif for titles, Patrick Hand for handwriting, both SIL Open
+    /// The look of the menus: two cuts of one typeface (Literata semi-bold display for titles, Literata regular for text, SIL Open
     /// Font Licence, in Art/Fonts with their licences), paper tickets for options, postcards for chapters, and the
     /// pieces they are built from. A menu option is a ticket because the narrator keeps every ticket; a chapter is a
     /// postcard with a picture of that autumn on it.
@@ -30,15 +30,23 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- fonts
 
-        internal static TMP_FontAsset Serif() => EnsureFont("YoungSerif-Regular");
-        internal static TMP_FontAsset Hand() => EnsureFont("PatrickHand-Regular");
+        // One family for everything: Literata, a warm book typeface made for long reading (SIL OFL). The handwriting
+        // font it replaced read as a template; a printed storybook suits the game better. The display cut, semi-bold,
+        // is for names, titles and signs; the text cut, regular, for everything read at length. Sizes across the game
+        // were set for the old handwriting, which ran small for its size, so each face carries a scale that brings it
+        // to the same apparent size without touching every size in the code.
+        internal static TMP_FontAsset Serif() => EnsureFont("Literata36pt-SemiBold", 0.86f);
+        internal static TMP_FontAsset Hand() => EnsureFont("Literata-Regular", 0.8f);
 
-        static TMP_FontAsset EnsureFont(string name)
+        static TMP_FontAsset EnsureFont(string name, float scale)
         {
             string assetPath = $"{FontFolder}/{name} SDF.asset";
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
             if (existing != null)
+            {
+                Scale(existing, scale);
                 return existing;
+            }
 
             var font = AssetDatabase.LoadAssetAtPath<Font>($"{FontFolder}/{name}.ttf");
             TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
@@ -49,10 +57,20 @@ namespace Leaving.EditorTools
             asset.material.name = name + " Material";
             AssetDatabase.AddObjectToAsset(asset.material, asset);
             // Fill the atlas with the characters the menus use, so the first frame does not stutter.
-            asset.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,;:'!?-·/()&", out string _);
-            EditorUtility.SetDirty(asset);
+            asset.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,;:'!?-·/()&—’“”", out string _);
+            Scale(asset, scale);
             AssetDatabase.SaveAssets();
             return asset;
+        }
+
+        static void Scale(TMP_FontAsset asset, float scale)
+        {
+            UnityEngine.TextCore.FaceInfo face = asset.faceInfo;
+            if (Mathf.Approximately(face.scale, scale))
+                return;
+            face.scale = scale;
+            asset.faceInfo = face;
+            EditorUtility.SetDirty(asset);
         }
 
         internal static TMP_Text Text(Transform parent, string name, string text, TMP_FontAsset font, float size, Color colour,

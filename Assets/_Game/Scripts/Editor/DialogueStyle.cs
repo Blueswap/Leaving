@@ -97,7 +97,21 @@ namespace Leaving.EditorTools
         {
             var existing = AssetDatabase.LoadAssetAtPath<OptionItem>(OptionPrefabPath);
             if (existing != null)
-                return existing;
+            {
+                // Keep an existing prefab in the game's current text face.
+                GameObject contents = PrefabUtility.LoadPrefabContents(OptionPrefabPath);
+                try
+                {
+                    foreach (TextMeshProUGUI label in contents.GetComponentsInChildren<TextMeshProUGUI>(true))
+                        label.font = MenuArt.Hand();
+                    PrefabUtility.SaveAsPrefabAsset(contents, OptionPrefabPath);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(contents);
+                }
+                return AssetDatabase.LoadAssetAtPath<OptionItem>(OptionPrefabPath);
+            }
 
             Directory.CreateDirectory(Path.GetDirectoryName(OptionPrefabPath));
             AssetDatabase.CopyAsset(YarnOptionPrefab, OptionPrefabPath);

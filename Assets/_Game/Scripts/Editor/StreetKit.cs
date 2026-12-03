@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Leaving.World;
 using TMPro;
 using UnityEngine;
@@ -55,8 +56,25 @@ namespace Leaving.EditorTools
                 AddPrimitive(scenery, "Fence", PrimitiveType.Cube, new Vector3(houses[i] - 1.9f, 0.45f, 3.4f), new Vector3(2.6f, 0.9f, 0.08f), fence);
                 AddPrimitive(scenery, "Fence", PrimitiveType.Cube, new Vector3(houses[i] + 1.9f, 0.45f, 3.4f), new Vector3(2.6f, 0.9f, 0.08f), fence);
             }
-            AddPrimitive(scenery, "HouseBehind", PrimitiveType.Cube, new Vector3(-12f, 5f, 30f), new Vector3(18f, 10f, 8f), walls[1]);
-            AddPrimitive(scenery, "HouseBehind", PrimitiveType.Cube, new Vector3(14f, 4f, 32f), new Vector3(16f, 8f, 8f), walls[2]);
+            // The next street over, seen across the back gardens: whole houses with roofs and lit windows, not blank walls.
+            float[] behind = { -26f, -17f, -8f, 1f, 10f, 19f, 28f };
+            for (int i = 0; i < behind.Length; i++)
+                AddHouse(scenery, "HouseBehind", new Vector3(behind[i], 0f, 26f + (i % 2) * 3f), new Vector3(7f, 4.6f + (i % 3) * 0.5f, 6f),
+                    walls[(i + 1) % walls.Length], roof, i % 3 == 1 ? Dark() : Glow());
+
+            // Between the buildings, the way through to the back is closed: a timber side gate where houses stand close,
+            // a garden wall with a door, a tree and a shed roof over it beside the shop. No gap shows empty ground.
+            var fronts = new List<(float From, float To)>();
+            foreach (float x in houses)
+                fronts.Add((x - 2.8f, x + 2.8f));
+            fronts.Add((ShopFromX, ShopToX));
+            fronts.Sort((a, b) => a.From.CompareTo(b.From));
+            for (int i = 0; i + 1 < fronts.Count; i++)
+            {
+                float from = fronts[i].To, to = fronts[i + 1].From;
+                if (to - from > 0.1f)
+                    CloseGap(scenery, from, to, chapter * 10 + i, fence);
+            }
             AddDistantHills(scenery, EnsureMaterial("DuskHillFar", new Color(0.32f, 0.31f, 0.46f)), EnsureMaterial("DuskHill", new Color(0.24f, 0.25f, 0.38f)));
             ScatterTrees(scenery, 91 + chapter, 22, new Rect(-40f, 16f, 80f, 30f), _ => 0f, AutumnFoliage());
 
@@ -69,7 +87,7 @@ namespace Leaving.EditorTools
             GameObject gate = AddSpot(area, "Gate", GateX, 0f, "Look at the gate", gateNode, 0.8f, 1.9f);
             AddPrimitive(gate.transform, "PostLeft", PrimitiveType.Cube, new Vector3(-0.6f, 0.6f, 3.4f), new Vector3(0.16f, 1.2f, 0.16f), fence);
             AddPrimitive(gate.transform, "PostRight", PrimitiveType.Cube, new Vector3(0.6f, 0.6f, 3.4f), new Vector3(0.16f, 1.2f, 0.16f), fence);
-            AddPrimitive(gate.transform, "Gate", PrimitiveType.Cube, new Vector3(0f, 0.5f, 3.4f), new Vector3(1.04f, 0.9f, 0.05f), Metal());
+            PropKit.BarGate(gate.transform, new Vector3(0f, 0f, 3.4f), 1.04f, 1.0f, Metal());
             if (chapter == 5)
             {
                 // A wreath on the gate.
@@ -82,9 +100,7 @@ namespace Leaving.EditorTools
                 AddPrimitive(gate.transform, "Ribbon", PrimitiveType.Cube, new Vector3(0f, 0.4f, 3.35f), new Vector3(0.1f, 0.14f, 0.02f), EnsureMaterial("MailboxRed", new Color(0.66f, 0.20f, 0.16f)));
             }
             GameObject mailbox = AddSpot(area, "Mailbox", MailboxX, 0f, "Look", mailboxNode, 0.6f, 1.9f);
-            AddPrimitive(mailbox.transform, "Post", PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 1.8f), new Vector3(0.1f, 0.5f, 0.1f), Metal());
-            AddPrimitive(mailbox.transform, "Box", PrimitiveType.Cube, new Vector3(0f, 1.15f, 1.8f), new Vector3(0.5f, 0.4f, 0.7f),
-                EnsureMaterial("MailboxRed", new Color(0.66f, 0.20f, 0.16f)));
+            PropKit.Mailbox(mailbox.transform, new Vector3(0f, 0f, 1.8f), EnsureMaterial("MailboxRed", new Color(0.66f, 0.20f, 0.16f)));
 
             AddSpot(area, "ShopWindow", ShopWindowX, 0f, "Look in the window", prefix + "_ShopWindow", 0.8f, 2.4f);
 
@@ -100,6 +116,48 @@ namespace Leaving.EditorTools
             AddNeighbour(area, CharacterKit.Brock, new Vector3(BrockX, 0f, 0.7f), false, prefix + "_Brock", 1f);
             AddNeighbour(area, CharacterKit.Pip, new Vector3(PipX, 0f, 0.5f), true, prefix + "_Pip", 0.52f + chapter * 0.05f);
             AddNeighbour(area, CharacterKit.Pell, new Vector3(PellX, 0f, 0.9f), true, prefix + "_Pell", 0.95f);
+        }
+
+        // The shop's frontage along the street (BuildShop: centred on 8.5, eight wide).
+        const float ShopFromX = 4.5f, ShopToX = 12.5f;
+
+        /// <summary>
+        /// Closes the gap between two buildings so the eye stops at the street. A narrow gap gets a tall timber side
+        /// gate with a bush leaning over it; a wide one gets a brick garden wall with coping and a wooden door, a tree
+        /// behind it and the roof of a shed showing over the top.
+        /// </summary>
+        static void CloseGap(Transform scenery, float from, float to, int seed, Material fence)
+        {
+            float width = to - from, centre = (from + to) * 0.5f;
+            const float z = 7.3f;
+            Color[] greens = { new Color(0.34f, 0.44f, 0.26f), new Color(0.62f, 0.46f, 0.22f), new Color(0.44f, 0.50f, 0.28f) };
+            if (width < 2f)
+            {
+                AddPrimitive(scenery, "SideGate", PrimitiveType.Cube, new Vector3(centre, 0.95f, z), new Vector3(width + 0.1f, 1.9f, 0.06f), fence);
+                for (float x = from + 0.12f; x < to; x += 0.16f)
+                    AddPrimitive(scenery, "Board", PrimitiveType.Cube, new Vector3(x, 0.95f, z - 0.04f), new Vector3(0.02f, 1.9f, 0.01f),
+                        EnsureMaterial("FenceSeam", new Color(0.52f, 0.50f, 0.46f)));
+                AddPrimitive(scenery, "GateRail", PrimitiveType.Cube, new Vector3(centre, 1.75f, z - 0.05f), new Vector3(width, 0.08f, 0.04f), fence);
+                PaintKit.AddCanopy(scenery, "OverTheGate", new Vector3(centre, 2.3f, z + 0.8f), width + 1.6f, 1.4f, greens[seed % greens.Length], seed % 6);
+                return;
+            }
+            Material brick = EnsureMaterial("ShopBrick", new Color(0.56f, 0.36f, 0.30f));
+            Material coping = EnsureMaterial("Stone", new Color(0.55f, 0.54f, 0.52f));
+            AddPrimitive(scenery, "GardenWall", PrimitiveType.Cube, new Vector3(centre, 1.05f, z), new Vector3(width + 0.1f, 2.1f, 0.3f), brick);
+            AddPrimitive(scenery, "Coping", PrimitiveType.Cube, new Vector3(centre, 2.14f, z), new Vector3(width + 0.2f, 0.08f, 0.38f), coping);
+            // A wooden door in the wall, off centre, with a latch.
+            float door = from + width * 0.35f;
+            AddPrimitive(scenery, "GardenDoor", PrimitiveType.Cube, new Vector3(door, 0.9f, z - 0.17f), new Vector3(0.95f, 1.8f, 0.05f),
+                EnsureMaterial("HouseDark", new Color(0.30f, 0.21f, 0.17f)));
+            AddPrimitive(scenery, "DoorLintel", PrimitiveType.Cube, new Vector3(door, 1.86f, z - 0.17f), new Vector3(1.15f, 0.12f, 0.08f), coping);
+            AddPrimitive(scenery, "Latch", PrimitiveType.Cube, new Vector3(door + 0.32f, 1f, z - 0.21f), new Vector3(0.08f, 0.03f, 0.03f), Metal());
+            // Over the wall: a shed roof, a tree, ivy along the coping.
+            AddMesh(scenery, "ShedRoof", EnsureRoofMesh(), new Vector3(from + width * 0.72f, 2.0f, z + 1.6f), new Vector3(2.2f, 0.9f, 2f),
+                EnsureMaterial("HouseRoof", new Color(0.50f, 0.20f, 0.14f)));
+            PaintKit.AddTrunk(scenery, "YardTree", new Vector3(from + width * 0.25f, 0f, z + 2.4f), 0.3f, 4.2f, new Color(0.30f, 0.22f, 0.17f));
+            PaintKit.AddCanopy(scenery, "YardTree", new Vector3(from + width * 0.25f, 4.6f, z + 2.3f), 3.4f, 2.8f, greens[1], seed % 6);
+            for (int i = 0; i < 3; i++)
+                PaintKit.AddBush(scenery, "Ivy", new Vector3(from + width * (0.15f + i * 0.33f), 1.9f, z - 0.05f), 1.2f, 0.6f, greens[(seed + i) % greens.Length], (seed + i) % 6);
         }
 
         /// <summary>
@@ -162,7 +220,7 @@ namespace Leaving.EditorTools
             holder.transform.localPosition = position;
             CharacterKit.Rig rig = CharacterKit.BuildNeighbour(holder.transform, who);
             rig.Root.localScale = new Vector3(facingLeft ? -scale : scale, scale, 1f);
-            AddSpeaker(holder, AddInteractable(holder, "Talk", node, 1f, 1.9f * scale + 0.3f), rig);
+            AddSpeaker(holder, AddInteractable(holder, "Talk", node, 1f, 1.9f * scale + 0.3f), rig, who.Name);
         }
 
         /// <summary>Mrs Pell's: a brick corner shop with a lit window full of tea tins, a striped awning, a sign, and the narrator's room above.</summary>
@@ -220,12 +278,8 @@ namespace Leaving.EditorTools
             var stop = new GameObject("BusStop").transform;
             stop.SetParent(scenery, false);
             stop.localPosition = new Vector3(BusStopX - 0.6f, 0f, 2.4f);
-            AddPrimitive(stop, "Pole", PrimitiveType.Cylinder, new Vector3(0f, 1.3f, 0f), new Vector3(0.08f, 1.3f, 0.08f), Metal());
-            AddPrimitive(stop, "Flag", PrimitiveType.Cube, new Vector3(0f, 2.55f, 0f), new Vector3(0.55f, 0.42f, 0.05f), EnsureMaterial("BusStopGreen", new Color(0.22f, 0.46f, 0.34f)));
-            AddPrimitive(stop, "FlagPlate", PrimitiveType.Cube, new Vector3(0f, 2.6f, -0.03f), new Vector3(0.36f, 0.16f, 0.02f), EnsureUnlitMaterial("Paper", new Color(0.93f, 0.90f, 0.82f)));
-            AddPrimitive(stop, "ShelterBack", PrimitiveType.Cube, new Vector3(-2f, 1.15f, 0.6f), new Vector3(2.8f, 2.1f, 0.06f), EnsureMaterial("ShelterGlass", new Color(0.58f, 0.66f, 0.72f)));
-            AddPrimitive(stop, "ShelterRoof", PrimitiveType.Cube, new Vector3(-2f, 2.3f, 0.1f), new Vector3(3.1f, 0.08f, 1.2f), Metal());
-            AddPrimitive(stop, "Seat", PrimitiveType.Cube, new Vector3(-2f, 0.48f, 0.4f), new Vector3(2.2f, 0.08f, 0.35f), EnsureMaterial("BenchWood", new Color(0.45f, 0.30f, 0.20f)));
+            PropKit.BusStopSign(stop, Vector3.zero);
+            PropKit.BusShelter(stop, new Vector3(-2f, 0f, 0.15f), 2.8f, 1f, 2.3f);
         }
 
         /// <summary>A street lamp whose glow, painted light and real light all match.</summary>

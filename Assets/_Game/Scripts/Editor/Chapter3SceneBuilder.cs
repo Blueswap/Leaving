@@ -122,24 +122,21 @@ namespace Leaving.EditorTools
                 EnsureMaterial("Shutter", new Color(0.46f, 0.48f, 0.52f)));
             AddPrimitive(scenery.transform, "ShopSign", PrimitiveType.Cube, new Vector3(3f, 4.1f, 13.9f), new Vector3(7.6f, 0.9f, 0.14f), Metal());
             AddPrimitive(scenery.transform, "BuildingLeft", PrimitiveType.Cube, new Vector3(-12f, 5f, 19f), new Vector3(16f, 10f, 10f), plaster);
-            AddPrimitive(scenery.transform, "BuildingLeftWindow1", PrimitiveType.Cube, new Vector3(-15f, 6.5f, 13.95f), new Vector3(1.8f, 2f, 0.1f), Glow());
-            AddPrimitive(scenery.transform, "BuildingLeftWindow2", PrimitiveType.Cube, new Vector3(-9f, 6.5f, 13.95f), new Vector3(1.8f, 2f, 0.1f), DarkWindow());
+            PropKit.Facade(scenery.transform, new Vector3(-12f, 0f, 19f), new Vector3(16f, 10f, 10f), 3, 5, 31);
             AddPrimitive(scenery.transform, "BuildingRight", PrimitiveType.Cube, new Vector3(20f, 4f, 19f), new Vector3(18f, 8f, 10f), plaster);
-            AddPrimitive(scenery.transform, "BuildingRightWindow", PrimitiveType.Cube, new Vector3(17f, 5f, 13.95f), new Vector3(1.8f, 2f, 0.1f), Glow());
+            PropKit.Facade(scenery.transform, new Vector3(20f, 0f, 19f), new Vector3(18f, 8f, 10f), 2, 6, 32);
+            // The floors over the shop across the road.
+            PropKit.Facade(scenery.transform, new Vector3(3f, 4.6f, 18f), new Vector3(12f, 2.4f, 8f), 1, 4, 33, false);
             AddPrimitive(scenery.transform, "BuildingFar", PrimitiveType.Cube, new Vector3(-40f, 9f, 40f), new Vector3(30f, 18f, 14f), brick);
             AddPrimitive(scenery.transform, "BuildingFar2", PrimitiveType.Cube, new Vector3(46f, 7f, 44f), new Vector3(34f, 14f, 14f), brick);
+            PropKit.Facade(scenery.transform, new Vector3(-40f, 0f, 40f), new Vector3(30f, 18f, 14f), 5, 9, 34);
+            PropKit.Facade(scenery.transform, new Vector3(46f, 0f, 44f), new Vector3(34f, 14f, 14f), 4, 10, 35);
             AddDuskHills(scenery.transform);
 
             // The shelter stands between the pavement and the road.
             GameObject timetable = AddSpot(area, "Timetable", -2f, 0f, "Read the timetable", "Ch3_Timetable", 1f, 2.3f);
-            AddPrimitive(timetable.transform, "ShelterBack", PrimitiveType.Cube, new Vector3(-1.4f, 1.2f, 2.3f), new Vector3(4.4f, 2.2f, 0.08f),
-                EnsureMaterial("ShelterGlass", new Color(0.58f, 0.66f, 0.72f)));
-            AddPrimitive(timetable.transform, "ShelterRoof", PrimitiveType.Cube, new Vector3(-1.4f, 2.4f, 1.7f), new Vector3(4.8f, 0.1f, 1.6f), Metal());
-            AddPrimitive(timetable.transform, "ShelterPostLeft", PrimitiveType.Cylinder, new Vector3(-3.6f, 1.2f, 1.1f), new Vector3(0.1f, 1.2f, 0.1f), Metal());
-            AddPrimitive(timetable.transform, "ShelterPostRight", PrimitiveType.Cylinder, new Vector3(0.8f, 1.2f, 1.1f), new Vector3(0.1f, 1.2f, 0.1f), Metal());
-            AddPrimitive(timetable.transform, "ShelterSeat", PrimitiveType.Cube, new Vector3(-1.8f, 0.5f, 2f), new Vector3(2.6f, 0.1f, 0.4f), Metal());
-            AddPrimitive(timetable.transform, "Board", PrimitiveType.Cube, new Vector3(0f, 1.5f, 2.22f), new Vector3(0.9f, 1.2f, 0.06f),
-                EnsureUnlitMaterial("Paper", new Color(0.86f, 0.84f, 0.76f)));
+            PropKit.BusShelter(timetable.transform, new Vector3(-1.4f, 0f, 1.75f), 4.4f, 1.1f, 2.35f);
+            PropKit.BusStopSign(timetable.transform, new Vector3(1.4f, 0f, 1.1f));
 
             // Nothing stands here; the prompt is the marker.
             AddSpot(area, "ShopView", 3.5f, 0f, "Look across the road", "Ch3_Shop", 1.2f, 2.1f);
@@ -182,8 +179,11 @@ namespace Leaving.EditorTools
             AddBench(bench.transform);
 
             GameObject swing = AddSpot(area, "Swing", -9f, 0f, "Look", "Ch3_Swing", 1.1f, 2.6f);
-            AddPrimitive(swing.transform, "PostLeft", PrimitiveType.Cylinder, new Vector3(-1.1f, 1.3f, 2f), new Vector3(0.1f, 1.3f, 0.1f), Metal());
-            AddPrimitive(swing.transform, "PostRight", PrimitiveType.Cylinder, new Vector3(1.1f, 1.3f, 2f), new Vector3(0.1f, 1.3f, 0.1f), Metal());
+            // An A-frame at each end: two legs splayed front and back, meeting under the bar.
+            foreach (float x in new[] { -1.1f, 1.1f })
+                foreach (float lean in new[] { -12f, 12f })
+                    AddPrimitive(swing.transform, "Leg", PrimitiveType.Cylinder, new Vector3(x, 1.28f, 2f - lean * 0.022f), new Vector3(0.08f, 1.32f, 0.08f), Metal())
+                        .transform.localRotation = Quaternion.Euler(lean, 0f, 0f);
             AddPrimitive(swing.transform, "Bar", PrimitiveType.Cube, new Vector3(0f, 2.6f, 2f), new Vector3(2.4f, 0.1f, 0.1f), Metal());
             AddPrimitive(swing.transform, "ChainLeft", PrimitiveType.Cube, new Vector3(-0.3f, 1.6f, 2f), new Vector3(0.03f, 2f, 0.03f), Metal());
             AddPrimitive(swing.transform, "ChainRight", PrimitiveType.Cube, new Vector3(0.3f, 1.6f, 2f), new Vector3(0.03f, 2f, 0.03f), Metal());

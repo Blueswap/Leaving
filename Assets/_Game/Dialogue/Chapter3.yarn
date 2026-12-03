@@ -37,29 +37,40 @@ title: Ch3_Someone
 
 title: Ch3_Opening
 ---
+<<act Someone nod>>
 Someone: There you are.
 -> Sorry. The bus.
     <<set $ch3_was_late = true>>
+    <<act Someone shake>>
     Someone: It's all right.
     <<if $ch1_almost_stayed_home>>
+        <<act Someone laugh>>
         Someone: It's always the bus with you.
     <<endif>>
 -> You found it.
+    <<act Someone shrug>>
     Someone: You said a park with one tree. There's only the one park.
+<<act Someone look_up>>
 Someone: So this is where you grew up.
 -> Around the corner. This was as far as I was allowed.
+    <<act Someone nod>>
     Someone: It's a good tree to be allowed as far as.
 -> It was bigger then.
+    <<act Someone sigh>>
     Someone: Everything was.
+<<act Someone reach>>
 Someone: I brought something. Hold out your hands.
 <<jump Ch3_MapTracing>>
 ===
 
 title: Ch3_MapTracing
 ---
+<<act Me reach>>
 A sheet of paper, folded in four and soft at the creases.
 A map, drawn in pencil. The bus stop. The street. The park, with the tree drawn bigger than the houses.
+<<act Me surprised>>
 Me: Where did you get this?
+<<act Someone think>>
 Someone: Does it look right?
 <<jump Ch3_MapTracing_Play>>
 ===
@@ -69,15 +80,20 @@ title: Ch3_MapTracing_Play
 <<start_minigame map_tracing>>
 <<if $minigame_won>>
     <<set $ch3_map_done = true>>
+    <<act Someone nod>>
     Someone: Close enough.
+    <<act Me think>>
     Me: I don't remember drawing it.
+    <<pose Someone look_down>>
     Someone: No. You wouldn't.
     <<jump Ch3_LeafCatching_Ask>>
 <<else>>
+    <<act Someone shake>>
     Someone: The street hasn't moved. Try again.
     -> Again.
         <<jump Ch3_MapTracing_Play>>
     -> In a minute.
+        <<act Someone nod>>
         Someone: It'll keep.
 <<endif>>
 ===
@@ -85,8 +101,10 @@ title: Ch3_MapTracing_Play
 title: Ch3_Hub
 ---
 <<if visited_count("Ch3_Hub") == 0>>
+    <<pose Someone listen>>
     Someone: Yes?
 <<else>>
+    <<pose Someone listen>>
     Someone: Mm.
 <<endif>>
 -> About the map. <<if not $ch3_map_done>>
@@ -106,6 +124,7 @@ title: Ch3_Hub
 -> You're quiet today. <<if not visited("Ch3_Topic_Quiet")>>
     <<jump Ch3_Topic_Quiet>>
 -> Nothing.
+    <<act Someone nod>>
     Someone: All right.
 ===
 
@@ -113,32 +132,50 @@ title: Ch3_Hub
 
 title: Ch3_Topic_Bus
 ---
+<<act Me point>>
 Me: The timetable has changed. There's one bus fewer in the evening.
+<<act Someone look_down>>
 Someone: Then you'll have to leave earlier.
 -> Or stay later and walk.
+    <<act Someone shrug>>
     Someone: It's a long walk.
+    <<act Me nod>>
     Me: I've done it.
 -> I suppose I will.
+    <<act Someone shake>>
     Someone: Don't miss it on my account.
 <<jump Ch3_Hub>>
 ===
 
 title: Ch3_Topic_House
 ---
+<<act Me point>>
 Me: That house with the gate. The dark one.
+<<act Someone think>>
 Someone: What about it?
+<<act Me think>>
 Me: I knew who lived there. I can't get the name.
+<<act Someone nod>>
 Someone: It'll come back.
 -> Was it you?
+    <<act Someone surprised>>
     Someone: That's a strange thing to ask.
+    <<act Me think>>
     Me: Was it?
+    <<pose Someone look_down>>
     Someone: I don't think I've ever lived anywhere you could point to.
 -> It doesn't matter.
+    <<act Someone nod>>
     Someone: It might. Give it time.
 <<if visited("Ch3_Mailbox")>>
+    <<pose Someone none>>
+    <<act Me excited>>
     Me: Hollis. Wren Hollis. She used to make us tea.
+    <<act Someone nod>>
     Someone: There you are.
+    <<act Me point>>
     Me: Do you think she's the one with the lights? Down in the valley?
+    <<act Someone look_up>>
     Someone: I think you should ask her. Next year. Somewhere warm.
 <<endif>>
 <<jump Ch3_Hub>>
@@ -146,37 +183,55 @@ Someone: It'll come back.
 
 title: Ch3_Topic_Chalk
 ---
+<<act Me point>>
 Me: Someone still plays hopscotch on the street.
+<<act Someone nod>>
 Someone: Good.
+<<act Me shake>>
 Me: They've drawn it wrong. There should be a double in the middle.
+<<act Someone shrug>>
 Someone: Maybe that's how it's played now.
 <<jump Ch3_Hub>>
 ===
 
 title: Ch3_Topic_Swing
 ---
+<<act Me excited>>
 Me: I used to go higher than anyone on that swing.
+<<act Someone nod>>
 Someone: I know.
 -> How do you know?
+    <<act Someone shrug>>
     Someone: You've told me.
+    <<act Me shake>>
     Me: I haven't.
+    <<act Someone laugh>>
     Someone: Then you look like someone who did.
 -> I thought I'd go right over the bar.
+    <<act Someone look_up>>
     Someone: Nobody ever does. It's what keeps people trying.
 <<jump Ch3_Hub>>
 ===
 
 title: Ch3_Topic_Quiet
 ---
+<<act Me think>>
 Me: You're quiet today.
+<<act Someone surprised>>
 Someone: Am I?
 <<if $ch3_was_late>>
+    <<pose Me shy>>
     Me: Is it because I was late?
+    <<pose Me none>>
+    <<act Someone shake>>
     Someone: No. I had the tree for company.
 <<else>>
+    <<act Me shrug>>
     Me: Quieter than at the river.
+    <<act Someone look_down>>
     Someone: The river did some of the talking.
 <<endif>>
+<<pose Someone listen>>
 Someone: I'm listening. I'm just listening more.
 <<jump Ch3_Hub>>
 ===
@@ -185,10 +240,12 @@ Someone: I'm listening. I'm just listening more.
 
 title: Ch3_LeafCatching_Ask
 ---
+<<act Someone look_up>>
 Someone: The wind's up. They won't come straight down this time.
 -> Six, then. Before they're gone.
     <<jump Ch3_LeafCatching>>
 -> Not yet.
+    <<act Someone nod>>
     Someone: When you're ready.
 ===
 
@@ -196,31 +253,41 @@ title: Ch3_LeafCatching
 ---
 <<start_minigame>>
 <<if $minigame_won>>
+    <<act Me surprised>>
     Me: Six. You didn't call any of them.
+    <<act Someone shrug>>
     Someone: You didn't need me to.
     <<set $ch3_done = true>>
     <<dialogue_complete>>
+    <<act Someone reach>>
     Someone: Keep the map.
     -> Same time next year?
+        <<act Someone nod>>
         Someone: Somewhere warm, next year. I'll make tea.
     -> I'll bring it back.
+        <<act Someone shake>>
         Someone: Keep it. Next year, somewhere warm. I'll make tea.
 <<else>>
+    <<act Someone look_up>>
     Someone: The wind took those.
     -> Again.
         <<jump Ch3_LeafCatching>>
     -> In a minute.
+        <<act Someone nod>>
         Someone: All right.
 <<endif>>
 ===
 
 title: Ch3_LeafCatching_Replay
 ---
+<<act Someone nod>>
 Someone: If you like.
 <<start_minigame>>
 <<if $minigame_won>>
+    <<act Someone nod>>
     Someone: Still got it.
 <<else>>
+    <<act Someone shrug>>
     Someone: The wind again.
 <<endif>>
 ===
@@ -233,6 +300,7 @@ title: Ch3_Timetable
     The last bus is earlier than it used to be. You check it again anyway.
 <<else>>
     The timetable, behind scratched plastic.
+    <<act Me think>>
     The route number is the same. The times are not.
     The last bus back is earlier than it used to be.
 <<endif>>
@@ -246,6 +314,7 @@ title: Ch3_Shop
     The shop across the road, with its shutter down.
     The sign has been painted over. You can still read the old name through the new paint.
     -> Try to remember what it sold.
+        <<act Me think>>
         Sweets, by weight, out of jars. And newspapers. And string, for some reason.
     -> Let it go.
         It was a shop. There are others.
@@ -258,6 +327,7 @@ title: Ch3_Lamp
     It hums, very faintly, if you stand right under it.
 <<else>>
     The street lamp has come on already.
+    <<act Me look_up>>
     It used to mean it was time to go in.
 <<endif>>
 ===
@@ -272,9 +342,12 @@ title: Ch3_Mailbox
 <<else>>
     A mailbox, repainted the same red more than once. A name is painted on the side, nearly gone.
     -> Lift the flap.
+        <<act Me reach>>
         It lifts an inch and stops. Dark in there, and a smell of paper.
         You rub the side with your thumb. W. HOLLIS.
+        <<act Me surprised>>
         Wren. The name comes back with everything attached: the kettle, the afternoons, a voice behind a camera.
+        <<act Me look_down>>
         The lights in the valley. It couldn't be. Could it?
     -> Walk on.
         Nothing in it is addressed to you any more.
@@ -298,6 +371,7 @@ title: Ch3_Chalk
 <<else>>
     Hopscotch squares, drawn in chalk on the pavement.
     -> Hop it.
+        <<act Me excited>>
         One, two, three, four. Your knees have opinions about it now.
     -> Step around.
         It isn't yours to smudge.
@@ -316,8 +390,10 @@ title: Ch3_Gate
     The gate of the one house on the street with no lights on.
     You knew the name on this gate once. It's gone, like a word on the tip of the tongue.
     -> Try the latch.
+        <<act Me reach>>
         Rusted shut. It hasn't been opened in a long time.
     -> Look at the windows.
+        <<act Me look_up>>
         Curtains, half drawn. Nothing behind them but the room.
 <<endif>>
 ===
@@ -328,6 +404,7 @@ title: Ch3_Maple
     It lets go of another leaf while you watch.
 <<else>>
     The park's one tree. A maple, though you never called it that.
+    <<act Me look_up>>
     Smaller than the one on the hill. Or you are bigger.
 <<endif>>
 ===
@@ -352,6 +429,7 @@ title: Ch3_Swing
 <<else>>
     One swing, on a frame built for two.
     -> Give it a push.
+        <<act Me reach>>
         It goes out, comes back, goes out a little less.
     -> Leave it still.
         It's getting late for swings.

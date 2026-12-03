@@ -33,6 +33,8 @@ namespace Leaving.Dialogue
             runner.AddCommandHandler("sleep", (Action)Sleep);
             // Chapters 4 and 5 end on the train rather than in bed; leaving works the same way as sleeping.
             runner.AddCommandHandler("depart", (Action)Sleep);
+            // <<act>>, <<pose>>, <<face>>, <<turn_away>>, <<hug>>: the characters act the lines.
+            ActingCommands.Register(runner);
             runner.onDialogueStart.AddListener(HandleDialogueStart);
             runner.onDialogueComplete.AddListener(HandleDialogueComplete);
         }

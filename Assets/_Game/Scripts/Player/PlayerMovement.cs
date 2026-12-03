@@ -156,6 +156,9 @@ namespace Leaving.Player
             SetHeight(height);
         }
 
+        /// <summary>Turns to face right (positive) or left (negative) without moving; used when a scene directs the narrator.</summary>
+        public void FaceToward(int side) => SetFacing(side >= 0 ? 1 : -1);
+
         void SetFacing(int facing)
         {
             if (facing == Facing)

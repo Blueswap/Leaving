@@ -11,6 +11,8 @@ namespace Leaving.Player
         [SerializeField] PlayerMovement movement;
         [SerializeField] Animator animator;
         [SerializeField] float walkThreshold = 0.1f;
+        [Tooltip("Optional. While the narrator acts a moment in a conversation, this leaves the animation alone.")]
+        [SerializeField] Actor actor;
 
         static readonly int Idle = Animator.StringToHash("Idle");
         static readonly int Walk = Animator.StringToHash("Walk");
@@ -21,6 +23,13 @@ namespace Leaving.Player
 
         void Update()
         {
+            if (actor != null && actor.Busy)
+            {
+                // Picked up again from scratch once the gesture or pose is over.
+                current = 0;
+                return;
+            }
+
             int next;
             if (!movement.IsGrounded)
                 next = movement.VerticalVelocity > 0f ? Jump : Fall;
@@ -30,8 +39,11 @@ namespace Leaving.Player
             if (next == current)
                 return;
 
+            // Blend rather than cut, so the body carries its weight from one motion into the next: a gentle blend
+            // between standing and walking, a quick one into the air and back down.
+            float blend = next == Jump || next == Fall || current == Fall ? 0.06f : 0.14f;
             current = next;
-            animator.Play(next);
+            animator.CrossFade(next, blend);
         }
     }
 }

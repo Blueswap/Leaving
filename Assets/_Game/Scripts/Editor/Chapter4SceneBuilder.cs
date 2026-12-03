@@ -121,9 +121,7 @@ namespace Leaving.EditorTools
 
             AddSpot(area, "HillView", -8f, 0f, "Look up at the hill", "Ch4_HillView", 0.9f, 2.1f);
             GameObject mailbox = AddSpot(area, "Mailbox", -2.8f, 0f, "Look", "Ch4_Mailbox", 0.6f, 1.9f);
-            AddPrimitive(mailbox.transform, "Post", PrimitiveType.Cylinder, new Vector3(0f, 0.5f, 1.8f), new Vector3(0.1f, 0.5f, 0.1f), Metal());
-            AddPrimitive(mailbox.transform, "Box", PrimitiveType.Cube, new Vector3(0f, 1.15f, 1.8f), new Vector3(0.5f, 0.4f, 0.7f),
-                EnsureMaterial("MailboxGreen", new Color(0.26f, 0.40f, 0.30f)));
+            PropKit.Mailbox(mailbox.transform, new Vector3(0f, 0f, 1.8f), EnsureMaterial("MailboxGreen", new Color(0.26f, 0.40f, 0.30f)), "W. HOLLIS");
             AddSpot(area, "DarkHouse", 4.6f, 0f, "Look at the house", "Ch4_DarkHouse", 0.8f, 2.4f);
 
             // Someone waits at the gate.
@@ -160,6 +158,24 @@ namespace Leaving.EditorTools
             // Sheaves and bales in the far fields, after the trees so they keep clear of them.
             FieldKit.ScatterFarBank(s, 82, new Rect(s.position.x - 100f, 108f, 200f, 56f), s.position.y + 2f, new Color(0.32f, 0.31f, 0.46f));
             AddDistantHills(s, EnsureMaterial("DuskHillFar", new Color(0.32f, 0.31f, 0.46f)), EnsureMaterial("DuskHill", new Color(0.24f, 0.25f, 0.38f)));
+
+            // The bank itself: a willow leaning out, bushes, reeds at the edge, rocks the water runs over, a mooring
+            // post with a rope, and leaves blown down to the water.
+            PaintKit.AddTrunk(s, "WillowTrunk", new Vector3(-8.5f, RiverHeight(-8.5f), 2.6f), 0.5f, 4.2f, new Color(0.24f, 0.20f, 0.18f));
+            PaintKit.AddCanopy(s, "Willow", new Vector3(-8.2f, RiverHeight(-8.5f) + 4.2f, 2.5f), 4.2f, 3.4f, new Color(0.36f, 0.42f, 0.30f), 4);
+            foreach (float x in new[] { -4.5f, 3.5f, 9.5f })
+                PaintKit.AddBush(s, "BankBush", new Vector3(x, RiverHeight(x) - 0.05f, 2.9f), 2f, 1.3f, new Color(0.40f, 0.40f, 0.26f), (int)(x + 10f) % 6);
+            int seed = 40;
+            foreach (float x in new[] { -6.2f, -1f, 5.5f, 11f })
+                PropKit.ReedClump(s, new Vector3(x, RiverHeight(x), 3.1f), 8, seed++);
+            Material rock = EnsureMaterial("RiverRock", new Color(0.42f, 0.42f, 0.44f));
+            foreach ((float x, float size) in new[] { (-3f, 0.7f), (0.8f, 0.5f), (7.2f, 0.8f) })
+                AddPrimitive(s, "Rock", PrimitiveType.Sphere, new Vector3(x, 0.08f, 3.8f), new Vector3(size, size * 0.4f, size * 0.7f), rock);
+            AddPrimitive(s, "MooringPost", PrimitiveType.Cylinder, new Vector3(1.8f, RiverHeight(1.8f) + 0.5f, 3.2f), new Vector3(0.16f, 0.5f, 0.16f),
+                EnsureMaterial("Driftwood", new Color(0.40f, 0.34f, 0.28f)));
+            AddPrimitive(s, "Rope", PrimitiveType.Cylinder, new Vector3(1.8f, RiverHeight(1.8f) + 0.8f, 3.2f), new Vector3(0.19f, 0.04f, 0.19f),
+                EnsureMaterial("Rope", new Color(0.66f, 0.58f, 0.40f)));
+            PaintKit.AddLeafPile(s, "Leaves", new Vector3(-7f, RiverHeight(-7f), 2.4f), 1.6f, 2, Color.white);
 
             AddSpot(area, "Water", -2f, RiverHeight(-2f), "Look at the river", "Ch4_Water", 1f, 2f);
             AddCompanion(area, new Vector3(6f, RiverHeight(6f), 0.6f), "Ch4_Someone_River");

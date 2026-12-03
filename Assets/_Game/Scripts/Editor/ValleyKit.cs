@@ -68,21 +68,25 @@ namespace Leaving.EditorTools
             AddChair(r, new Vector3(-6f, 0f, 2.2f), cushion);
 
             // Fridge, covered in photographs.
-            AddPrimitive(r, "Fridge", PrimitiveType.Cube, new Vector3(-3.6f, 1.1f, 2.7f), new Vector3(1.2f, 2.2f, 1f), fridge);
+            FurnitureKit.Fridge(r, new Vector3(-3.6f, 0f, 2.7f), new Vector3(1.2f, 2.1f, 1f), fridge);
             var random = new System.Random(4);
             for (int i = 0; i < 7; i++)
             {
                 float x = -3.6f + Mathf.Lerp(-0.42f, 0.42f, (float)random.NextDouble());
                 float y = Mathf.Lerp(1.1f, 2f, (float)random.NextDouble());
-                AddPrimitive(r, "Photo", PrimitiveType.Cube, new Vector3(x, y, 2.18f), new Vector3(0.26f, 0.2f, 0.01f), i == 3 ? sepia
-                    : EnsureMaterial("PhotoFaded", new Color(0.70f, 0.70f, 0.66f)));
+                // A snapshot: white border, the picture, a magnet holding it on.
+                AddPrimitive(r, "Photo", PrimitiveType.Cube, new Vector3(x, y, 2.18f), new Vector3(0.26f, 0.2f, 0.01f), EnsureMaterial("PhotoBorder", new Color(0.94f, 0.92f, 0.86f)));
+                AddPrimitive(r, "PhotoPicture", PrimitiveType.Cube, new Vector3(x, y + 0.01f, 2.172f), new Vector3(0.21f, 0.14f, 0.005f), i == 3 ? sepia
+                    : EnsureMaterial("PhotoPicture" + i % 4, PhotoColours[i % 4]));
+                AddPrimitive(r, "Magnet", PrimitiveType.Sphere, new Vector3(x, y + 0.09f, 2.16f), new Vector3(0.05f, 0.05f, 0.03f),
+                    EnsureMaterial("Magnet" + i % 3, MagnetColours[i % 3]));
             }
 
             // Table, cloth, two chairs and two cups.
-            AddPrimitive(r, "TableTop", PrimitiveType.Cube, new Vector3(0f, 0.8f, 1.7f), new Vector3(2.4f, 0.08f, 1.2f), Wood());
+            FurnitureKit.Table(r, new Vector3(0f, 0f, 1.7f), new Vector3(2.4f, 0.84f, 1.2f), Wood());
             AddPrimitive(r, "Cloth", PrimitiveType.Cube, new Vector3(0f, 0.85f, 1.7f), new Vector3(1.6f, 0.02f, 1.24f), tablecloth);
-            foreach (float x in new[] { -1.05f, 1.05f })
-                AddPrimitive(r, "TableLeg", PrimitiveType.Cube, new Vector3(x, 0.4f, 1.7f), new Vector3(0.08f, 0.8f, 1f), Wood());
+            // The cloth hangs a little over the near edge.
+            AddPrimitive(r, "ClothDrop", PrimitiveType.Cube, new Vector3(0f, 0.77f, 1.07f), new Vector3(1.6f, 0.16f, 0.02f), tablecloth);
             AddChair(r, new Vector3(-1.7f, 0f, 1.9f), cushion);
             AddChair(r, new Vector3(1.7f, 0f, 1.9f), cushion);
             foreach (float x in new[] { -0.45f, 0.45f })
@@ -109,6 +113,11 @@ namespace Leaving.EditorTools
             AddPrimitive(r, "Note", PrimitiveType.Cube, new Vector3(4.32f, 1.25f, 2.42f), new Vector3(0.14f, 0.18f, 0.01f),
                 EnsureMaterial("Paper", new Color(0.93f, 0.90f, 0.82f)));
             AddPrimitive(r, "Shelf", PrimitiveType.Cube, new Vector3(2.6f, 2.1f, KitchenWallZ - 0.2f), new Vector3(1.6f, 0.06f, 0.36f), Wood());
+            // The worktop of a kitchen someone cooked in: fruit, jars of this and that, pans on a rail, her coat on the door.
+            FurnitureKit.FruitBowl(r, new Vector3(2.85f, 0.96f, 2.75f));
+            FurnitureKit.Jars(r, new Vector3(4.55f, 0.96f, 3.05f), 3, 1);
+            FurnitureKit.PanRail(r, new Vector3(5.75f, 2.35f, 0f), KitchenWallZ);
+            FurnitureKit.HangingCoat(r, new Vector3(6.95f, 1.95f, KitchenWallZ - 0.2f), new Color(0.46f, 0.52f, 0.40f));
             AddPrimitive(r, "Tin", PrimitiveType.Cylinder, new Vector3(2.6f, 2.3f, KitchenWallZ - 0.22f), new Vector3(0.28f, 0.17f, 0.28f), tin);
             AddPrimitive(r, "Jar1", PrimitiveType.Cylinder, new Vector3(2.1f, 2.26f, KitchenWallZ - 0.22f), new Vector3(0.2f, 0.13f, 0.2f), Porcelain());
             AddPrimitive(r, "Jar2", PrimitiveType.Cylinder, new Vector3(3.1f, 2.24f, KitchenWallZ - 0.22f), new Vector3(0.18f, 0.11f, 0.18f), tablecloth);
@@ -122,6 +131,8 @@ namespace Leaving.EditorTools
             parts.Windows.Add(bulb);
             parts.Lamps.Add(lamp);
             parts.Glows.Add(pool);
+            if (lit)
+                FurnitureKit.DustMotes(r, new Vector3(0f, 1.8f, 1.6f), new Vector3(1.8f, 1.6f, 0.8f), InteriorKit.LampColour);
             InteriorKit.FurnishKitchen(r, KitchenWallZ);
             InteriorKit.AddEndWalls(r, -11.2f, 11.2f, KitchenWallZ, wall);
 
@@ -137,13 +148,17 @@ namespace Leaving.EditorTools
             return parts;
         }
 
+        // Snapshots on the fridge: grandchildren in a garden, the sea, a wedding, a dog in the snow.
+        static readonly Color[] PhotoColours =
+        {
+            new Color(0.46f, 0.58f, 0.36f), new Color(0.42f, 0.56f, 0.70f), new Color(0.80f, 0.74f, 0.66f), new Color(0.70f, 0.72f, 0.76f)
+        };
+        static readonly Color[] MagnetColours = { new Color(0.80f, 0.20f, 0.16f), new Color(0.94f, 0.70f, 0.18f), new Color(0.40f, 0.62f, 0.28f) };
+
         static void AddChair(Transform parent, Vector3 position, Material cushion)
         {
-            AddPrimitive(parent, "ChairSeat", PrimitiveType.Cube, position + new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.06f, 0.6f), Wood());
-            AddPrimitive(parent, "ChairCushion", PrimitiveType.Cube, position + new Vector3(0f, 0.55f, 0f), new Vector3(0.52f, 0.06f, 0.52f), cushion);
-            AddPrimitive(parent, "ChairBack", PrimitiveType.Cube, position + new Vector3(0f, 0.95f, 0.28f), new Vector3(0.6f, 0.8f, 0.05f), Wood());
-            foreach (float x in new[] { -0.26f, 0.26f })
-                AddPrimitive(parent, "ChairLeg", PrimitiveType.Cube, position + new Vector3(x, 0.25f, 0f), new Vector3(0.05f, 0.5f, 0.5f), Wood());
+            // Legs, a cushioned seat and a slatted back, the back away from the camera.
+            FurnitureKit.Chair(parent, position, Wood(), cushion, 0.6f, 1f);
         }
 
         // ---------------------------------------------------------------- station
@@ -186,6 +201,20 @@ namespace Leaving.EditorTools
             AddPrimitive(s, "ShelterBack", PrimitiveType.Cube, new Vector3(-9f, 1.3f, 3.1f), new Vector3(7f, 2.6f, 0.1f),
                 EnsureMaterial("StationBrick", new Color(0.48f, 0.32f, 0.28f)));
             AddPrimitive(s, "ShelterRoof", PrimitiveType.Cube, new Vector3(-9f, 2.7f, 2.4f), new Vector3(7.6f, 0.12f, 1.8f), Metal());
+            // The roof's painted fascia and the brackets that hold it, a notice case on the wall, a bin.
+            AddPrimitive(s, "ShelterFascia", PrimitiveType.Cube, new Vector3(-9f, 2.64f, 1.5f), new Vector3(7.7f, 0.24f, 0.05f), EnsureMaterial("BusStopGreen", new Color(0.22f, 0.46f, 0.34f)));
+            for (int i = 0; i < 4; i++)
+                AddPrimitive(s, "Bracket", PrimitiveType.Cube, new Vector3(-12f + i * 2f, 2.42f, 2.75f), new Vector3(0.06f, 0.06f, 0.75f), Metal())
+                    .transform.localRotation = Quaternion.Euler(-35f, 0f, 0f);
+            AddPrimitive(s, "NoticeCase", PrimitiveType.Cube, new Vector3(-6.4f, 1.5f, 3.03f), new Vector3(0.8f, 0.6f, 0.04f), Metal());
+            AddPrimitive(s, "Notice", PrimitiveType.Cube, new Vector3(-6.4f, 1.5f, 3.0f), new Vector3(0.7f, 0.5f, 0.01f), EnsureUnlitMaterial("Paper", new Color(0.93f, 0.90f, 0.82f)));
+            PropKit.LitterBin(s, new Vector3(-4.8f, 0f, 2.6f));
+            // Along the rest of the platform, low things only, so the train behind is never hidden: the station's name,
+            // planters of autumn flowers and a luggage trolley.
+            PropKit.StationNameBoard(s, new Vector3(9.5f, 0f, 2.9f), "MAPLE VALLEY");
+            PropKit.Planter(s, new Vector3(4.4f, 0f, 2.8f), 1);
+            PropKit.Planter(s, new Vector3(13.6f, 0f, 2.8f), 2);
+            PropKit.LuggageTrolley(s, new Vector3(16.5f, 0f, 2.6f));
 
             // The lamp, the only light on the platform.
             AddPrimitive(s, "LampPole", PrimitiveType.Cylinder, new Vector3(-2f, 1.9f, 2.4f), new Vector3(0.1f, 1.9f, 0.1f), Metal());
@@ -251,11 +280,7 @@ namespace Leaving.EditorTools
         internal static void AddBoard(Transform area, float x, string prompt, string node)
         {
             GameObject board = AddSpot(area, "Board", x, 0f, prompt, node, 0.9f, 2.8f);
-            AddPrimitive(board.transform, "Post", PrimitiveType.Cylinder, new Vector3(0f, 1.2f, 2.6f), new Vector3(0.08f, 1.2f, 0.08f), Metal());
-            AddPrimitive(board.transform, "Panel", PrimitiveType.Cube, new Vector3(0f, 2.5f, 2.6f), new Vector3(1.8f, 0.7f, 0.1f), Metal());
-            for (int line = 0; line < 3; line++)
-                AddPrimitive(board.transform, "Line", PrimitiveType.Cube, new Vector3(-0.2f + line * 0.1f, 2.7f - line * 0.18f, 2.54f),
-                    new Vector3(1.2f - line * 0.3f, 0.06f, 0.01f), EnsureUnlitMaterial("BoardText", new Color(1f, 0.70f, 0.30f)));
+            PropKit.DeparturesBoard(board.transform, new Vector3(0f, 0f, 2.6f));
         }
 
         // ---------------------------------------------------------------- minigame pieces

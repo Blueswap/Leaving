@@ -34,20 +34,30 @@ title: Ch2_Someone
 
 title: Ch2_Opening
 ---
+<<act Someone wave>>
 Someone: You found the way down.
 -> You said the river. This is the river.
+    <<act Someone nod>>
     Someone: It is. I wasn't sure which way you'd come.
 -> I nearly went up the hill out of habit.
+    <<act Someone laugh>>
     Someone: I thought about waiting up there. Then I thought, no. I said the river.
 <<if $ch1_almost_stayed_home>>
+    <<act Someone think>>
     Someone: No trouble with the bus this year?
+    <<act Me nod>>
     Me: I got on the first one.
 <<endif>>
+<<act Someone look_down>>
 Someone: It's louder down here than it looks from the top.
 -> I like it.
+    <<act Someone nod>>
     Someone: Good. So do I.
 -> It never stops, does it.
+    <<pose Someone look_down>>
     Someone: Not that I've seen. And I've watched it a long time.
+<<pose Someone none>>
+<<act Someone excited>>
 Someone: I said I'd show you how to skip a stone.
 <<jump Ch2_StoneSkipping_Ask>>
 ===
@@ -55,10 +65,13 @@ Someone: I said I'd show you how to skip a stone.
 title: Ch2_Hub
 ---
 <<if visited_count("Ch2_Hub") == 0>>
+    <<pose Someone listen>>
     Someone: Mm?
 <<elseif visited_count("Ch2_Hub") == 1>>
+    <<act Someone nod>>
     Someone: Go on.
 <<else>>
+    <<pose Someone listen>>
     Someone: I'm listening.
 <<endif>>
 -> About those stones. <<if not $ch2_done>>
@@ -76,6 +89,7 @@ title: Ch2_Hub
 -> It's been a year. <<if not visited("Ch2_Topic_Year")>>
     <<jump Ch2_Topic_Year>>
 -> Nothing. Just listening to it.
+    <<pose Someone look_down>>
     Someone: Then listen.
 ===
 
@@ -83,15 +97,21 @@ title: Ch2_Hub
 
 title: Ch2_Topic_Hill
 ---
+<<act Me point>>
 Me: You can see the hill from the path. The tree looks small.
+<<act Someone look_up>>
 Someone: Everything does, from underneath.
 <<if $ch1_wants_to_carve>>
+    <<act Someone think>>
     Someone: Did you bring the knife?
     -> I forgot.
+        <<act Someone shrug>>
         Someone: Then the stone stays the way it is another year.
     -> I changed my mind.
+        <<act Someone nod>>
         Someone: That's allowed.
 <<else>>
+    <<act Someone look_up>>
     Someone: I like knowing it's up there while we're down here.
 <<endif>>
 <<jump Ch2_Hub>>
@@ -99,66 +119,97 @@ Someone: Everything does, from underneath.
 
 title: Ch2_Topic_Boat
 ---
+<<act Me point>>
 Me: Whose boat is that?
+<<act Someone shrug>>
 Someone: Nobody's, as far as I can tell. It's been upside down as long as I've been coming.
 -> We could turn it over.
+    <<act Someone think>>
     Someone: And go where?
     Me: Across.
+    <<act Someone laugh>>
     Someone: There's a bridge for that.
 -> Somebody must miss it.
+    <<act Someone sigh>>
     Someone: Maybe. Or they got where they were going and didn't need it any more.
 <<jump Ch2_Hub>>
 ===
 
 title: Ch2_Topic_House
 ---
+<<act Me point>>
 Me: I walked down to the house. The one with the lights.
+<<act Someone surprised>>
 Someone: And?
+<<act Me shrug>>
 Me: It's bigger than it looked. That's all. Nobody came to the window.
+<<act Someone look_down>>
 Someone: They never do.
 -> Have you knocked?
+    <<act Someone shake>>
     Someone: No.
+    <<act Me reach>>
     Me: Why not?
+    <<pose Someone look_down>>
     Someone: I'd rather not know who doesn't answer.
 -> Maybe next year I'll knock.
+    <<act Someone nod>>
     Someone: Maybe next year.
 <<jump Ch2_Hub>>
 ===
 
 title: Ch2_Topic_Bridge
 ---
+<<act Me point>>
 Me: Where does the bridge go?
+<<act Someone shrug>>
 Someone: The other side.
+<<act Me think>>
 Me: And after that?
+<<act Someone think>>
 Someone: A road. A town, eventually. You'd know it better than I would.
 -> Come and see it.
+    <<act Someone shake>>
     Someone: I'm all right on this side.
 -> I suppose I would.
+    <<act Someone nod>>
     Someone: Tell me about it some time.
 <<jump Ch2_Hub>>
 ===
 
 title: Ch2_Topic_Flask
 ---
+<<act Me think>>
 Me: Somebody left a flask on the jetty. Two cups. "For the two on the hill."
+<<act Someone surprised>>
 Someone: Was it warm?
+<<act Me shake>>
 Me: I didn't touch it. It wasn't for us.
+<<act Someone nod>>
 Someone: Two is the right number of cups.
 -> Who's W?
+    <<act Someone shrug>>
     Someone: Somebody who signs things W, I'd guess.
+    <<act Me shrug>>
     Me: That's no help.
+    <<act Someone laugh>>
     Someone: It wasn't meant to be. It was meant to be tea.
 -> You think it was for us.
+    <<pose Someone look_up>>
     Someone: I think somebody's been watching that hill a long time.
 <<jump Ch2_Hub>>
 ===
 title: Ch2_Topic_Year
 ---
+<<act Me sigh>>
 Me: It's been a year.
+<<act Someone think>>
 Someone: Has it? It felt shorter than the last one.
 -> It felt longer to me.
+    <<act Someone laugh>>
     Someone: Then we'll call it even.
 -> They do that.
+    <<act Someone laugh>>
     Someone: Don't say that. You sound old.
 <<jump Ch2_Hub>>
 ===
@@ -167,19 +218,23 @@ Someone: Has it? It felt shorter than the last one.
 
 title: Ch2_StoneSkipping_Ask
 ---
+<<act Someone excited>>
 Someone: Pick a flat one. Flat matters more than round.
 -> Show me.
     <<jump Ch2_StoneSkipping>>
 -> I already know how.
     <<set $ch2_knows_how = true>>
+    <<act Someone laugh>>
     Someone: Then this won't take long.
     <<jump Ch2_StoneSkipping>>
 -> In a minute.
+    <<act Someone nod>>
     Someone: The river will wait. It's good at that.
 ===
 
 title: Ch2_StoneSkipping
 ---
+<<act Someone point>>
 Someone: Low, and let it go late. Watch.
 <<jump Ch2_StoneSkipping_Play>>
 ===
@@ -189,25 +244,35 @@ title: Ch2_StoneSkipping_Play
 <<start_minigame>>
 <<if $minigame_won>>
     <<if $ch2_knows_how>>
+        <<act Someone surprised>>
         Someone: You did know how.
+        <<act Me shrug>>
         Me: I said so.
     <<else>>
+        <<act Someone excited>>
         Someone: There. You've got it.
+        <<act Me laugh>>
         Me: The last one, anyway.
     <<endif>>
     <<set $ch2_done = true>>
     <<dialogue_complete>>
+    <<act Someone think>>
     Someone: Next year, come and find me where you grew up.
     -> You don't know where that is.
+        <<act Someone laugh>>
         Someone: You'll show me. Bring a map if you have to.
     -> Why there?
+        <<act Someone shrug>>
         Someone: You've seen my places. I'd like to see one of yours.
 <<else>>
+    <<act Someone shrug>>
     Someone: The river kept those.
     -> Again.
+        <<act Someone nod>>
         Someone: Five more. Flat ones.
         <<jump Ch2_StoneSkipping_Play>>
     -> In a minute.
+        <<act Someone nod>>
         Someone: The stones aren't going anywhere.
 <<endif>>
 ===
@@ -231,6 +296,7 @@ title: Ch2_Fence
 <<else>>
     A fence that stopped keeping anything in a long time ago.
     -> Push the loose rail back.
+        <<act Me reach>>
         It holds for a moment, then drops again.
     -> Leave it.
         It's found the way it wants to hang.
@@ -243,6 +309,7 @@ title: Ch2_HillView
     The maple is still there. Of course it is.
 <<else>>
     From down here the hill is most of the sky.
+    <<act Me look_up>>
     The maple is a red dot on top of it. Last year you were standing under that.
 <<endif>>
 ===
@@ -264,6 +331,7 @@ title: Ch2_Boat
 <<else>>
     A rowing boat, turned over on the grass.
     -> Knock on the hull.
+        <<act Me reach>>
         It sounds dry all the way through.
     -> Look underneath.
         Too dark to see. Something small moves away from the light.
@@ -299,6 +367,7 @@ title: Ch2_Jetty
     A short jetty. Two of the boards are newer than the rest.
     At the end, a flask and two clean cups on a folded tea towel. A note is tucked under the flask.
     "For the two on the hill. — W."
+    <<act Me shake>>
     It must be for somebody else. There are lots of hills.
     -> Walk to the end.
         The water is clearer out here. You can see the bottom, and nothing on it.
@@ -323,6 +392,7 @@ title: Ch2_House
     Both windows lit. No shadows crossing them.
 <<else>>
     The house from the hill. Last year you could cover it with a thumb.
+    <<act Me look_up>>
     From here you can count the panes in the windows. Both are lit.
     You wait a while for someone to pass behind the glass.
 <<endif>>

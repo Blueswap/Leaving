@@ -44,6 +44,9 @@ namespace Leaving.EditorTools
             AddPrimitive(lamp, "Stem", PrimitiveType.Cylinder, new Vector3(0f, 0.26f, 0f), new Vector3(0.035f, 0.24f, 0.035f), Metal());
             AddPrimitive(lamp, "Shade", PrimitiveType.Cylinder, new Vector3(0.06f, 0.52f, 0f), new Vector3(0.36f, 0.12f, 0.36f), shade)
                 .transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            // The shade's lower rim glows where the bulb lights it from inside.
+            AddPrimitive(lamp, "ShadeGlow", PrimitiveType.Cylinder, new Vector3(0.07f, 0.46f, 0f), new Vector3(0.34f, 0.02f, 0.34f),
+                EnsureUnlitMaterial("LampShadeGlow", new Color(1.3f, 0.88f, 0.48f))).transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
             AddPrimitive(lamp, "Bulb", PrimitiveType.Sphere, new Vector3(0.07f, 0.44f, 0f), new Vector3(0.13f, 0.1f, 0.13f), Bulb());
             AddBulbLight(lamp, new Vector3(0.07f, 0.4f, -0.15f), 7f, 3.2f, false);
             PaintKit.AddLightCone(lamp, new Vector3(0.07f, 0.44f, -0.25f), 0.44f, 0.9f, new Color(LampColour.r, LampColour.g, LampColour.b, 0.8f));
@@ -52,9 +55,14 @@ namespace Leaving.EditorTools
         /// <summary>A hanging lamp: flex, shade, bulb, light and a cone down to the floor. Returns the glowing parts.</summary>
         internal static (Renderer Bulb, Light Light, GameObject Cone) AddPendant(Transform parent, Vector3 bulb, float drop, bool lit)
         {
+            // Hung from a mount at the ceiling, so it can turn very slightly on its flex.
+            var mount = new GameObject("PendantMount").transform;
+            mount.SetParent(parent, false);
+            mount.localPosition = bulb + new Vector3(0f, 1.9f, 0f);
+            FurnitureKit.AddSway(mount.gameObject, 0.9f, 4.6f, 0.2f);
             var pendant = new GameObject("Pendant").transform;
-            pendant.SetParent(parent, false);
-            pendant.localPosition = bulb;
+            pendant.SetParent(mount, false);
+            pendant.localPosition = new Vector3(0f, -1.9f, 0f);
             Material shade = EnsureMaterial("LampShade", new Color(0.86f, 0.62f, 0.30f));
             AddPrimitive(pendant, "Flex", PrimitiveType.Cylinder, new Vector3(0f, 1f, 0f), new Vector3(0.02f, 0.9f, 0.02f), Metal());
             AddPrimitive(pendant, "Shade", PrimitiveType.Sphere, new Vector3(0f, 0.12f, 0f), new Vector3(0.7f, 0.32f, 0.7f), shade);
@@ -79,12 +87,18 @@ namespace Leaving.EditorTools
             }
             AddPrimitive(parent, "CurtainRod", PrimitiveType.Cylinder, new Vector3(centreX, centreY + height * 0.5f + 0.18f, wallZ - 0.16f),
                 new Vector3(0.04f, width * 0.5f + 0.5f, 0.04f), Metal()).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            float rodY = centreY + height * 0.5f + 0.18f;
             foreach (int side in new[] { -1, 1 })
             {
                 float x = centreX + side * (width * 0.5f + 0.05f);
+                // Each side hangs from the rod and stirs a little in the draught from the window.
+                var hang = new GameObject("CurtainHang").transform;
+                hang.SetParent(parent, false);
+                hang.localPosition = new Vector3(x, rodY, wallZ - 0.14f);
+                FurnitureKit.AddSway(hang.gameObject, 0.7f, 6.5f, side > 0 ? 0.37f : 0f);
                 // Gathered: three soft folds side by side.
                 for (int fold = 0; fold < 3; fold++)
-                    AddPrimitive(parent, "Curtain", PrimitiveType.Cylinder, new Vector3(x + (fold - 1) * 0.12f, centreY - 0.1f, wallZ - 0.14f - (fold % 2) * 0.03f),
+                    AddPrimitive(hang, "Curtain", PrimitiveType.Cylinder, new Vector3((fold - 1) * 0.12f, centreY - 0.1f - rodY, -(fold % 2) * 0.03f),
                         new Vector3(0.16f, (height + 0.4f) * 0.5f, 0.1f), curtain);
             }
         }
@@ -229,7 +243,7 @@ namespace Leaving.EditorTools
                 EnsureMaterial("Radiator", new Color(0.86f, 0.84f, 0.78f)));
             AddPrimitive(room, "PlantPot", PrimitiveType.Cylinder, new Vector3(-2.85f, 1.6f, wallZ - 0.22f), new Vector3(0.18f, 0.1f, 0.18f),
                 EnsureMaterial("Terracotta", new Color(0.70f, 0.38f, 0.26f)));
-            PaintKit.AddCanopy(room, "Plant", new Vector3(-2.85f, 1.84f, wallZ - 0.24f), 0.34f, 0.32f, new Color(0.42f, 0.56f, 0.32f), 1);
+            FurnitureKit.AddSway(PaintKit.AddCanopy(room, "Plant", new Vector3(-2.85f, 1.84f, wallZ - 0.24f), 0.34f, 0.32f, new Color(0.42f, 0.56f, 0.32f), 1).gameObject, 2f, 4.2f, 0.3f);
 
             // The bed: a painted iron frame, a check quilt, two pillows, a folded blanket at the foot.
             Material iron = EnsureMaterial("BedIron", new Color(0.30f, 0.34f, 0.32f));
@@ -241,9 +255,9 @@ namespace Leaving.EditorTools
             }
             for (int i = 0; i < 4; i++)
                 AddPrimitive(room, "BedBar", PrimitiveType.Cube, new Vector3(-6.15f, 0.85f, 1.15f + i * 0.3f), new Vector3(0.03f, 0.7f, 0.03f), iron);
-            AddPrimitive(room, "Quilt", PrimitiveType.Cube, new Vector3(-4.75f, 0.69f, 1.58f), new Vector3(2.3f, 0.08f, 1.3f), quilt);
-            AddPrimitive(room, "FoldedBlanket", PrimitiveType.Cube, new Vector3(-3.95f, 0.76f, 1.58f), new Vector3(0.45f, 0.08f, 1.32f),
-                EnsureMaterial("Blanket", new Color(0.55f, 0.30f, 0.24f)));
+            // Made up: mattress, sheet turned down, a pillow, the quilt hanging over the near side, a blanket at the foot.
+            FurnitureKit.MadeBed(room, -6.15f, -3.65f, 1.6f, quilt, EnsureMaterial("Blanket", new Color(0.55f, 0.30f, 0.24f)));
+            FurnitureKit.Slippers(room, new Vector3(-4.3f, 0f, 0.7f), new Color(0.36f, 0.42f, 0.52f));
 
             // A rug on the boards.
             AddPrimitive(room, "RugBorder", PrimitiveType.Cube, new Vector3(-1.5f, 0.012f, 0.6f), new Vector3(3.6f, 0.02f, 1.6f),
@@ -252,22 +266,21 @@ namespace Leaving.EditorTools
                 EnsureMaterial("Rug", new Color(0.70f, 0.48f, 0.30f)));
 
             // The desk, with drawers, a chair tucked in and the lamp.
-            AddPrimitive(room, "DeskTop", PrimitiveType.Cube, new Vector3(1.6f, 0.76f, 1.7f), new Vector3(1.9f, 0.06f, 0.8f), DeskWood());
-            AddPrimitive(room, "DeskDrawers", PrimitiveType.Cube, new Vector3(2.25f, 0.37f, 1.7f), new Vector3(0.6f, 0.72f, 0.74f), DeskWood());
-            for (int i = 0; i < 3; i++)
-                AddPrimitive(room, "DrawerKnob", PrimitiveType.Sphere, new Vector3(2.25f, 0.15f + i * 0.24f, 1.32f), Vector3.one * 0.05f, Metal());
-            AddPrimitive(room, "DeskLeg", PrimitiveType.Cube, new Vector3(0.72f, 0.37f, 1.7f), new Vector3(0.06f, 0.74f, 0.74f), DeskWood());
-            AddPrimitive(room, "ChairSeat", PrimitiveType.Cube, new Vector3(1.3f, 0.48f, 1.25f), new Vector3(0.5f, 0.05f, 0.5f), Wood());
-            AddPrimitive(room, "ChairBack", PrimitiveType.Cube, new Vector3(1.3f, 0.78f, 1.02f), new Vector3(0.5f, 0.55f, 0.04f), Wood());
+            FurnitureKit.Desk(room, new Vector3(1.6f, 0f, 1.7f), new Vector3(1.9f, 0.79f, 0.8f), DeskWood());
+            // The chair pulled out a little, its back to the room, a jumper hung over it.
+            FurnitureKit.Chair(room, new Vector3(1.3f, 0f, 1.25f), Wood(), null, 0.5f, -1f);
+            FurnitureKit.DrapedJumper(room, new Vector3(1.3f, 1.31f, 1.03f), new Color(0.42f, 0.52f, 0.44f));
             AddDeskLamp(room, new Vector3(2.35f, 0.79f, 1.85f));
+            FurnitureKit.Mug(room, new Vector3(1.3f, 0.79f, 1.85f), new Color(0.86f, 0.82f, 0.72f));
+            // Dust turning in the lamplight.
+            FurnitureKit.DustMotes(room, new Vector3(2.2f, 1.3f, 1.5f), new Vector3(1.1f, 1f, 0.6f), LampColour);
             AddPrimitive(room, "BookStack", PrimitiveType.Cube, new Vector3(0.95f, 0.86f, 1.9f), new Vector3(0.3f, 0.14f, 0.22f),
                 EnsureMaterial("BookSpines", new Color(0.70f, 0.56f, 0.50f)));
 
             // Books along the shelf, a wardrobe past the door, the coat hook with the scarf.
-            AddPrimitive(room, "ShelfBooks", PrimitiveType.Cube, new Vector3(3.05f, 1.8f, wallZ - 0.22f), new Vector3(0.7f, 0.3f, 0.22f),
-                EnsureMaterial("BookSpines", new Color(0.70f, 0.56f, 0.50f)));
-            AddPrimitive(room, "Wardrobe", PrimitiveType.Cube, new Vector3(6.6f, 1.2f, 2.6f), new Vector3(1.3f, 2.4f, 0.8f),
-                EnsureMaterial("Wardrobe", new Color(0.55f, 0.40f, 0.28f)));
+            AddPrimitive(room, "BookShelf", PrimitiveType.Cube, new Vector3(3.05f, 1.63f, wallZ - 0.2f), new Vector3(1f, 0.04f, 0.3f), Wood());
+            FurnitureKit.Books(room, new Vector3(2.62f, 1.65f, wallZ - 0.22f), 11, 3);
+            FurnitureKit.Wardrobe(room, new Vector3(6.6f, 0f, 2.6f), new Vector3(1.3f, 2.2f, 0.8f), EnsureMaterial("Wardrobe", new Color(0.55f, 0.40f, 0.28f)));
             AddPrimitive(room, "CoatHook", PrimitiveType.Cube, new Vector3(4.4f, 1.9f, wallZ - 0.06f), new Vector3(0.5f, 0.06f, 0.06f), Wood());
             AddPrimitive(room, "HangingScarf", PrimitiveType.Cube, new Vector3(4.3f, 1.5f, wallZ - 0.1f), new Vector3(0.16f, 0.8f, 0.04f),
                 EnsureMaterial("ScarfMustard", new Color(0.92f, 0.70f, 0.24f)));
@@ -311,11 +324,13 @@ namespace Leaving.EditorTools
             {
                 float x = 3.75f + i * 0.6f;
                 AddPrimitive(room, "WallCupboard", PrimitiveType.Cube, new Vector3(x, 2.6f, wallZ - 0.2f), new Vector3(0.56f, 0.8f, 0.36f), cupboard);
-                AddPrimitive(room, "Knob", PrimitiveType.Sphere, new Vector3(x + 0.2f, 2.35f, wallZ - 0.4f), Vector3.one * 0.05f, Metal());
+                FurnitureKit.PanelFront(room, new Vector2(x, 2.6f), new Vector2(0.56f, 0.8f), wallZ - 0.38f, cupboard, i % 2 == 0 ? 1 : -1);
             }
-            // Doors on the cupboards under the worktop.
+            // Panelled doors on the cupboards under the worktop, and a dark plinth along the floor.
             for (int i = 0; i < 5; i++)
-                AddPrimitive(room, "DoorKnob", PrimitiveType.Sphere, new Vector3(2.3f + i * 0.68f, 0.72f, 2.33f), Vector3.one * 0.05f, Metal());
+                FurnitureKit.PanelFront(room, new Vector2(2.34f + i * 0.68f, 0.5f), new Vector2(0.66f, 0.7f), 2.35f, cupboard, i % 2 == 0 ? 1 : -1);
+            AddPrimitive(room, "Plinth", PrimitiveType.Cube, new Vector3(3.7f, 0.06f, 2.37f), new Vector3(3.4f, 0.12f, 0.04f), Metal());
+            FurnitureKit.WallShade(room, new Vector3(3.7f, 0f, wallZ - 0.02f), 3.8f, 1.1f);
             foreach (float x in new[] { 4.95f, 5.3f })
                 AddPrimitive(room, "Hob", PrimitiveType.Cylinder, new Vector3(x, 0.965f, 2.85f), new Vector3(0.26f, 0.01f, 0.26f), Metal());
             AddPrimitive(room, "TeaTowel", PrimitiveType.Cube, new Vector3(2.7f, 0.62f, 2.31f), new Vector3(0.3f, 0.45f, 0.02f),
@@ -324,7 +339,7 @@ namespace Leaving.EditorTools
             AddCurtains(room, -6f, 2.4f, 2.5f, 2f, wallZ, new Color(0.86f, 0.80f, 0.56f));
             AddPrimitive(room, "PlantPot", PrimitiveType.Cylinder, new Vector3(-6.8f, 1.6f, wallZ - 0.22f), new Vector3(0.2f, 0.1f, 0.2f),
                 EnsureMaterial("Terracotta", new Color(0.70f, 0.38f, 0.26f)));
-            PaintKit.AddCanopy(room, "Plant", new Vector3(-6.8f, 1.86f, wallZ - 0.24f), 0.38f, 0.34f, new Color(0.40f, 0.54f, 0.30f), 2);
+            FurnitureKit.AddSway(PaintKit.AddCanopy(room, "Plant", new Vector3(-6.8f, 1.86f, wallZ - 0.24f), 0.38f, 0.34f, new Color(0.40f, 0.54f, 0.30f), 2).gameObject, 2f, 4.6f, 0.6f);
 
             AddPrimitive(room, "RugBorder", PrimitiveType.Cube, new Vector3(0f, 0.012f, 1.5f), new Vector3(3.4f, 0.02f, 1.9f),
                 EnsureMaterial("RugBorder", new Color(0.36f, 0.22f, 0.20f)));

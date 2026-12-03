@@ -6,9 +6,12 @@ title: Prologue_Start
 ---
 Winter. A kitchen full of boxes, and a radiator that ticks like it's counting something.
 A tea tin on the windowsill. Two names on the lid, in someone else's handwriting.
+<<act Me reach>>
 You open it. No tea. A sheet of paper, folded small, soft at the creases.
 A map. The roads in one hand. A tree in another, much too big for the page.
+<<pose Me look_down>>
 Me: I drew the roads. He drew the tree.
+<<act Me sigh>>
 Me: I'd forgotten which half was whose.
 <<wait_seconds 1>>
 <<depart>>

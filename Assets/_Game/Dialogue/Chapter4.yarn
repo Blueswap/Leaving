@@ -32,29 +32,43 @@ title: Ch4_Someone
     <<jump Ch4_Opening>>
 <<endif>>
 <<if $ch4_goodbye>>
+    <<act Someone point>>
     Someone: The train won't wait. Trains are like that.
 <<elseif $ch4_told>>
+    <<act Someone nod>>
     Someone: The river, if you want it. Then the station.
 <<else>>
+    <<act Someone point>>
     Someone: The door's open. She'd want us to use the kettle.
 <<endif>>
 ===
 title: Ch4_Opening
 ---
+<<act Someone look_down>>
 Someone: You noticed, then.
+<<act Me point>>
 Me: The lights. I could see it from the bus. The whole valley's dark.
+<<act Someone nod>>
 Someone: First time.
 -> Is she all right?
+    <<act Someone think>>
     Someone: Who?
+    <<act Me reach>>
     Me: Wren. Mrs Hollis. It's her house, isn't it. It always was.
+    <<act Someone nod>>
     Someone: You remembered.
 -> Maybe nobody lives here after all.
+    <<act Someone look_up>>
     Someone: Somebody does. Somebody always did.
+<<act Someone point>>
 Someone: The door isn't locked. I checked.
 -> We can't just go in.
+    <<act Someone laugh>>
     Someone: We were always just going in. You used to take your shoes off on the mat and she'd tell you not to bother.
 -> You checked?
+    <<act Someone shrug>>
     Someone: I said I'd make tea. I couldn't make it on the doorstep.
+<<act Someone reach>>
 Someone: Come on. It's cold, and you look like you've got something to say.
 ===
 title: Ch4_DarkHouse
@@ -62,8 +76,10 @@ title: Ch4_DarkHouse
 <<if visited("Ch4_DarkHouse")>>
     Every window dark. It looks smaller with nothing behind the glass.
 <<else>>
+    <<act Me look_up>>
     The house with the lights. Up close, without them, it's only a house.
     Peeling paint on the sills. A boot scraper shaped like a hedgehog.
+    <<act Me surprised>>
     You've looked at this house from the hill every year of your life and never once seen the hedgehog.
 <<endif>>
 ===
@@ -72,7 +88,9 @@ title: Ch4_HillView
 <<if visited("Ch4_HillView")>>
     The hill, black against a sky that hasn't quite given up.
 <<else>>
+    <<act Me look_up>>
     From down here the hill is a dark hump. You can just pick out the maple on top.
+    <<act Me sigh>>
     So this is what she saw. Every evening, every autumn. Two shapes under a tree.
 <<endif>>
 ===
@@ -83,6 +101,7 @@ title: Ch4_Mailbox
 <<else>>
     A mailbox on a post. W. HOLLIS, in white paint gone yellow.
     -> Look inside.
+        <<act Me reach>>
         Circulars. A seed catalogue. A postcard of the city with WINTER WITH ME, MUM? on the back and a phone number.
     -> Leave it.
         Her post is her business. It always was.
@@ -96,21 +115,28 @@ title: Ch4_Someone_Kitchen
 <<elseif not $ch4_told>>
     <<jump Ch4_Telling>>
 <<else>>
+    <<act Someone shrug>>
     Someone: The cups can stay in the sink. She'd say leave them.
 <<endif>>
 ===
 title: Ch4_Tea_Ask
 ---
 <<if visited("Ch4_Tea_Ask")>>
+    <<act Someone point>>
     Someone: Kettle?
 <<else>>
+    <<act Someone excited>>
     Someone: Two cups. Two good ones, in a row, or she'd make us start again.
+    <<act Me surprised>>
     Me: You remember that?
+    <<pose Someone look_down>>
     Someone: I remember everything she said in this kitchen. I just don't say it.
 <<endif>>
 -> Put the kettle on.
     <<jump Ch4_Tea>>
 -> In a minute.
+    <<pose Someone none>>
+    <<act Someone laugh>>
     Someone: The kettle's not going anywhere. That's the nice thing about kettles.
 ===
 title: Ch4_Tea
@@ -118,36 +144,55 @@ title: Ch4_Tea
 <<start_minigame>>
 <<if $minigame_won>>
     <<set $ch4_tea_done = true>>
+    <<act Someone look_up>>
     Someone: There. The colour of the leaves outside.
+    <<act Someone nod>>
     Someone: Not a second after.
     <<jump Ch4_Telling>>
 <<else>>
+    <<act Someone shake>>
     Someone: Too strong. She'd pour it on the roses.
     -> Again.
         <<jump Ch4_Tea>>
     -> Let it cool a minute.
+        <<act Someone nod>>
         Someone: Fine. I'll guard the kettle.
 <<endif>>
 ===
 title: Ch4_Telling
 ---
+<<pose Me look_down>>
 You hold the cup with both hands. It gives you something to look at.
 Me: I've got a job.
+<<act Someone nod>>
 Someone: That's good.
+<<pose Me sad>>
 Me: It's a long way away. Overseas.
+<<pose Someone look_down>>
 Someone: Ah.
 Me: It starts in January. It's for three years, and then probably for longer than that.
 -> I won't be able to come back next autumn.
+    <<act Someone nod>>
     Someone: No.
 -> I don't know when I'll be back.
+    <<act Someone nod>>
     Someone: No. You wouldn't.
+<<pose Someone none>>
+<<act Someone look_down>>
 Someone drinks his tea. It's the first time you've ever seen him drink anything.
+<<act Someone look_up>>
 Someone: Then we should do it properly.
+<<pose Me none>>
+<<act Me surprised>>
 Me: Do what properly?
+<<act Someone laugh>>
 Someone: Leaving. You've only ever done it badly. Once on a bus with your coat buttoned wrong.
+<<act Me shrug>>
 Me: How do you know my coat was buttoned wrong?
+<<act Someone laugh>>
 Someone: Everyone knows. It was a famous coat.
 <<set $ch4_told = true>>
+<<act Someone reach>>
 Someone: The river first. Then I'll walk you to the train.
 ===
 title: Ch4_Note
@@ -159,6 +204,7 @@ title: Ch4_Note
     "Gone to my daughter's in the city for the winter. Too many stairs here, she says, and she's right, but don't tell her.
     Kettle's the noisy one. Tea's where it always was. Two good cups make a conversation.
     Lights are on the timer. If they're off, the timer's broken, and I'm sorry. — Wren."
+    <<act Me sigh>>
     You read it twice. The note isn't addressed to anybody. It doesn't need to be.
 <<endif>>
 ===
@@ -170,6 +216,7 @@ title: Ch4_Tin
         <<jump Mem_Tea>>
     -> Leave it.
 <<else>>
+    <<act Me reach>>
     A tea tin on the shelf, dented at one corner.
     On the lid, in her careful capitals, two names. One of them is yours.
     The other has been rubbed by so many thumbs you can't read it any more.
@@ -186,6 +233,7 @@ title: Ch4_Fridge
     The fridge door is covered in photographs, held on with magnets shaped like fruit.
     Grandchildren. A dog. A wedding.
     And in the middle, sun-bleached, two children under a maple. A young hare with ears too long for the frame, and a fawn with no antlers yet.
+    <<act Me surprised>>
     It's the same photo that's on your bedroom wall. Of course it is. She took it.
 <<endif>>
 ===
@@ -210,25 +258,32 @@ title: Ch4_Clock
 title: Ch4_Someone_River
 ---
 <<if not $ch4_told>>
+    <<act Someone shake>>
     Someone: Tea first. It's too cold for the river without tea.
 <<elseif not $ch4_stones_done>>
     <<jump Ch4_Stones_Ask>>
 <<else>>
+    <<act Someone point>>
     Someone: That one went all the way to the bend.
 <<endif>>
 ===
 title: Ch4_Stones_Ask
 ---
 <<if visited("Ch4_Stones_Ask")>>
+    <<act Someone nod>>
     Someone: Three stones. Make them count.
 <<else>>
+    <<act Someone look_down>>
     Someone: It's high this year. Fast. Mind the stones under the surface.
+    <<act Me reach>>
     Me: Aren't you going to show me first?
+    <<act Someone shake>>
     Someone: You know how.
 <<endif>>
 -> Three stones, then.
     <<jump Ch4_Stones>>
 -> Not yet.
+    <<act Someone shrug>>
     Someone: The river will still be here. I mean that as a comfort.
 ===
 title: Ch4_Stones
@@ -236,15 +291,21 @@ title: Ch4_Stones
 <<start_minigame stones_fast>>
 <<if $minigame_won>>
     <<set $ch4_stones_done = true>>
+    <<act Someone nod>>
     Someone: Low, and let it go late.
+    <<act Me think>>
     Me: You used to say that.
+    <<act Someone shrug>>
     Someone: Did I? Or did you?
+    <<turn_away Someone>>
     He doesn't wait for an answer. He never does.
 <<else>>
+    <<act Someone shrug>>
     Someone: The river took those. It's greedy this time of year.
     -> Again.
         <<jump Ch4_Stones>>
     -> Leave it.
+        <<act Someone sigh>>
         Someone: All right. Some years the river wins.
         <<set $ch4_stones_done = true>>
 <<endif>>
@@ -254,6 +315,7 @@ title: Ch4_Water
 <<if visited("Ch4_Water")>>
     Brown and quick, with a sound like a crowd a long way off.
 <<else>>
+    <<act Me look_down>>
     The river is high, almost to the top of the bank. It carries leaves past faster than you can count them.
     Two years ago you could see the bottom from here.
 <<endif>>
@@ -262,8 +324,10 @@ title: Ch4_Water
 title: Ch4_Someone_Station
 ---
 <<if not $ch4_told>>
+    <<act Someone shake>>
     Someone: Your train's not for hours. Tea first.
 <<elseif $ch4_goodbye>>
+    <<act Someone point>>
     Someone: Go on. You'll miss it.
 <<else>>
     <<jump Ch4_Goodbye>>
@@ -271,36 +335,63 @@ title: Ch4_Someone_Station
 ===
 title: Ch4_Goodbye
 ---
+<<act Someone look_up>>
 Someone: I've never been this far before.
 Me: To the station?
+<<pose Someone look_down>>
 Someone: To the end of anything.
 <<if not $ch4_stones_done>>
+    <<pose Someone none>>
+    <<act Someone sigh>>
     Someone: We didn't go to the river.
+    <<act Me nod>>
     Me: Next time.
+    <<act Someone nod>>
     Someone: Next time.
 <<endif>>
 -> Will you be here? Next year, or whenever it is.
+    <<act Someone shrug>>
     Someone: I'm always here. That's the trouble with me.
 -> Come with me.
     <<set $ch4_asked_him = true>>
+    <<act Someone laugh>>
     Someone: Where would I sit?
+    <<act Me reach>>
     Me: I'm serious.
+    <<pose Someone look_down>>
     Someone: I know. That's why I'm making a joke.
+<<pose Me sad>>
 Me: I'm sorry. For not saying it sooner. For the bus.
+<<pose Someone none>>
+<<act Someone shake>>
 Someone: You were twelve. Twelve-year-olds aren't allowed to do anything properly. It's the law.
 Me: You didn't come to the bus stop.
+<<act Someone look_up>>
 Someone: I was at the tree.
+<<pose Someone look_down>>
 Someone: I'm always at the tree.
 <<train_arrive>>
+<<pose Me none>>
+<<pose Someone none>>
+<<turn_away Someone>>
 The train comes in with its lights on, slower than you want it to.
+<<turn_back Someone>>
+<<act Someone nod>>
 Someone: Go on.
 -> Hug him.
+    <<hug Me Someone>>
     He's warmer than you expected, and lighter. He smells of leaves and kettle steam.
+    <<act Someone nod>>
     Someone: There. Properly.
 -> Shake his hand.
+    <<act Me reach>>
+    <<act Someone laugh>>
     Someone: Very formal.
+    <<act Me shrug>>
     Me: I'm practising for my new job.
+    <<act Someone shake>>
     Someone: Practise on someone else. Come here.
+    <<hug Me Someone>>
     He hugs you anyway. He's lighter than you expected.
 <<set $ch4_goodbye = true>>
 <<dialogue_complete>>
@@ -334,6 +425,7 @@ title: Ch4_Train
 <<else>>
     You find a seat by the window.
     Through the glass there is your own face, and behind your face the platform, and on the platform the lamp.
+    <<act Someone wave>>
     Under the lamp, maybe, a shape. You put your hand flat on the glass.
     <<train_leave>>
     The lamp gets smaller. Then the station. Then the valley.

@@ -37,9 +37,17 @@ namespace Leaving.Tests
 
             Assert.IsTrue(brock.IsTalking, "Mr Brock is not talking during his conversation.");
             Assert.Less(rig.localScale.x, 0f, "Mr Brock did not turn to the narrator.");
+            // His lines are acted (<<act Brock shake>> and so on): while a gesture plays he is acting it, and once it
+            // is over he goes back to his Talk loop for the rest of the line.
             Animator animator = rig.GetComponent<Animator>();
+            var actor = brock.GetComponent<Actor>();
+            Assert.IsNotNull(actor, "Mr Brock can't be directed by the dialogue.");
+            float acted = Time.realtimeSinceStartup + 5f;
+            while (actor.Busy && Time.realtimeSinceStartup < acted)
+                yield return null;
+            yield return new WaitForSeconds(0.4f);
             Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("Talk") || animator.GetNextAnimatorStateInfo(0).IsName("Talk"),
-                "Mr Brock is not playing his Talk state.");
+                "Mr Brock is not playing his Talk state once his gesture is over.");
 
             float deadline = Time.realtimeSinceStartup + 20f;
             while (runner.IsDialogueRunning && Time.realtimeSinceStartup < deadline)

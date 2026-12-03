@@ -256,6 +256,7 @@ namespace Leaving.EditorTools
             rig.Animator = rig.Root.gameObject.AddComponent<Animator>();
             var controller = (AnimatorController)EnsureNeighbourController(rig, who);
             EnsureTalkState(controller, who.Name, () => TalkClip(rig, who.BushyTail ? 1.1f : 1.6f, 5f, 30f).Clip);
+            EnsureActingStates(controller, who.Name, rig);
             rig.Animator.runtimeAnimatorController = controller;
             return rig;
         }

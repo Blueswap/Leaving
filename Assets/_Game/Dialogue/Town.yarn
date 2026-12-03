@@ -19,41 +19,59 @@ title: Town_Variables
 title: Ch1_Pell
 ---
 <<if visited("Ch1_Pell")>>
+    <<act Pell point>>
     Mrs Pell: Go on, then. The hill won't climb itself, and neither will you, standing there.
 <<else>>
+    <<act Pell excited>>
     Mrs Pell: There you are. Room's aired, kettle's on, same as every October.
+    <<act Pell point>>
     Mrs Pell: You'll be off up the hill, I expect. You always are, first evening.
     -> Same as always.
+        <<act Pell nod>>
         Mrs Pell: Same as always. Some things ought to be.
     -> I nearly didn't come this year.
+        <<act Pell reach>>
         Mrs Pell: But you did. That's the part that counts, love.
+    <<act Pell look_down>>
     Mrs Pell: The lady down the valley had her lights on again last night. Somebody down there likes to know the way's lit.
 <<endif>>
 ===
 title: Ch1_Brock
 ---
 <<if visited("Ch1_Brock")>>
+    <<act Brock shrug>>
     Mr Brock: Still nothing for you. You're not on my round. You're in my autumn.
 <<else>>
+    <<act Brock shake>>
     Mr Brock: Evening. Nothing for you. Never is.
+    <<act Brock think>>
     Mr Brock: Only post I take down the valley is seed catalogues. And one letter a year goes out from there, in a hand like copperplate.
+    <<act Me think>>
     Me: Where to?
+    <<act Brock shrug>>
     Mr Brock: Not my business where it goes. Only that it goes.
 <<endif>>
 ===
 title: Ch1_Pip
 ---
 <<if visited("Ch1_Pip")>>
+    <<act Pip shy>>
     Pip: Mum says don't stare at people. I'm not staring. I'm looking.
 <<else>>
     A very small squirrel in a yellow raincoat is watching you over a pile of leaves.
+    <<act Pip point>>
     Pip: Are you the one who goes up the hill?
     -> I am.
+        <<act Pip excited>>
         Pip: What's up there?
+        <<act Me look_up>>
         Me: A tree.
+        <<act Pip surprised>>
         Pip: Just a tree?
+        <<act Me nod>>
         Me: Not just.
     -> Who told you that?
+        <<act Pip excited>>
         Pip: Mrs Pell. She says you come every year like a bird. I'm Pip. I'm six.
 <<endif>>
 ===
@@ -88,44 +106,66 @@ title: Ch1_StreetMailbox
 title: Ch2_Pell
 ---
 <<if visited("Ch2_Pell")>>
+    <<act Pell point>>
     Mrs Pell: Down to the river, is it? Mind the boards on that jetty.
 <<else>>
+    <<act Pell think>>
     Mrs Pell: Somebody was asking after you.
+    <<act Me surprised>>
     Me: After me?
+    <<act Pell nod>>
     Mrs Pell: Asking whether "the hare child" still came in autumn. Little old lady, round spectacles. Bought two tins of the smoky tea, like always.
     -> Who was she?
+        <<act Pell sigh>>
         Mrs Pell: Oh, love. You don't remember? No. You were very small.
+        <<act Pell laugh>>
         Mrs Pell: She'll tell you herself one of these years. She's in no hurry. Nor are you, it seems.
     -> What did you tell her?
+        <<act Pell excited>>
         Mrs Pell: That you did. Every year. She looked pleased as anything.
 <<endif>>
 ===
 title: Ch2_Brock
 ---
 <<if visited("Ch2_Brock")>>
+    <<act Brock sigh>>
     Mr Brock: Return to sender. Two words. They do a lot of damage, those two words.
 <<else>>
+    <<pose Brock look_down>>
     Mr Brock is turning an envelope over in his paws.
+    <<act Brock shake>>
     Mr Brock: This one's come back again. Return to sender, no such addressee.
+    <<act Brock think>>
     Mr Brock: Third year running. Same hand. Copperplate.
+    <<pose Brock none>>
+    <<act Me reach>>
     Me: Who's it for?
+    <<act Brock shy>>
     He tucks it away before you can see.
+    <<act Brock shrug>>
     Mr Brock: Somebody who moved. People do.
 <<endif>>
 ===
 title: Ch2_Pip
 ---
 <<if visited("Ch2_Pip")>>
+    <<act Pip shrug>>
     Pip: Plip. Plip. Plip. It's not skipping. It's just going in.
 <<else>>
     Pip is throwing stones into a puddle, very seriously.
+    <<act Pip shake>>
     Pip: It doesn't skip.
     -> Puddles are too short.
+        <<act Pip think>>
         Pip: Then I need a bigger puddle.
+        <<act Me laugh>>
         Me: That's called a river.
+        <<act Pip shake>>
         Pip: I'm not allowed at the river. I'm seven.
     -> Low, and let it go late.
+        <<act Me nod>>
         Pip throws low and late. The stone goes in exactly the same.
+        <<act Pip shrug>>
         Pip: That didn't help.
 <<endif>>
 ===
@@ -162,49 +202,70 @@ title: Ch3_Pell
 <<if visited("Ch3_Mailbox") and not visited("Ch3_Pell_Wren")>>
     <<jump Ch3_Pell_Wren>>
 <<elseif visited("Ch3_Pell")>>
+    <<act Pell point>>
     Mrs Pell: Your friend's in the park, I'd think. The quiet one. I've seen him there.
 <<else>>
+    <<act Pell look_up>>
     Mrs Pell: You've brought someone this year. I saw him go by. Tall, and very quiet.
     -> He's an old friend.
+        <<act Pell laugh>>
         Mrs Pell: The old ones are the best ones. Bring him in for a cup, if he'll come.
     -> You can see him?
+        <<act Pell laugh>>
         Mrs Pell: I'm old, love, not blind. Well. Not entirely.
 <<endif>>
 ===
 title: Ch3_Pell_Wren
 ---
+<<act Me point>>
 Me: The mailbox says W. Hollis.
+<<act Pell surprised>>
 Mrs Pell: Wren Hollis. Course it does. She ran this street before I did. Minded half the children on it. You two among them.
+<<pose Pell look_down>>
 Mrs Pell: She went down to the valley house the year after you left. Said the street was too quiet without you both.
 -> She's the one with the lights.
+    <<pose Pell none>>
+    <<act Pell look_up>>
     Mrs Pell: Every evening, every autumn. Says it's so people can find the way down. I say it's so she can see the hill.
 -> Why didn't you tell me?
+    <<act Pell shrug>>
     Mrs Pell: You never asked. And she said not to push. "They'll come down when they're ready."
 ===
 title: Ch3_Brock
 ---
 <<if visited("Ch3_Brock")>>
+    <<act Brock point>>
     Mr Brock: Hollis post goes down the valley. Has done for years.
 <<else>>
+    <<act Brock nod>>
     Mr Brock: Anything with Hollis on it, I forward down the valley. Has been that way since you were small.
+    <<act Brock shake>>
     Mr Brock: Funny. The letters she sends out still come back to me.
     -> Where does she send them?
+        <<act Brock shrug>>
         Mr Brock: An old address, in the city. Somebody moved and didn't say where.
+        <<pose Me look_down>>
         You think about your mother's old forwarding card, the one she never sent.
     -> That's sad.
+        <<act Brock sigh>>
         Mr Brock: It's the post. Half of it's sad. The other half's catalogues.
 <<endif>>
 ===
 title: Ch3_Pip
 ---
 <<if visited("Ch3_Pip")>>
+    <<act Pip wave>>
     Pip: He waved at me again. Your friend. From the park.
 <<else>>
+    <<act Pip think>>
     Pip: I drew the hopscotch. There's a double in the middle. No. Wait.
+    <<act Pip point>>
     Pip: Who's that with you sometimes? On the hill. I can see it from my window.
     -> A friend.
+        <<act Pip excited>>
         Pip: He waves at me. Nobody waves at me. I'm eight.
     -> You can see him?
+        <<act Pip shrug>>
         Pip: Course. He's tall. He waves.
 <<endif>>
 ===
@@ -222,39 +283,59 @@ title: Ch3_ShopWindow
 title: Ch4_Pell
 ---
 <<if visited("Ch4_Pell")>>
+    <<act Pell point>>
     Mrs Pell: Mind the step down the valley. It's dark early, and her lights are out.
 <<else>>
+    <<act Pell sigh>>
     Mrs Pell: Wren's gone to her daughter's for the winter. Left me her spare key and a list as long as your ears.
+    <<act Pell shake>>
     Mrs Pell: "Make sure the lights come on." The timer's broken, and my knees don't do valleys.
     -> I'll go down.
+        <<act Pell nod>>
         Mrs Pell: I thought you might. The door's on the latch. She'd want you to use the kettle.
     -> You never said she'd gone.
+        <<act Pell look_down>>
         Mrs Pell: She went quick. Ruth came in a car and that was that. She asked after you on the step.
 <<endif>>
 ===
 title: Ch4_Brock
 ---
 <<if visited("Ch4_Brock")>>
+    <<act Brock nod>>
     Mr Brock: Winter with me, Mum. Four words. Better than two.
 <<else>>
+    <<act Brock shake>>
     Mr Brock: Postcards from the city, all autumn, to the valley house. "Winter with me, Mum?" Every one.
+    <<act Brock shrug>>
     Mr Brock: She went, then. Can't say I blame her. That valley's cold in January.
+    <<pose Brock look_down>>
     He looks down the street, toward the bus stop, for a while.
+    <<pose Brock none>>
+    <<act Brock nod>>
     Mr Brock: She asked me to keep an eye out for any letters coming back. I said I always do.
 <<endif>>
 ===
 title: Ch4_Pip
 ---
 <<if visited("Ch4_Pip")>>
+    <<act Pip shy>>
     Pip: You won't tell anyone? About the tree?
 <<else>>
+    <<act Pip excited>>
     Pip: I went up the hill on my own. Mum doesn't know.
+    <<act Pip look_up>>
     Pip: There was nobody there. I talked to the tree anyway.
+    <<pose Pip shy>>
     Pip: Is that weird?
     -> No.
+        <<pose Pip none>>
+        <<act Pip excited>>
         Pip: Good. I'm going to keep doing it.
     -> Very.
+        <<pose Pip none>>
+        <<act Pip point>>
         Pip: You do it.
+        <<act Me shrug>>
         You don't have an answer for that.
 <<endif>>
 ===
@@ -271,7 +352,9 @@ title: Ch4_StreetGate
 <<if visited("Ch4_StreetGate")>>
     Her gate. You know whose now.
 <<else>>
+    <<act Me reach>>
     Wren's old gate. You put your paw on the latch, the way you must have a hundred times, and it lifts.
+    <<act Me sigh>>
     You let it fall again. It isn't her house any more.
 <<endif>>
 ===
@@ -288,35 +371,56 @@ title: Ch4_StreetMailbox
 title: Ch5_Pell
 ---
 <<if visited("Ch5_Pell")>>
+    <<act Pell point>>
     Mrs Pell: Go down, love. Somebody ought to be in that house, even for an evening.
 <<else>>
+    <<pose Pell sad>>
     Mrs Pell: You'll have heard.
+    <<act Me surprised>>
     Me: Heard what?
+    <<act Pell shake>>
     Mrs Pell: Oh. Oh, love. Nobody's told you.
+    <<pose Pell look_down>>
     Mrs Pell: Wren. In April, in the city. Ruth was with her.
+    <<pose Pell sad>>
     Mrs Pell: She asked me, on the telephone, near the end. Whether you'd come this year.
+    <<act Pell sigh>>
     Mrs Pell: I said you would. I wasn't sure. I'm glad I didn't lie to her.
     -> I'm sorry I never went down to see her.
+        <<pose Pell none>>
+        <<act Pell reach>>
         Mrs Pell: You did go down. Every year. You just went down the long way round.
     -> Thank you.
+        <<pose Pell none>>
+        <<act Pell shake>>
         Mrs Pell: Don't thank me. Put the kettle on down there. Two cups. She'd insist.
 <<endif>>
 ===
 title: Ch5_Brock
 ---
 <<if $ch5_letters>>
+    <<act Brock nod>>
     Mr Brock: Read them slowly. She wrote them slowly.
 <<else>>
+    <<pose Brock sad>>
     Mr Brock: I've been carrying these about. Didn't know what else to do with them.
+    <<act Brock reach>>
     A bundle of envelopes tied with string. Twelve, maybe more. Copperplate.
+    <<act Me surprised>>
     Every one says RETURN TO SENDER. Every one is addressed to "the hare child", at the flat your family left a long time ago.
     <<set $ch5_letters = true>>
+    <<act Brock sigh>>
     Mr Brock: She never knew your new address. Never asked anyone for it, either. Said you'd come when you came.
+    <<act Me reach>>
     You untie the string. The top one is short.
+    <<pose Me sad>>
     "I left the lights on again tonight. In case."
     -> Keep them.
+        <<pose Me none>>
+        <<act Me nod>>
         You put them in your coat, with the map.
     -> I can't read them yet.
+        <<act Brock nod>>
         Mr Brock: No. Course not. They'll keep. Letters do.
         You put them in your coat anyway.
 <<endif>>
@@ -324,16 +428,23 @@ title: Ch5_Brock
 title: Ch5_Pip
 ---
 <<if visited("Ch5_Pip")>>
+    <<act Pip shrug>>
     Pip: Someone has to. You said so. Well. You didn't. But you would.
 <<else>>
     Pip is taller. The raincoat is a different raincoat.
+    <<act Pip point>>
     Pip: I go up every evening now. To the tree.
+    <<act Pip look_up>>
     Pip: Someone has to. It'd be lonely.
     -> It would.
+        <<act Pip excited>>
         Pip: Do you want to come?
+        <<act Me shake>>
         Me: Not tonight. There's somewhere I have to go.
+        <<act Pip point>>
         Pip: The house in the valley. Everyone knows.
     -> Who told you that?
+        <<act Pip shrug>>
         Pip: Nobody. I just know. You can tell when a place wants someone.
 <<endif>>
 ===

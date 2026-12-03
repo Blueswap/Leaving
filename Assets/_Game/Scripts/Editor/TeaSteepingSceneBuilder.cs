@@ -105,7 +105,10 @@ namespace Leaving.EditorTools
             backdrop.preserveAspect = false;
 
             // The pot to the left with steam curling from its spout, the tin to the right.
-            AddImage(root.transform, "PotShadow", TeaArt.Shadow(), Color.white, new Vector2(170f, 168f), new Vector2(380f, 70f));
+            // Shadows fall away from the lamp (upper left): a soft one stretched to the right, and a tight dark one
+            // right where each thing meets the cloth, so nothing looks printed on it.
+            AddImage(root.transform, "PotShadow", TeaArt.Shadow(), Color.white, new Vector2(215f, 160f), new Vector2(420f, 80f));
+            AddImage(root.transform, "PotContact", TeaArt.ContactShadow(), Color.white, new Vector2(215f, 186f), new Vector2(270f, 34f));
             AddImage(root.transform, "Teapot", TeaArt.Teapot(), Color.white, new Vector2(170f, 180f), new Vector2(380f, 309f));
             for (int i = 0; i < 3; i++)
             {
@@ -114,7 +117,8 @@ namespace Leaving.EditorTools
                 Set(wisp, "offset", i / 3f);
                 Set(wisp, "period", 3.4f + i * 0.5f);
             }
-            AddImage(root.transform, "TinShadow", TeaArt.Shadow(), Color.white, new Vector2(1580f, 196f), new Vector2(200f, 50f));
+            AddImage(root.transform, "TinShadow", TeaArt.Shadow(), Color.white, new Vector2(1610f, 186f), new Vector2(230f, 58f));
+            AddImage(root.transform, "TinContact", TeaArt.ContactShadow(), Color.white, new Vector2(1603f, 198f), new Vector2(154f, 26f));
             AddImage(root.transform, "Tin", TeaArt.Tin(), Color.white, new Vector2(1600f, 206f), new Vector2(160f, 224f));
 
             // The cups stand on the cloth between them.
@@ -138,8 +142,10 @@ namespace Leaving.EditorTools
 
                 // A tulip tea glass on a saucer: the tea fills its inside from the bottom and shows its colour
                 // through the glass.
-                AddImage(cup.transform, "Shadow", TeaArt.Shadow(), Color.white, new Vector2(-60f, -40f), new Vector2(320f, 70f));
+                AddImage(cup.transform, "Shadow", TeaArt.Shadow(), Color.white, new Vector2(-20f, -46f), new Vector2(340f, 76f));
+                AddImage(cup.transform, "SaucerContact", TeaArt.ContactShadow(), Color.white, new Vector2(-14f, -30f), new Vector2(228f, 30f));
                 AddImage(cup.transform, "Saucer", TeaArt.Saucer(), Color.white, new Vector2(-40f, -22f), new Vector2(280f, 60f));
+                AddImage(cup.transform, "FootContact", TeaArt.ContactShadow(), Color.white, new Vector2(24f, -6f), new Vector2(160f, 20f));
                 Image tea = AddImage(cup.transform, "Tea", TeaArt.TeaFill(), Color.clear, Vector2.zero, new Vector2(200f, 240f));
                 tea.type = Image.Type.Filled;
                 tea.fillMethod = Image.FillMethod.Vertical;

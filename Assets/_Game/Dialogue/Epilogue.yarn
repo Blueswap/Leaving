@@ -12,6 +12,7 @@ title: Epi_Variables
 title: Epi_Start
 ---
 Winter. The boxes are yours this time.
+<<act Me sigh>>
 It's the same kitchen. Her chair is still at the window. You couldn't bring yourself to move it.
 The tea tin is on the table, where you put it the night you arrived.
 ===
@@ -29,6 +30,7 @@ title: Epi_Window
 <<if $epi_traced>>
     The hill, white. The maple, black. The way up is under the snow somewhere. You know where.
 <<else>>
+    <<act Me look_up>>
     Snow on the hill. The maple bare, black against the white.
     From here it's the size of a fingernail. You find it anyway.
 <<endif>>
@@ -47,6 +49,7 @@ title: Epi_Tin
 <<if $epi_traced>>
     The map is back in the tin. It'll keep.
 <<else>>
+    <<act Me reach>>
     The tea tin. The map is inside, folded small.
     -> Trace the way to the tree.
         <<jump Epi_Map>>
@@ -56,6 +59,7 @@ title: Epi_Tin
 ===
 title: Epi_Map
 ---
+<<act Me reach>>
 You unfold it on the table. The pencil has gone faint. The dotted line you followed once is gone.
 You'll have to do it from memory.
 <<start_minigame>>
@@ -69,6 +73,7 @@ You'll have to do it from memory.
 title: Epi_Close
 ---
 Your finger goes the whole way without stopping. Left at the mailbox. Past the gate. Up.
+<<act Me nod>>
 Me: I still knew the way. My hands did, anyway.
 You put on your coat, and the scarf, and walk up the hill in the snow.
 The maple is bare. On the stone, under a cap of snow, three sets of initials.
@@ -78,8 +83,10 @@ You stand there a long time, talking.
 title: Epi_Far
 ---
 Your finger wanders. The roads aren't where you left them.
+<<act Me shake>>
 Me: I'd got half of it wrong. The roads have changed. The tree hasn't.
 You don't climb the hill. You stand at the window instead.
+<<pose Me look_up>>
 At the top, under the maple, there's a child. Small, in a coat too big for them, talking to someone you can't see from this far away.
 You don't go up to check. You've learned that much.
 <<jump Epi_Lights>>
@@ -87,9 +94,12 @@ You don't go up to check. You've learned that much.
 title: Epi_Lights
 ---
 It's getting dark. It gets dark so early now.
+<<pose Me none>>
+<<act Me reach>>
 You switch on the kitchen light. Then the hall. Then every window that faces the hill.
 <<lights_on>>
 <<dialogue_complete>>
+<<act Me look_up>>
 And you leave them on.
 <<wait_seconds 2>>
 <<depart>>

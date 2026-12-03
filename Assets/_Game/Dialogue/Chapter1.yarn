@@ -35,20 +35,32 @@ title: Ch1_Someone
 
 title: Ch1_Opening
 ---
+<<act Someone wave>>
 Someone: You came.
 -> I said I would.
+    <<act Someone nod>>
     Someone: You did. I wasn't sure you'd remember.
+    <<act Me shrug>>
     Me: Same tree. Same week. It's not hard to remember.
 -> I almost didn't.
     <<set $ch1_almost_stayed_home = true>>
+    <<act Someone nod>>
     Someone: But you did.
+    <<pose Me shy>>
     Me: I got as far as the bus stop before I turned around.
+    <<pose Me none>>
+    <<act Someone laugh>>
     Someone: Then I'm glad the bus was late.
+<<act Someone look_up>>
 Someone: You've grown. Or the tree has shrunk.
 -> Trees don't shrink.
+    <<act Someone shrug>>
     Someone: This one might. It does what it likes.
 -> You look the same.
+    <<act Someone shrug>>
     Someone: Do I? I can never tell.
+<<act Someone look_up>>
+<<act Me look_up>>
 Someone: Look up. They're starting to come down.
 <<jump Ch1_LeafCatching_Ask>>
 ===
@@ -56,12 +68,16 @@ Someone: Look up. They're starting to come down.
 title: Ch1_Hub
 ---
 <<if visited_count("Ch1_Hub") == 0>>
+    <<act Someone nod>>
     Someone: Still here.
 <<elseif visited_count("Ch1_Hub") == 1>>
+    <<pose Someone listen>>
     Someone: Hm?
 <<elseif visited_count("Ch1_Hub") == 2>>
+    <<act Someone nod>>
     Someone: Go on.
 <<else>>
+    <<pose Someone listen>>
     Someone: I'm listening.
 <<endif>>
 -> About those leaves. <<if not $ch1_done>>
@@ -81,6 +97,7 @@ title: Ch1_Hub
 -> Come and sit down. <<if visited("Ch1_Bench") and not visited("Ch1_Topic_Bench")>>
     <<jump Ch1_Topic_Bench>>
 -> Nothing. Just standing here.
+    <<act Someone laugh>>
     Someone: Good. Stand here, then.
 ===
 
@@ -89,67 +106,95 @@ title: Ch1_Hub
 title: Ch1_Topic_Waiting
 ---
 Me: How long were you waiting?
+<<act Someone shrug>>
 Someone: Not long.
 -> You always say that.
+    <<act Someone nod>>
     Someone: It's always true.
 -> Since this morning?
+    <<act Someone think>>
     Someone: I don't keep track. I just know when to be here.
+<<act Me think>>
 Me: Where do you go, the rest of the year?
+<<act Someone shrug>>
 Someone: Where do you?
 <<jump Ch1_Hub>>
 ===
 
 title: Ch1_Topic_House
 ---
+<<act Me point>>
 Me: Whose house is that, down there?
+<<act Someone look_down>>
 Someone: I don't know. The lights are always on by the time we get here.
+<<act Someone shake>>
 Someone: I've never seen anyone go in.
 -> Maybe they leave them on for us.
+    <<act Someone sigh>>
     Someone: I'd like that to be true.
 -> Maybe nobody's home.
+    <<act Someone laugh>>
     Someone: Then somebody is wasting a lot of light.
 <<jump Ch1_Hub>>
 ===
 
 title: Ch1_Topic_River
 ---
+<<act Me point>>
 Me: Does the river have a name?
+<<act Someone think>>
 Someone: It must. Everything down there has a name.
 Someone: I've only ever called it the river.
+<<act Someone excited>>
 Someone: Next year, come down to it with me. I'll show you how to skip a stone.
 -> I already know how.
+    <<act Someone laugh>>
     Someone: Then you can show me.
 -> Next year.
+    <<act Someone nod>>
     Someone: Next year.
 <<jump Ch1_Hub>>
 ===
 
 title: Ch1_Topic_Stone
 ---
+<<act Me point>>
 Me: There are initials on that stone.
+<<act Someone nod>>
 Someone: Two sets. I've looked.
 Me: Whose?
+<<act Someone look_down>>
 Someone: Not ours. Not yet.
 -> We could add ours.
     <<set $ch1_wants_to_carve = true>>
+    <<act Someone laugh>>
     Someone: With what? You'd need a knife and a lot of patience.
+    <<act Me shrug>>
     Me: I have one of those.
+    <<act Someone nod>>
     Someone: Bring the other one next year.
 -> Leave it the way it is.
+    <<act Someone nod>>
     Someone: That's what I thought you'd say.
 <<jump Ch1_Hub>>
 ===
 
 title: Ch1_Topic_Sunset
 ---
+<<act Me look_up>>
 Me: It gets dark so early now.
+<<act Someone sigh>>
 Someone: It does it a little sooner every time. You only notice once a year.
 <<if $ch1_almost_stayed_home>>
+    <<act Someone shrug>>
     Someone: If you'd missed that bus, you'd have got here in the dark.
+    <<act Me nod>>
     Me: I'd still have come up.
 <<else>>
     Someone: You always get here with just enough light left.
+    <<act Me shrug>>
     Me: I plan it that way.
+    <<act Someone laugh>>
     Someone: No, you don't.
 <<endif>>
 <<jump Ch1_Hub>>
@@ -157,13 +202,18 @@ Someone: It does it a little sooner every time. You only notice once a year.
 
 title: Ch1_Topic_Bench
 ---
+<<act Me point>>
 Me: Come and sit down.
+<<act Someone shake>>
 Someone: I'm all right standing.
 -> You never sit.
+    <<act Someone look_down>>
     Someone: I like to see who's coming up the hill.
     Me: It's only ever me.
+    <<act Someone shrug>>
     Someone: So far.
 -> Suit yourself.
+    <<act Someone shrug>>
     Someone: I usually do.
 <<jump Ch1_Hub>>
 ===
@@ -172,6 +222,7 @@ Someone: I'm all right standing.
 
 title: Ch1_LeafCatching_Ask
 ---
+<<act Someone excited>>
 Someone: Bet you can't catch ten before they hit the ground.
 -> You're on.
     <<jump Ch1_LeafCatching>>
@@ -183,36 +234,49 @@ title: Ch1_LeafCatching
 ---
 <<start_minigame>>
 <<if $minigame_won>>
+    <<act Someone excited>>
     Someone: Ten. I counted.
+    <<act Me shrug>>
     Me: You were supposed to be helping.
+    <<act Someone laugh>>
     Someone: I was. I was calling them out.
     <<set $ch1_done = true>>
     <<dialogue_complete>>
     <<if $ch1_almost_stayed_home>>
+        <<act Someone think>>
         Someone: Worth getting off the bus for?
+        <<act Me shrug>>
         Me: Ask me next year.
     <<endif>>
+    <<act Someone nod>>
     Someone: Same time next year?
     -> Same time.
+        <<act Someone nod>>
         Someone: I'll be here.
     -> I'll try.
+        <<act Someone laugh>>
         Someone: You said that last time. You came.
 <<else>>
+    <<act Someone shrug>>
     Someone: They're faster than they look.
     -> Again.
         <<jump Ch1_LeafCatching>>
     -> Let me catch my breath.
+        <<act Someone nod>>
         Someone: Take your time. The tree isn't going anywhere.
 <<endif>>
 ===
 
 title: Ch1_LeafCatching_Replay
 ---
+<<act Someone laugh>>
 Someone: You've already won. But all right.
 <<start_minigame>>
 <<if $minigame_won>>
+    <<act Someone laugh>>
     Someone: Show-off.
 <<else>>
+    <<act Someone shrug>>
     Someone: See? The first time was luck.
 <<endif>>
 ===
@@ -227,8 +291,10 @@ title: Ch1_Tree
     The maple. Older than either of us.
 <<endif>>
 -> Touch the bark.
+    <<act Me reach>>
     Rough, and still warm from the afternoon.
 -> Look up.
+    <<act Me look_up>>
     More red than green now.
 ===
 
@@ -253,6 +319,7 @@ title: Ch1_Leaves
 <<else>>
     A drift of leaves against the roots.
     -> Kick through them.
+        <<act Me excited>>
         They go up, and come down slower than they should.
     -> Leave them be.
         Somebody will rake them. Or nobody will.
@@ -264,6 +331,7 @@ title: Ch1_House
 <<if visited("Ch1_House")>>
     The windows are still lit. Nothing moves behind them.
 <<else>>
+    <<act Me look_down>>
     A house at the bottom of the valley, small enough from here to cover with a thumb.
     Both windows are lit.
 <<endif>>
@@ -274,6 +342,7 @@ title: Ch1_River
 <<if visited("Ch1_River")>>
     The river keeps going. It doesn't look up.
 <<else>>
+    <<act Me look_down>>
     The river comes out of the far hills and takes its time crossing the valley.
     Where the light catches it, it's the same colour as the sky.
 <<endif>>

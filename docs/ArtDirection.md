@@ -101,7 +101,7 @@ Map-tracing's map is a real object, built from two kinds of reference: research 
 
 The menus are things the narrator would keep: options are **bus tickets**, chapters are **postcards**.
 
-- **Type.** Young Serif for titles and the small print on tickets; Patrick Hand for anything that reads as handwriting (labels, the subtitle, "not yet"). Both are SIL Open Font Licence fonts, in `Art/Fonts/` with their licence files.
+- **Type.** One family, Literata, a warm book typeface made for long reading: the semi-bold display cut (Literata 36pt) for names, titles, signs and the small print on tickets; the regular text cut for everything read at length (dialogue, notes, labels, the HUD). It replaced a stock handwriting font that read as a template; a printed storybook suits the game better. SIL Open Font Licence, in `Art/Fonts/` with its licence file.
 - **Title screen.** The hill at sunset with the narrator and Someone under the maple; the camera sways very slowly. "Leaving" large in cream, "every autumn, the same tree." in warm handwriting. Four tickets, each a little crooked: Continue (its small print names the chapter it returns to), New game, Chapters, Quit. Maple leaves drift across the screen.
 - **Choosing.** The chosen ticket slides out, straightens, warms, and gets its stub punched, with a soft paper sound. The mouse chooses what it hovers over, so mouse and keys always agree.
 - **Chapters.** Seven postcards in a loose fan, each with a painted view of that chapter's opening. A chapter not open yet lies face down: an addressed back with "not yet" written on it. The chosen card lifts, straightens and is pinned.

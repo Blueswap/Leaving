@@ -185,34 +185,74 @@ namespace Leaving.EditorTools
             return v > 0.42f ? 66f + 28f * Mathf.Pow((v - 0.42f) / 0.58f, 2f) : 66f + 14f * Mathf.Pow((0.42f - v) / 0.42f, 2f);
         }
 
-        /// <summary>A tulip tea glass: clear, bright at its edges and rim, a curved highlight, a thick foot.</summary>
+        /// <summary>
+        /// A tulip tea glass, drawn as glass rather than an outline: almost clear in the middle, thicker and darker
+        /// toward its sides (glass seen edge-on), each side a dark outer line and a bright inner one, the window
+        /// reflected in two long bars down the left, a soft sheen on the right, the red cloth faintly in its lower edges,
+        /// a thick foot with the inner floor curving across it, and the far side of the rim seen through the near.
+        /// </summary>
         internal static Sprite Glass() => Paint($"{Folder}/Glass", 200, 240, 100f, (u, v) =>
         {
             float x = u * 200f, y = v * 240f, dx = x - 100f;
-            // The foot: thick glass.
-            if (y < 14f)
-                return Mathf.Abs(dx) < 80f - (14f - y) * 0.3f ? new Color(0.92f, 0.96f, 1f, y < 3f ? 0.7f : 0.38f) : Color.clear;
-            // The rim: the opening seen from a little above.
+            // The foot: solid glass, bright along its top, darker underneath, with the inside floor curving above it.
+            if (y < 16f)
+            {
+                float footHalf = 80f - (16f - y) * 0.35f;
+                if (Mathf.Abs(dx) > footHalf)
+                    return Color.clear;
+                float fe = Mathf.Abs(dx) / footHalf;
+                if (y > 13f)
+                    return new Color(1f, 1f, 1f, 0.8f);
+                if (y < 2.5f)
+                    return new Color(0.42f, 0.46f, 0.52f, 0.7f);
+                return new Color(0.80f + 0.1f * (1f - fe), 0.86f, 0.92f, 0.42f + 0.3f * fe * fe);
+            }
             float half = GlassHalf(y);
-            float rimY = 228f, ex = dx / GlassHalf(rimY), ey = (y - rimY) / 9f;
+            float rimY = 228f, rimHalf = GlassHalf(rimY), ex = dx / rimHalf, ey = (y - rimY) / 9f;
             float ring = ex * ex + ey * ey;
-            if (y > rimY - 9f && ring < 1.15f && ring > 0.75f)
-                return new Color(1f, 1f, 1f, 0.85f);
-            if (y > rimY && ring >= 1.15f)
-                return Color.clear;
+            if (y > rimY - 9f)
+            {
+                // The rim: a bright lip at the front, the far lip thinner and fainter behind it.
+                if (ring > 1.15f)
+                    return y > rimY || Mathf.Abs(dx) > half ? Color.clear : BodyGlass(dx, half, y);
+                if (ring > 0.78f)
+                    return y < rimY ? new Color(1f, 1f, 1f, 0.9f) : new Color(0.92f, 0.95f, 1f, 0.55f);
+                if (y > rimY)
+                    return new Color(0.90f, 0.94f, 1f, 0.06f);
+            }
             if (Mathf.Abs(dx) > half)
                 return Color.clear;
-            float edge = half - Mathf.Abs(dx);
-            if (edge < 4f)
-                return new Color(0.95f, 0.98f, 1f, 0.8f);
-            // A long highlight following the left side, and a fainter one on the right.
-            float left = dx + half;
-            if (left > 12f && left < 22f && y > 30f && y < 214f)
-                return new Color(1f, 1f, 1f, 0.42f);
-            if (half - dx > 9f && half - dx < 13f && y > 60f && y < 200f)
-                return new Color(1f, 1f, 1f, 0.22f);
-            return new Color(0.9f, 0.95f, 1f, 0.08f + 0.06f * (1f - edge / half));
+            // The inside floor of the glass, curving across just above the foot.
+            float floorY = 22f + 5f * (1f - (dx / half) * (dx / half));
+            if (Mathf.Abs(y - floorY) < 1.6f)
+                return new Color(1f, 1f, 1f, 0.55f);
+            return BodyGlass(dx, half, y);
         });
+
+        /// <summary>The wall of the glass at a point: clear in the middle, thick at the sides, the reflections on it.</summary>
+        static Color BodyGlass(float dx, float half, float y)
+        {
+            float e = Mathf.Clamp01(Mathf.Abs(dx) / half), edge = half - Mathf.Abs(dx);
+            if (edge < 2.2f)
+                return new Color(0.36f, 0.40f, 0.46f, 0.75f);
+            if (edge < 5.5f)
+                return new Color(1f, 1f, 1f, 0.78f);
+            float fresnel = Mathf.Pow(e, 3.5f);
+            Color c = Color.Lerp(new Color(0.94f, 0.97f, 1f, 0.05f), new Color(0.70f, 0.78f, 0.86f, 0.5f), fresnel);
+            // The window, reflected in two bars down the left side, fading at their ends.
+            float s = dx / half, fade = Smooth(30f, 60f, y) * (1f - Smooth(190f, 214f, y));
+            if (s > -0.66f && s < -0.5f)
+                c = Color.Lerp(c, new Color(1f, 1f, 1f, 0.75f), fade);
+            else if (s > -0.45f && s < -0.40f)
+                c = Color.Lerp(c, new Color(1f, 1f, 1f, 0.55f), fade);
+            // A soft sheen down the right.
+            if (s > 0.42f && s < 0.68f)
+                c = Color.Lerp(c, new Color(1f, 1f, 1f, 0.24f), fade * (1f - Mathf.Abs(s - 0.55f) / 0.13f));
+            // The red cloth, faintly, in the lower edges.
+            if (y < 60f)
+                c = Color.Lerp(c, new Color(0.86f, 0.42f, 0.36f, c.a + 0.08f), (1f - y / 60f) * fresnel * 0.8f);
+            return c;
+        }
 
         /// <summary>The inside of the glass, for the tea to fill: shaded darker at the sides so it looks round.</summary>
         internal static Sprite TeaFill() => Paint($"{Folder}/TeaFill", 200, 240, 100f, (u, v) =>
@@ -230,30 +270,52 @@ namespace Leaving.EditorTools
             return new Color(shade, shade, shade, 1f);
         });
 
-        /// <summary>A white saucer with a gold line around it.</summary>
+        /// <summary>
+        /// A white saucer seen from a little above: its top as an ellipse with a gold line, the well the glass stands in
+        /// and its shadow, a sheen along the far rim, and under the near edge the saucer's own thickness in shadow.
+        /// </summary>
         internal static Sprite Saucer() => Paint($"{Folder}/Saucer", 280, 60, 100f, (u, v) =>
         {
-            float x = (u - 0.5f) / 0.5f, y = (v - 0.55f) / 0.45f;
+            float x = (u - 0.5f) / 0.5f, y = (v - 0.6f) / 0.38f;
             float r = x * x + y * y;
-            if (r > 1f)
-                return Color.clear;
             Color porcelain = new Color(0.97f, 0.95f, 0.91f);
+            if (r > 1f)
+            {
+                // The near edge's underside, a band of shadowed porcelain below the top.
+                float under = x * x + ((v - 0.5f) / 0.4f) * ((v - 0.5f) / 0.4f);
+                return under <= 1f && y < 0f ? Shade(porcelain, 0.62f + 0.12f * (1f - Mathf.Abs(x))) : Color.clear;
+            }
             if (r > 0.86f)
-                return Shade(porcelain, 0.82f + 0.1f * y);
+            {
+                Color rim = Shade(porcelain, 0.84f + 0.12f * y);
+                // A sheen along the far rim, left of centre.
+                if (y > 0.3f && x > -0.7f && x < -0.1f)
+                    rim = Color.Lerp(rim, Color.white, 0.6f);
+                return rim;
+            }
             if (r > 0.74f && r < 0.79f)
                 return new Color(0.82f, 0.66f, 0.34f);
-            // The well the glass sits in.
+            // The well the glass sits in, shadowed by it on the right.
             if (r < 0.36f)
-                return Shade(porcelain, 0.9f);
-            return Shade(porcelain, 0.96f + 0.04f * y);
+                return Shade(porcelain, 0.82f + 0.06f * (y - x));
+            return Shade(porcelain, 0.93f + 0.06f * y);
         });
 
-        /// <summary>A soft shadow cast on the cloth.</summary>
+        /// <summary>A soft shadow cast on the cloth: darkest under the object, feathering out.</summary>
         internal static Sprite Shadow() => Paint($"{Folder}/Shadow", 160, 48, 100f, (u, v) =>
         {
             float x = (u - 0.5f) / 0.5f, y = (v - 0.5f) / 0.5f;
+            float r = Mathf.Sqrt(x * x + y * y);
+            float a = Mathf.Clamp01(1f - r);
+            return new Color(0.16f, 0.05f, 0.04f, a * a * 0.75f);
+        });
+
+        /// <summary>The tight dark ring of shadow right where something meets the cloth.</summary>
+        internal static Sprite ContactShadow() => Paint($"{Folder}/ContactShadow", 160, 32, 100f, (u, v) =>
+        {
+            float x = (u - 0.5f) / 0.5f, y = (v - 0.5f) / 0.5f;
             float r = x * x + y * y;
-            return new Color(0.12f, 0.06f, 0.04f, Mathf.Clamp01(1f - r) * 0.5f);
+            return new Color(0.10f, 0.03f, 0.02f, Mathf.Clamp01(1f - r) * 0.85f);
         });
 
         /// <summary>A rolled tea leaf, dark green with a lighter vein.</summary>
@@ -282,53 +344,109 @@ namespace Leaving.EditorTools
 
         // ---------------------------------------------------------------- the pot and the tin
 
-        /// <summary>A round brown teapot, glazed, lit from the upper left: body, lid and knob, spout and handle.</summary>
+        // The lamp over the table: up and to the left, a little toward the viewer.
+        static readonly Vector3 Lamp = new Vector3(-0.55f, 0.62f, 0.56f).normalized;
+
+        /// <summary>
+        /// A glazed surface with a given normal (z toward the viewer): soft wrapped light from the lamp, red light
+        /// bounced up from the cloth onto its underside, a cool rim from the window behind, and a glossy highlight.
+        /// </summary>
+        static Color Lit(Color albedo, Vector3 normal, float gloss = 48f, float shine = 0.75f)
+        {
+            Vector3 n = normal.normalized;
+            float wrapped = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Vector3.Dot(n, Lamp) * 0.55f + 0.5f));
+            Color c = albedo * (0.32f + 0.9f * wrapped);
+            c += new Color(0.62f, 0.18f, 0.14f) * Mathf.Clamp01(-n.y) * 0.22f;
+            c += new Color(0.30f, 0.34f, 0.42f) * Mathf.Pow(1f - Mathf.Clamp01(n.z), 3f) * 0.3f;
+            Vector3 half = (Lamp + Vector3.forward).normalized;
+            c += new Color(1f, 0.95f, 0.86f) * Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, half)), gloss) * shine;
+            c.a = 1f;
+            return c;
+        }
+
+        /// <summary>The normal of a rounded tube at a point, from its axis direction and the point's distance across it.</summary>
+        static Vector3 TubeNormal(Vector2 across, float signedFraction)
+        {
+            float f = Mathf.Clamp(signedFraction, -0.99f, 0.99f);
+            return new Vector3(across.x * f, across.y * f, Mathf.Sqrt(1f - f * f));
+        }
+
+        /// <summary>
+        /// A round brown teapot, glazed and lit by the lamp: the body shaded as a ball, the window caught in the glaze,
+        /// the cloth's red bounced up under it, a cream band, the lid's seam, a knob, the spout and handle as tubes.
+        /// </summary>
         internal static Sprite Teapot() => Paint($"{Folder}/Teapot", 320, 260, 100f, (u, v) =>
         {
             float x = u * 320f, y = v * 260f;
-            Color glaze = new Color(0.46f, 0.25f, 0.15f);
+            Color glaze = new Color(0.50f, 0.27f, 0.16f);
 
-            // Body.
+            // Lid and knob, above the body.
+            float kx = (x - 150f) / 13f, ky = (y - 206f) / 10f;
+            if (kx * kx + ky * ky < 1f)
+                return Lit(glaze, new Vector3(kx, ky, Mathf.Sqrt(Mathf.Max(0f, 1f - kx * kx - ky * ky))));
+            float lx = (x - 150f) / 56f, ly = (y - 188f) / 14f;
+            if (lx * lx + ly * ly < 1f)
+            {
+                Color lid = Lit(glaze, new Vector3(lx * 0.7f, 0.7f + ly * 0.3f, 0.6f));
+                return lx * lx + ly * ly > 0.8f ? Shade(lid, 0.8f) : lid;
+            }
+
+            // Body: a ball, a little squat.
             float bx = (x - 150f) / 105f, by = (y - 104f) / 86f;
             float body = bx * bx + by * by;
             if (body < 1f)
             {
-                float light = Mathf.Clamp01(0.7f - bx * 0.35f + by * 0.35f);
-                Color c = Shade(glaze, 0.6f + 0.6f * light);
-                // The glaze's highlight.
-                float hx = (x - 110f) / 26f, hy = (y - 150f) / 14f;
-                if (hx * hx + hy * hy < 1f)
-                    c = Color.Lerp(c, new Color(1f, 0.92f, 0.8f), 0.7f * (1f - hx * hx - hy * hy));
-                // A cream band round its middle.
+                var n = new Vector3(bx, by, Mathf.Sqrt(1f - body));
+                Color c = Lit(glaze, n);
+                // The cream band round its middle, following the curve.
                 if (Mathf.Abs(y - 96f - bx * bx * 6f) < 4f)
-                    c = Shade(new Color(0.92f, 0.84f, 0.66f), 0.75f + 0.3f * light);
-                if (body > 0.94f)
-                    c = Shade(c, 0.8f);
+                    c = Lit(new Color(0.92f, 0.84f, 0.66f), n, 30f, 0.4f);
+                // The lid's seam, where the opening's rim meets the body.
+                float sx = (x - 150f) / 60f, sy = (y - 176f) / 9f;
+                float seam = sx * sx + sy * sy;
+                if (seam > 0.82f && seam < 1f && y > 170f)
+                    c = Shade(c, 0.55f);
+                // The window caught in the glaze: four small panes, upper left.
+                float wx = x - 104f, wy = y - 146f;
+                if (wx > -16f && wx < 16f && wy > -11f && wy < 11f && Mathf.Abs(wx) > 1.5f && Mathf.Abs(wy) > 1.5f)
+                    c = Color.Lerp(c, new Color(0.92f, 0.94f, 1f), 0.75f * (1f - Mathf.Abs(wx) / 22f));
+                // Darker where it sits on the cloth.
+                if (by < -0.75f)
+                    c = Shade(c, Mathf.Lerp(0.7f, 1f, (by + 1f) / 0.25f));
                 return c;
             }
-            // Lid and knob.
-            float lx = (x - 150f) / 56f, ly = (y - 188f) / 14f;
-            if (lx * lx + ly * ly < 1f)
-                return Shade(glaze, 0.85f + 0.3f * Mathf.Clamp01(ly + 0.5f));
-            float kx = (x - 150f) / 13f, ky = (y - 206f) / 10f;
-            if (kx * kx + ky * ky < 1f)
-                return Shade(glaze, 1.15f - ky * 0.2f);
-            // Spout: a tapered tube up and out to the right.
+
+            // Spout: a tapered tube up and out to the right, its opening dark.
             Vector2 a = new Vector2(238f, 96f), b = new Vector2(306f, 168f);
             Vector2 p = new Vector2(x, y), ab = b - a;
             float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
-            float spout = Vector2.Distance(p, a + ab * t);
+            Vector2 closest = a + ab * t, offset = p - closest;
             float radius = Mathf.Lerp(20f, 7f, t);
-            if (spout < radius)
-                return Shade(glaze, 0.85f + 0.3f * (1f - spout / radius) - t * 0.1f);
-            // Handle: a loop on the left.
-            float hr = Mathf.Sqrt((x - 46f) * (x - 46f) + (y - 112f) * (y - 112f) * 0.8f);
-            if (x < 66f && hr > 30f && hr < 46f)
-                return Shade(glaze, 0.8f + 0.2f * (46f - hr) / 16f);
+            if (offset.magnitude < radius)
+            {
+                Vector2 across = new Vector2(-ab.y, ab.x).normalized;
+                float side = Vector2.Dot(offset, across) / radius;
+                if (t > 0.96f)
+                    return Shade(glaze, 0.3f);
+                return Lit(glaze, TubeNormal(across, side));
+            }
+
+            // Handle: a loop on the left, a tube bent round.
+            Vector2 centre = new Vector2(46f, 112f);
+            Vector2 d = new Vector2(x - centre.x, (y - centre.y) * 0.9f);
+            float hr = d.magnitude;
+            if (x < 70f && hr > 30f && hr < 46f)
+            {
+                Vector2 radial = d.normalized;
+                return Lit(glaze, TubeNormal(radial, (hr - 38f) / 8f));
+            }
             return Color.clear;
         });
 
-        /// <summary>Wren's tea tin: a green cylinder with a cream label and a red maple leaf on it.</summary>
+        /// <summary>
+        /// Wren's tea tin: a green cylinder with a cream label and a red maple leaf, a long bright streak down its metal,
+        /// the lid's rim and top, darker at its foot.
+        /// </summary>
         internal static Sprite Tin() => Paint($"{Folder}/Tin", 150, 210, 100f, (u, v) =>
         {
             float x = u * 150f, y = v * 210f;
@@ -340,27 +458,39 @@ namespace Leaving.EditorTools
                 return Color.clear;
             if (y < 6f && dx * dx + ((y - 6f) / 6f) * ((y - 6f) / 6f) > 1f)
                 return Color.clear;
-            float round = Mathf.Cos(dx * Mathf.PI * 0.5f);
-            float light = 0.6f + 0.5f * round - dx * 0.12f;
+            var n = new Vector3(dx, 0f, Mathf.Sqrt(1f - dx * dx));
             Color tin = new Color(0.22f, 0.36f, 0.30f);
             if (y > topY - 2f)
-                return Shade(new Color(0.30f, 0.42f, 0.36f), 0.8f + 0.4f * (1f - dx * dx));    // the lid seen from above
-            if (y > topY - 22f)
-                return Shade(Shade(tin, 0.8f), light);                                            // the lid's rim
-            if (y > 66f && y < 136f)
             {
-                Color label = Shade(new Color(0.94f, 0.88f, 0.74f), light);
+                // The lid seen from above, with a bright edge where its rim catches the lamp.
+                float r = dx * dx + ey * ey;
+                Color top = Lit(new Color(0.30f, 0.42f, 0.36f), new Vector3(dx * 0.3f, 0.9f, 0.3f), 30f, 0.5f);
+                return r > 0.75f && ey > 0f ? Color.Lerp(top, Color.white, 0.4f) : top;
+            }
+            Color c;
+            if (y > topY - 22f)
+                c = Shade(Lit(tin, n, 60f, 0.9f), 0.85f);                                  // the lid's rim
+            else if (y > 66f && y < 136f)
+            {
+                Color label = Lit(new Color(0.94f, 0.88f, 0.74f), n, 20f, 0.25f);
                 // A small maple leaf in the middle of the label.
                 float mx = (x - 75f) / 16f, my = (y - 101f) / 16f;
                 float angle = Mathf.Atan2(my, mx), r = Mathf.Sqrt(mx * mx + my * my);
                 float lobe = 0.62f + 0.38f * Mathf.Abs(Mathf.Cos(angle * 2.5f + 0.3f));
                 if (r < lobe)
-                    return Shade(new Color(0.78f, 0.24f, 0.14f), light);
-                if (Mathf.Abs(y - 70f) < 1.5f || Mathf.Abs(y - 132f) < 1.5f)
-                    return Shade(new Color(0.70f, 0.56f, 0.26f), light);
-                return label;
+                    label = Lit(new Color(0.78f, 0.24f, 0.14f), n, 20f, 0.25f);
+                else if (Mathf.Abs(y - 70f) < 1.5f || Mathf.Abs(y - 132f) < 1.5f)
+                    label = Lit(new Color(0.70f, 0.56f, 0.26f), n, 40f, 0.6f);
+                c = label;
             }
-            return Shade(tin, light);
+            else
+                c = Lit(tin, n, 70f, 1f);
+            // The groove under the lid, and a darker foot.
+            if (Mathf.Abs(y - (topY - 23f)) < 1.5f)
+                c = Shade(c, 0.6f);
+            if (y < 22f)
+                c = Shade(c, Mathf.Lerp(0.7f, 1f, y / 22f));
+            return c;
         });
 
         // ---------------------------------------------------------------- the colour to aim for

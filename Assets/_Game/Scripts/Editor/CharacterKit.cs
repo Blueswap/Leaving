@@ -663,6 +663,7 @@ namespace Leaving.EditorTools
 
             rig.Animator = rig.Root.gameObject.AddComponent<Animator>();
             rig.Animator.runtimeAnimatorController = EnsureHareController(rig);
+            EnsureActingStates((AnimatorController)rig.Animator.runtimeAnimatorController, "Hare", rig);
             return rig;
         }
 
@@ -688,6 +689,7 @@ namespace Leaving.EditorTools
 
             rig.Animator = rig.Root.gameObject.AddComponent<Animator>();
             rig.Animator.runtimeAnimatorController = EnsureDeerController(rig);
+            EnsureActingStates((AnimatorController)rig.Animator.runtimeAnimatorController, "Deer", rig);
             return rig;
         }
 
@@ -697,12 +699,14 @@ namespace Leaving.EditorTools
         internal sealed class ClipBuilder
         {
             readonly Rig rig;
+            readonly bool loop;
             public readonly AnimationClip Clip;
             public readonly float Length;
 
             public ClipBuilder(Rig rig, float length, bool loop)
             {
                 this.rig = rig;
+                this.loop = loop;
                 Length = length;
                 Clip = new AnimationClip { frameRate = 30f };
                 AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(Clip);
@@ -714,10 +718,7 @@ namespace Leaving.EditorTools
             public ClipBuilder Turn(string path, params float[] fractionThenDegrees)
             {
                 float rest = rig.RestAngle[path];
-                var curve = new AnimationCurve();
-                for (int i = 0; i < fractionThenDegrees.Length; i += 2)
-                    curve.AddKey(fractionThenDegrees[i] * Length, rest + fractionThenDegrees[i + 1]);
-                Smooth(curve);
+                AnimationCurve curve = Shape(path, fractionThenDegrees, rest, 4f);
                 AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw.z"), curve);
                 AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw.x"), AnimationCurve.Constant(0f, Length, 0f));
                 AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "localEulerAnglesRaw.y"), AnimationCurve.Constant(0f, Length, 0f));
@@ -728,10 +729,7 @@ namespace Leaving.EditorTools
             public ClipBuilder Lift(string path, params float[] fractionThenUnits)
             {
                 Vector3 rest = rig.Rest[path];
-                var curve = new AnimationCurve();
-                for (int i = 0; i < fractionThenUnits.Length; i += 2)
-                    curve.AddKey(fractionThenUnits[i] * Length, rest.y + fractionThenUnits[i + 1]);
-                Smooth(curve);
+                AnimationCurve curve = Shape(path, fractionThenUnits, rest.y, 0.008f);
                 AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.y"), curve);
                 AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.x"), AnimationCurve.Constant(0f, Length, rest.x));
                 AnimationUtility.SetEditorCurve(Clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.z"), AnimationCurve.Constant(0f, Length, rest.z));
@@ -768,10 +766,90 @@ namespace Leaving.EditorTools
                 return this;
             }
 
-            static void Smooth(AnimationCurve curve)
+            // How far behind its parent each joint moves, per level down the rig: the head a beat after the body,
+            // the ears and the scarf's tail a beat after the head. Legs carry the body and move on the beat.
+            const float LagPerLevel = 0.045f;
+
+            /// <summary>
+            /// Turns the keys of a motion into a curve with weight, the way an animator would draw it:
+            /// <list type="bullet">
+            /// <item>a gesture that returns to rest winds up a little the other way before its first big move
+            /// (anticipation), and swings a little past rest before it settles (overshoot);</item>
+            /// <item>a joint moves a beat behind its parent (follow-through), so a nod starts in the body and arrives at
+            /// the ears; a loop wraps round, a gesture still ends where it should;</item>
+            /// <item>every key eases: flat at the turning points, so a limb slows into each pose and out of it, smooth
+            /// in between (clamped auto tangents), instead of the even, linear-feeling motion of smoothed keys.</item>
+            /// </list>
+            /// threshold is the smallest move worth anticipating (degrees or units).
+            /// </summary>
+            AnimationCurve Shape(string path, float[] fractionThenValue, float rest, float threshold)
+            {
+                var keys = new System.Collections.Generic.List<Vector2>();
+                for (int i = 0; i < fractionThenValue.Length; i += 2)
+                    keys.Add(new Vector2(fractionThenValue[i] * Length, rest + fractionThenValue[i + 1]));
+
+                bool returns = !loop && keys.Count >= 3 && Mathf.Approximately(keys[0].y, keys[keys.Count - 1].y);
+                if (returns)
+                {
+                    // Anticipation: before the first big move, a small one the other way.
+                    Vector2 first = keys[0], next = keys[1];
+                    float move = next.y - first.y;
+                    // Small enough to read as a wind-up, never as a separate move.
+                    float most = threshold * 2.5f;
+                    if (Mathf.Abs(move) > threshold && next.x > Length * 0.12f)
+                        keys.Insert(1, new Vector2(next.x * 0.45f, first.y - Mathf.Clamp(move * 0.14f, -most, most)));
+                    // Overshoot: on the way back, past rest and settle.
+                    Vector2 end = keys[keys.Count - 1], last = keys[keys.Count - 2];
+                    float back = last.y - end.y;
+                    if (Mathf.Abs(back) > threshold && end.x - last.x > Length * 0.1f)
+                        keys.Insert(keys.Count - 1, new Vector2(last.x + (end.x - last.x) * 0.72f, end.y - Mathf.Clamp(back * 0.16f, -most, most)));
+                }
+
+                var shaped = new AnimationCurve();
+                foreach (Vector2 key in keys)
+                    shaped.AddKey(key.x, key.y);
+                Ease(shaped);
+
+                int depth = path.StartsWith("Leg") ? 0 : path.Split('/').Length - 1;
+                float lag = LagPerLevel * depth;
+                if (lag <= 0f || keys.Count < 2 || Mathf.Approximately(keys[0].y, keys[keys.Count - 1].y) && keys.TrueForAll(k => Mathf.Approximately(k.y, keys[0].y)))
+                    return shaped;
+
+                // Follow-through: the same motion, a beat later.
+                var lagged = new AnimationCurve();
+                if (loop)
+                {
+                    // The last key of a loop is the first again; shifting both would put two keys in one place.
+                    for (int i = 0; i < keys.Count - 1; i++)
+                    {
+                        Vector2 key = keys[i];
+                        float t = Mathf.Repeat(key.x + lag, Length);
+                        if (t > 0.001f && t < Length - 0.001f)
+                            lagged.AddKey(t, key.y);
+                    }
+                    float wrapped = shaped.Evaluate(Mathf.Repeat(-lag, Length));
+                    lagged.AddKey(0f, wrapped);
+                    lagged.AddKey(Length, wrapped);
+                }
+                else
+                {
+                    lagged.AddKey(0f, keys[0].y);
+                    foreach (Vector2 key in keys)
+                        if (key.x + lag < Length - 0.001f && key.x > 0f)
+                            lagged.AddKey(key.x + lag, key.y);
+                    lagged.AddKey(Length, keys[keys.Count - 1].y);
+                }
+                Ease(lagged);
+                return lagged;
+            }
+
+            static void Ease(AnimationCurve curve)
             {
                 for (int i = 0; i < curve.length; i++)
-                    curve.SmoothTangents(i, 0f);
+                {
+                    AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
+                    AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
+                }
             }
         }
 

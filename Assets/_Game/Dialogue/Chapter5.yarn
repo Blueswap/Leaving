@@ -28,19 +28,30 @@ title: Ch5_Wait
 ---
 <<set $ch5_waited = $ch5_waited + 1>>
 <<if $ch5_waited == 1>>
+    <<act Me look_up>>
     This is where he stands. Where he always stood, on the uphill side, so he could see who was coming.
+    <<pose Me look_down>>
     You stand in the same place. You can see the whole path from here. Nobody is on it.
     <<wait_seconds 2>>
+    <<pose Me none>>
+    <<act Me look_up>>
     Me: I came back.
+    <<pose Me sad>>
     The wind takes it somewhere. The tree doesn't answer either.
 <<elseif $ch5_waited == 2>>
+    <<act Me sigh>>
     You wait a little longer. Long enough to feel foolish, then long enough to stop.
+    <<act Me look_up>>
     The sun goes down at ten to six, like it always did.
 <<elseif $ch5_waited == 3>>
+    <<pose Me look_down>>
     Me: You said you were always here.
+    <<pose Me sad>>
     Me: That was the trouble with you.
+    <<act Me look_down>>
     A leaf comes down. You don't try to catch it. It lands on your shoe and stays there.
 <<else>>
+    <<act Me sigh>>
     Still nobody. Still the tree.
 <<endif>>
 ===
@@ -49,8 +60,10 @@ title: Ch5_Maple
 <<if visited("Ch5_Maple")>>
     Half a tree, still trying. It's put out as many leaves as it can.
 <<else>>
+    <<act Me look_up>>
     The maple has lost a limb. The big one on the left, the one you used to swing from.
     The wound is pale and clean. A storm, sometime in the spring.
+    <<act Me sigh>>
     It's still red where it can be. It hasn't decided to be anything else.
 <<endif>>
 ===
@@ -59,7 +72,9 @@ title: Ch5_Limb
 <<if visited("Ch5_Limb")>>
     The fallen limb. Moss is already starting on the underside.
 <<else>>
+    <<act Me look_down>>
     The fallen limb lies along the grass where it came down, too heavy for anyone to have moved.
+    <<pose Me sad>>
     There's a dry patch under it the exact shape of the branch. Something was here. Now it's an outline.
 <<endif>>
 ===
@@ -72,9 +87,12 @@ title: Ch5_Bench
     -> Sit down.
         <<set $ch5_sat = true>>
         You sit. The bench is lower than you thought. The view is the same.
+        <<pose Me look_down>>
         From here you can't see the path at all. You can only see the valley, and the house, and the dark where its lights should be.
+        <<act Me sigh>>
         Maybe that was why.
     -> Stay standing.
+        <<pose Me sad>>
         You stand where he would have stood. It doesn't make him any more here.
 <<endif>>
 ===
@@ -84,23 +102,29 @@ title: Ch5_Initials
     Three sets of initials now. You keep checking that the third one is real.
 <<else>>
     The stone with the initials. W.H. and A.H., worn soft by fifty winters.
+    <<act Me surprised>>
     And underneath, cut fresh and a little crooked, two more. Yours, and a leaf where his name would go.
     <<if $ch1_wants_to_carve>>
+        <<act Me shake>>
         You brought a knife, this year. You'd meant to finally do it. Someone did it first.
     <<else>>
+        <<act Me sigh>>
         You always meant to. You never did. Someone did.
     <<endif>>
+    <<act Me reach>>
     You run your thumb along the cut. The edges are still sharp. Weeks old, not years.
 <<endif>>
 ===
 title: Ch5_HouseView
 ---
 <<if $ch5_lights>>
+    <<act Me look_down>>
     Every window lit. You did that.
 <<elseif visited("Ch5_HouseView")>>
     Still dark down there.
 <<else>>
     The house in the valley. Dark again, two years running.
+    <<act Me shake>>
     The timer's broken, you tell yourself. That's all it is. A timer.
 <<endif>>
 ===
@@ -110,10 +134,12 @@ title: Ch5_DoorCard
 <<if visited("Ch5_DoorCard")>>
     The card on the door. You don't need to read it again. You read it again.
 <<else>>
+    <<act Me reach>>
     A card pinned to the door, in a handwriting you don't know.
     "To the neighbours, and anyone who knew Mum.
     Wren Hollis died peacefully in April, in the city, with her family. She talked about this valley to the end.
     The house will be sold in the new year. Please take anything that was yours. — Ruth."
+    <<pose Me sad>>
     You stand on the step a long time.
     Anything that was yours.
 <<endif>>
@@ -123,24 +149,31 @@ title: Ch5_Letter
 <<if visited("Ch5_Letter")>>
     <<jump Ch5_Letter_Again>>
 <<endif>>
+<<act Me reach>>
 An envelope, propped against the tea tin, where you'd have to see it.
 On the front: To whoever comes in autumn.
 <<set $ch5_read_letter = true>>
+<<pose Me look_down>>
 "I don't know your name any more. Isn't that awful. I know your coat, and the way you walk up a hill as if it owes you money.
 I've watched you on that hill every year from this window. You'd stand under the tree a long time, talking.
 I never could make out who to. My eyes aren't what they were, and the light is always behind you.
 I don't think that matters.
+<<pose Me sad>>
 Some people need somewhere to come back to, and some people need to be it. I was the second sort. I think your friend is too.
 I left the lights on so you'd always know the way down. I'm sorry I can't any more.
 The kettle's the noisy one. Make two cups, even if you're on your own. It's good manners to the empty chair.
 — Wren."
+<<act Me sigh>>
 <<wait_seconds 1.5>>
+<<pose Me none>>
 You fold it along its own creases and put it in your coat, over your heart, like somebody in a film.
+<<act Me laugh>>
 You'd laugh at yourself if there was anyone to laugh with.
 ===
 title: Ch5_Letter_Again
 ---
 "Some people need somewhere to come back to, and some people need to be it."
+<<act Me sigh>>
 You know it by heart already. You read it again anyway.
 ===
 title: Ch5_Tin
@@ -166,6 +199,7 @@ title: Ch5_Kettle
 <<else>>
     <<if visited("Ch5_Kettle") == false>>
         Make two cups, even if you're on your own.
+        <<act Me reach>>
         You set out two. Her cups. The ones with the chipped gold rims.
     <<endif>>
     -> Make tea.
@@ -179,11 +213,14 @@ title: Ch5_Tea
 <<start_minigame>>
 <<set $ch5_tea_done = true>>
 <<if $minigame_won>>
+    <<act Me nod>>
     The colour of the leaves outside. Not a second after.
 <<else>>
+    <<act Me shake>>
     Too strong. You drink it anyway. She'd have poured it on the roses.
 <<endif>>
 You sit at the table and drink your cup slowly.
+<<pose Me sad>>
 The other one goes cold across from you. You don't touch it. It isn't yours.
 ===
 title: Ch5_SecondCup
@@ -195,8 +232,10 @@ title: Ch5_SecondCup
 <<else>>
     The second cup. A skin is forming on the top.
     -> Drink it.
+        <<act Me reach>>
         You lift it. You put it down again. It isn't yours to drink.
     -> Leave it.
+        <<act Me shake>>
         Good manners to the empty chair.
 <<endif>>
 ===
@@ -211,11 +250,15 @@ title: Ch5_Switch
     -> Switch them all on.
         <<lights_on>>
         <<set $ch5_lights = true>>
+        <<act Me reach>>
         One by one. The house fills up with yellow, room by room, like it's breathing in.
+        <<act Me look_up>>
         Out there, on the hill, the maple will be able to see it.
         <<dialogue_complete>>
+        <<act Me sigh>>
         There's a train in an hour. You leave the door on the latch.
     -> Not yet.
+        <<act Me think>>
         Your hand stays on the first switch a while.
 <<endif>>
 ===
@@ -224,7 +267,9 @@ title: Ch5_KitchenWindow
 <<if visited("Ch5_KitchenWindow")>>
     The chair at the window. You sit in it. Her cushion. Her view.
 <<else>>
+    <<act Me look_up>>
     Her chair, still at the window. From here the hill fills the frame.
+    <<act Me sigh>>
     There's nobody under the maple. You check twice.
 <<endif>>
 ===
@@ -234,12 +279,16 @@ title: Ch5_Arrivals
 <<if visited("Ch5_Arrivals")>>
     No more arrivals tonight.
 <<else>>
+    <<act Me think>>
     One train in before yours. You don't know why you wait for it. You wait for it.
     <<train_arrive>>
     The doors open. Warm air and an announcement nobody listens to.
     <<wait_seconds 2>>
+    <<pose Me sad>>
     Nobody gets off.
     <<train_leave>>
+    <<pose Me none>>
+    <<act Me shrug>>
     You tell yourself you weren't expecting anyone. It's almost true.
 <<endif>>
 ===
@@ -248,6 +297,7 @@ title: Ch5_StationBench
 <<if visited("Ch5_StationBench")>>
     The lamp hums. The bench is cold. You're used to both.
 <<else>>
+    <<act Me sigh>>
     The bench under the lamp. Last year there were two of you on this platform.
     The letters carved in the arm are still there under the paint. You know now they aren't anyone you know.
 <<endif>>
@@ -262,11 +312,14 @@ title: Ch5_Train
     <<endif>>
 <<else>>
     <<train_arrive>>
+    <<act Me look_down>>
     You take a window seat on the side that faces the valley. You don't decide to. You just do.
     <<train_leave>>
     The train leans into the curve, and the valley swings past the glass.
+    <<act Me look_up>>
     The house is lit. Every window.
     And on the hill above it, small, the maple, black against the last of the sky.
+    <<pose Me sad>>
     You look until you can't. Then you look a little longer.
     <<depart>>
 <<endif>>
