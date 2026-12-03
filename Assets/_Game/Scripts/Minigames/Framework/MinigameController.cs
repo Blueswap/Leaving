@@ -48,28 +48,53 @@ namespace Leaving.Minigames
                 each.OnFinished -= HandleFinished;
         }
 
+        /// <summary>The named minigame, or the default when the name is null or empty. Null for an unknown name.</summary>
+        public MinigameBase Find(string id) => Resolve(id, out _);
+
+        MinigameBase Resolve(string id, out MinigameConfig resolvedConfig)
+        {
+            resolvedConfig = config;
+            if (string.IsNullOrEmpty(id))
+                return minigame;
+
+            MinigameEntry entry = named.Find(e => e.id == id);
+            if (entry == null || entry.minigame == null)
+                return null;
+            resolvedConfig = entry.config;
+            return entry.minigame;
+        }
+
         /// <summary>Starts the named minigame, or the default when the name is null or empty.</summary>
         public void Begin(string id = null)
         {
             if (IsRunning)
                 return;
 
-            MinigameBase chosen = minigame;
-            MinigameConfig chosenConfig = config;
-            if (!string.IsNullOrEmpty(id))
+            Launch(id);
+        }
+
+        /// <summary>
+        /// For a stepped minigame: makes it the current one and begins it unless it is already running, so each
+        /// minigame_step can call this and a lost game starts fresh.
+        /// </summary>
+        public void BeginStepped(string id)
+        {
+            Launch(id);
+        }
+
+        void Launch(string id)
+        {
+            MinigameBase chosen = Resolve(id, out MinigameConfig chosenConfig);
+            if (chosen == null)
             {
-                MinigameEntry entry = named.Find(e => e.id == id);
-                if (entry == null || entry.minigame == null)
-                {
-                    Debug.LogError($"No minigame named '{id}'.", this);
-                    return;
-                }
-                chosen = entry.minigame;
-                chosenConfig = entry.config;
+                Debug.LogError($"No minigame named '{id}'.", this);
+                return;
             }
 
             current = chosen;
             currentConfig = chosenConfig;
+            if (chosen.State == MinigameState.Active)
+                return;
             chosen.ApplyConfig(chosenConfig);
             chosen.Begin();
         }

@@ -3,10 +3,16 @@
 //
 // $chapter_finished  set by the game when the chapter's dialogue and minigame are both done
 // $map_accuracy      set after map-tracing: the share of the line drawn near the route, 0 to 1
+// $step_result       set after <<minigame_step>>: "great", "ok" or "fail"
+// $step_score        set after <<minigame_step>>: the step's score
+// $minigame_over     set after <<minigame_step>>: the minigame is no longer running
 
 title: Shared_Variables
 ---
 // Never run. Holds the declarations.
 <<declare $chapter_finished = false>>
 <<declare $map_accuracy = 0>>
+<<declare $step_result = "">>
+<<declare $step_score = 0>>
+<<declare $minigame_over = false>>
 ===

@@ -7,5 +7,7 @@ namespace Leaving.Minigames
     /// </summary>
     public abstract class MinigameConfig : ScriptableObject
     {
+        [Tooltip("Yarn node prefix for this minigame's talk lines, such as Ch2_Stones.")]
+        public string talkPrefix;
     }
 }

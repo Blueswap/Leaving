@@ -16,6 +16,9 @@ namespace Leaving.Dialogue
         const string MinigameWonVariable = "$minigame_won";
         const string ChapterFinishedVariable = "$chapter_finished";
         const string MapAccuracyVariable = "$map_accuracy";
+        const string StepResultVariable = "$step_result";
+        const string StepScoreVariable = "$step_score";
+        const string MinigameOverVariable = "$minigame_over";
 
         [SerializeField] DialogueRunner runner;
         [SerializeField] PlayerMovement player;
@@ -28,6 +31,8 @@ namespace Leaving.Dialogue
         void Awake()
         {
             runner.AddCommandHandler("start_minigame", (Func<string, YarnTask>)RunMinigame);
+            runner.AddCommandHandler("minigame_step", (Func<string, int, string, YarnTask>)RunStep);
+            runner.AddCommandHandler("end_minigame", (Func<YarnTask>)EndMinigame);
             runner.AddCommandHandler("dialogue_complete", (Action)MarkDialogueComplete);
             runner.AddCommandHandler("skip_minigame", (Action)SkipMinigame);
             runner.AddCommandHandler("sleep", (Action)Sleep);
@@ -134,6 +139,86 @@ namespace Leaving.Dialogue
             if (minigames.Minigame is Minigames.MapTracing.MapTracingMinigame map)
                 runner.VariableStorage.SetValue(MapAccuracyVariable, map.Accuracy);
             player.MovementEnabled = false;
+        }
+
+        // <<minigame_step stones 2 good>>: runs one step of a stepped minigame (starting it if needed), waits for it
+        // to finish, and reports how it went in $step_result, $step_score and $minigame_over.
+        async YarnTask RunStep(string id, int index, string choice = null)
+        {
+            minigames.BeginStepped(id);
+            MinigameBase minigame = minigames.Find(id);
+            if (minigame == null)
+                return;
+
+            while (!minigame.Ready && minigame.State == MinigameState.Active)
+            {
+                await YarnTask.Yield();
+                if (this == null || runner == null)
+                {
+                    await Abandon();
+                    return;
+                }
+            }
+
+            player.MovementEnabled = minigame.PlayerCanMove;
+            minigame.PlayStep(index, choice);
+            while (minigame.StepRunning)
+            {
+                await YarnTask.Yield();
+                // The scene was unloaded mid-step; there is no conversation left to return to.
+                if (this == null || runner == null)
+                {
+                    await Abandon();
+                    return;
+                }
+            }
+
+            VariableStorageBehaviour storage = runner.VariableStorage;
+            storage.SetValue(StepResultVariable, StepResults.StepResultName(minigame.LastStepResult));
+            storage.SetValue(StepScoreVariable, (float)minigame.LastStepScore);
+            storage.SetValue(MinigameOverVariable, minigame.State != MinigameState.Active);
+            storage.SetValue(MinigameWonVariable, minigame.State == MinigameState.Won);
+            foreach ((string name, object value) in minigame.StepVariables())
+            {
+                switch (value)
+                {
+                    case bool flag: storage.SetValue(name, flag); break;
+                    case string text: storage.SetValue(name, text); break;
+                    case int whole: storage.SetValue(name, (float)whole); break;
+                    case float number: storage.SetValue(name, number); break;
+                    case double number: storage.SetValue(name, (float)number); break;
+                }
+            }
+        }
+
+        // <<end_minigame>>: puts the scene back after a stepped minigame, then hands the player's movement back to
+        // the conversation.
+        async YarnTask EndMinigame()
+        {
+            bool done = false;
+            StartCoroutine(RunTeardown(minigames.Minigame, () => done = true));
+            while (!done)
+            {
+                await YarnTask.Yield();
+                if (this == null)
+                {
+                    await Abandon();
+                    return;
+                }
+            }
+
+            player.MovementEnabled = false;
+        }
+
+        // Yarn continues a conversation when a command's task completes, and throws if the runner is already gone.
+        // A command that outlives its scene therefore never completes.
+        static YarnTask Abandon() => new YarnTaskCompletionSource().Task;
+
+        static System.Collections.IEnumerator RunTeardown(MinigameBase minigame, Action finished)
+        {
+            if (minigame != null)
+                yield return minigame.Teardown();
+            finished();
         }
     }
 }
