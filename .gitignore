@@ -41,3 +41,11 @@ crashlytics-build.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Local tooling and build output
+.claude/
+docs/superpowers/
+/Final_build/
+/test/
+/Assets/x.unity
+/Assets/x.unity.meta

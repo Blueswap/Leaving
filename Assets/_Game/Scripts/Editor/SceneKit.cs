@@ -1380,6 +1380,12 @@ namespace Leaving.EditorTools
             var runner = instance.GetComponentInChildren<DialogueRunner>(true);
             var advancer = instance.GetComponentInChildren<LineAdvancer>(true);
 
+            // The prefab's event system has no input module of its own: Yarn's EnsureInputModuleAvailable adds one
+            // only in the editor and never saves it, so a build gets none and dialogue options take no input.
+            var eventSystem = instance.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true);
+            if (eventSystem != null && !eventSystem.TryGetComponent(out UnityEngine.InputSystem.UI.InputSystemUIInputModule _))
+                eventSystem.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+
             Set(runner, "yarnProject", AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath));
             // Advance lines with the same Interact action the player uses.
             SetEnum(advancer, "inputMode", 0);
