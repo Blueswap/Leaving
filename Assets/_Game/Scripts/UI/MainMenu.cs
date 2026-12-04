@@ -44,6 +44,7 @@ namespace Leaving.UI
             continueButton.onClick.AddListener(() => Load(SaveSystem.Load().continueScene));
             if (continueDetail != null)
                 continueDetail.text = TitleOf(SaveSystem.Load().continueScene);
+            NumberTickets();
             newGameButton.onClick.AddListener(NewGame);
             chaptersButton.onClick.AddListener(ShowChapters);
             quitButton.onClick.AddListener(Quit);
@@ -56,6 +57,21 @@ namespace Leaving.UI
             ShowMain();
             if (fader != null)
                 StartCoroutine(fader.FadeIn(1.2f));
+        }
+
+        // Tickets are numbered as they appear, so a hidden Continue doesn't leave New game starting at 02.
+        void NumberTickets()
+        {
+            int number = 1;
+            foreach (Button button in new[] { continueButton, newGameButton, chaptersButton, quitButton })
+            {
+                if (button == null || !button.gameObject.activeSelf)
+                    continue;
+                foreach (TMP_Text text in button.GetComponentsInChildren<TMP_Text>(true))
+                    if (text.name == "Number")
+                        text.text = number.ToString("00");
+                number++;
+            }
         }
 
         public void NewGame()
